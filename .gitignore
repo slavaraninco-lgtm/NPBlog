@@ -66,3 +66,6 @@ desktop.ini
 
 # Old PHP backend archive
 old_back/
+
+# updateserver
+updateserver/

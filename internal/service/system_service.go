@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/md5"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,11 +14,9 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -33,8 +32,6 @@ const (
 	maxUpdateEntries            = 8000
 )
 
-var repoSlugRegex = regexp.MustCompile(`^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$`)
-
 type SystemService struct {
 	cfg     *config.AppConfig
 	storage *StorageService
@@ -43,92 +40,76 @@ type SystemService struct {
 	// Прогресс загрузки/подготовки обновлений: token -> progress map
 	progressMap sync.Map
 
-	// Подменяемые базовые URL для изолированного тестирования без выхода в интернет
-	apiBaseURL     string
-	archiveBaseURL string
+	// Колбэк безопасного перезапуска сервера (регистрируется в main.go)
+	restartFn func() error
 }
 
 func NewSystemService(cfg *config.AppConfig, storage *StorageService) *SystemService {
 	return &SystemService{
-		cfg:            cfg,
-		storage:        storage,
-		apiBaseURL:     "https://api.github.com",
-		archiveBaseURL: "https://github.com",
+		cfg:     cfg,
+		storage: storage,
 	}
 }
 
-// SetGitHubURLs overrides GitHub API and archive base URLs (intended for local test servers).
-func (s *SystemService) SetGitHubURLs(apiBase, archiveBase string) {
+// SetRestartFunc registers the server shutdown+respawn callback used after live binary updates.
+func (s *SystemService) SetRestartFunc(fn func() error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if apiBase != "" {
-		s.apiBaseURL = strings.TrimRight(apiBase, "/")
-	}
-	if archiveBase != "" {
-		s.archiveBaseURL = strings.TrimRight(archiveBase, "/")
-	}
+	s.restartFn = fn
 }
 
-func (s *SystemService) getGitHubURLs() (string, string) {
+// TriggerRestart invokes the registered restart callback so the process boots into the newly updated binary.
+func (s *SystemService) TriggerRestart() error {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	apiBase := s.apiBaseURL
-	if apiBase == "" {
-		apiBase = "https://api.github.com"
+	fn := s.restartFn
+	s.mu.RUnlock()
+	if fn == nil {
+		return errors.New("автоматический перезапуск недоступен в текущем режиме запуска")
 	}
-	archBase := s.archiveBaseURL
-	if archBase == "" {
-		archBase = "https://github.com"
-	}
-	return apiBase, archBase
+	return fn()
 }
 
 // VersionData структура version.json
 type VersionData struct {
 	Version     string   `json:"version"`
 	Dev         bool     `json:"dev"`
-	Channel     string   `json:"channel,omitempty"`
 	LastUpdated string   `json:"last_updated"`
-	Commit      string   `json:"commit,omitempty"`
 	Changelog   []string `json:"changelog,omitempty"`
 }
 
-// UpdateCheckResult результат проверки обновлений
+// UpdateCheckResult результат проверки обновлений с сервера обновлений NPBlog
 type UpdateCheckResult struct {
 	Success        bool     `json:"success"`
 	HasUpdate      bool     `json:"hasUpdate"`
 	CurrentVersion string   `json:"currentVersion"`
-	CurrentCommit  string   `json:"currentCommit,omitempty"`
 	LatestVersion  string   `json:"latestVersion,omitempty"`
-	Channel        string   `json:"channel"`
-	Branch         string   `json:"branch,omitempty"`
-	Repo           string   `json:"repo"`
-	Tag            string   `json:"tag,omitempty"`
-	Commit         string   `json:"commit,omitempty"`
+	ServerURL      string   `json:"serverUrl,omitempty"`
+	ReleaseID      string   `json:"releaseId,omitempty"`
+	Filename       string   `json:"filename,omitempty"`
+	Size           int64    `json:"size,omitempty"`
+	SHA256         string   `json:"sha256,omitempty"`
+	PublishedAt    string   `json:"publishedAt,omitempty"`
 	DownloadURL    string   `json:"downloadUrl,omitempty"`
 	ArchiveURL     string   `json:"archiveUrl,omitempty"`
 	Changelog      []string `json:"changelog,omitempty"`
+	Message        string   `json:"message,omitempty"`
 	Error          string   `json:"error,omitempty"`
 }
 
-// UpdatePrepareRequest параметры подготовки обновления с GitHub
+// UpdatePrepareRequest параметры загрузки обновления с сервера обновлений
 type UpdatePrepareRequest struct {
-	Channel    string   `json:"channel"`
-	Repo       string   `json:"repo"`
-	Tag        string   `json:"tag"`
-	Commit     string   `json:"commit"`
+	ServerURL  string   `json:"serverUrl"`
 	ArchiveURL string   `json:"archiveUrl"`
+	Version    string   `json:"version"`
+	ReleaseID  string   `json:"releaseId"`
+	SHA256     string   `json:"sha256"`
 	Changelog  []string `json:"changelog"`
-	Token      string   `json:"token"`
 }
 
-// StagedUpdateMeta метаданные распакованного обновления в sys_update_tmp/<token>/meta.json
+// StagedUpdateMeta метаданные подготовленного обновления в sys_update_tmp/<token>/meta.json
 type StagedUpdateMeta struct {
 	Token            string   `json:"token"`
-	Channel          string   `json:"channel"`
-	Repo             string   `json:"repo"`
-	Tag              string   `json:"tag,omitempty"`
-	Commit           string   `json:"commit,omitempty"`
+	Source           string   `json:"source"`
 	NewVersion       string   `json:"newVersion,omitempty"`
 	RootFolder       string   `json:"rootFolder"`
 	Changelog        []string `json:"changelog,omitempty"`
@@ -141,208 +122,18 @@ type StagedUpdateMeta struct {
 
 // UpdateApplyResult результат безопасного применения обновления
 type UpdateApplyResult struct {
-	Success           bool     `json:"success"`
-	Message           string   `json:"message"`
-	BackupFile        string   `json:"backupFile,omitempty"`
-	UpdatedFiles      int      `json:"updatedFiles"`
+	Success            bool     `json:"success"`
+	Message            string   `json:"message"`
+	BackupFile         string   `json:"backupFile,omitempty"`
+	UpdatedFiles       int      `json:"updatedFiles"`
 	UpdatedExecutables []string `json:"updatedExecutables,omitempty"`
-	RestartRequired   bool     `json:"restartRequired"`
-	NewVersion        string   `json:"newVersion,omitempty"`
-	NewCommit         string   `json:"newCommit,omitempty"`
-	Error             string   `json:"error,omitempty"`
+	DeferredExecutables []string `json:"deferredExecutables,omitempty"`
+	RestartRequired    bool     `json:"restartRequired"`
+	NewVersion         string   `json:"newVersion,omitempty"`
+	Error              string   `json:"error,omitempty"`
 }
 
-func normalizeUpdateChannel(channel string) string {
-	switch strings.ToLower(strings.TrimSpace(channel)) {
-	case "canary", "dev":
-		return "canary"
-	case "go":
-		return "go"
-	default:
-		return "stable"
-	}
-}
-
-func channelBranch(channel string) string {
-	switch channel {
-	case "canary":
-		return "dev"
-	case "go":
-		return "go"
-	default:
-		return ""
-	}
-}
-
-func isCommitChannel(channel string) bool {
-	return channel == "canary" || channel == "go"
-}
-
-func isHexSHA(s string) bool {
-	if len(s) < 7 || len(s) > 64 {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-			return false
-		}
-	}
-	return true
-}
-
-func resolveGitDir(baseDir string) string {
-	dotGit := filepath.Join(baseDir, ".git")
-	info, err := os.Stat(dotGit)
-	if err != nil {
-		return ""
-	}
-	if info.IsDir() {
-		return dotGit
-	}
-	// Поддержка worktree/submodule (.git как файл с gitdir: ...)
-	raw, err := os.ReadFile(dotGit)
-	if err != nil {
-		return ""
-	}
-	line := strings.TrimSpace(string(raw))
-	if !strings.HasPrefix(line, "gitdir:") {
-		return ""
-	}
-	target := strings.TrimSpace(strings.TrimPrefix(line, "gitdir:"))
-	if target == "" {
-		return ""
-	}
-	if !filepath.IsAbs(target) {
-		target = filepath.Join(baseDir, target)
-	}
-	if st, err := os.Stat(target); err == nil && st.IsDir() {
-		return target
-	}
-	return ""
-}
-
-// readLocalGitCommit читает SHA текущего HEAD из локального .git без обязательного запуска git CLI.
-func readLocalGitCommit(baseDir string) string {
-	gitDir := resolveGitDir(baseDir)
-	if gitDir == "" {
-		return ""
-	}
-
-	headBytes, err := os.ReadFile(filepath.Join(gitDir, "HEAD"))
-	if err == nil {
-		headStr := strings.TrimSpace(string(headBytes))
-		if strings.HasPrefix(headStr, "ref:") {
-			refName := strings.TrimSpace(strings.TrimPrefix(headStr, "ref:"))
-			refFile := filepath.Join(gitDir, filepath.FromSlash(refName))
-			if refBytes, rErr := os.ReadFile(refFile); rErr == nil {
-				sha := strings.TrimSpace(string(refBytes))
-				if isHexSHA(sha) {
-					return sha
-				}
-			}
-			// Поиск ссылки в packed-refs
-			if packedBytes, pErr := os.ReadFile(filepath.Join(gitDir, "packed-refs")); pErr == nil {
-				for _, line := range strings.Split(string(packedBytes), "\n") {
-					line = strings.TrimSpace(line)
-					if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "^") {
-						continue
-					}
-					parts := strings.Fields(line)
-					if len(parts) >= 2 && parts[1] == refName && isHexSHA(parts[0]) {
-						return parts[0]
-					}
-				}
-			}
-		} else if isHexSHA(headStr) {
-			return headStr
-		}
-	}
-
-	// Fallback на git rev-parse HEAD
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "git", "-C", baseDir, "rev-parse", "HEAD").Output()
-	if err == nil {
-		sha := strings.TrimSpace(string(out))
-		if isHexSHA(sha) {
-			return sha
-		}
-	}
-	return ""
-}
-
-// isGitAncestorOrEqual проверяет, присутствует ли указанный коммит в истории текущего HEAD локального .git.
-func isGitAncestorOrEqual(baseDir, commitSHA string) bool {
-	if !isHexSHA(commitSHA) || resolveGitDir(baseDir) == "" {
-		return false
-	}
-	if localHead := readLocalGitCommit(baseDir); localHead != "" && strings.EqualFold(localHead, commitSHA) {
-		return true
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "-C", baseDir, "merge-base", "--is-ancestor", commitSHA, "HEAD")
-	return cmd.Run() == nil
-}
-
-// readBuildVCSRevision извлекает Git-коммит сборки из Go BuildInfo (vcs.revision).
-func readBuildVCSRevision() string {
-	bi, ok := debug.ReadBuildInfo()
-	if !ok || bi == nil {
-		return ""
-	}
-	for _, s := range bi.Settings {
-		if s.Key == "vcs.revision" {
-			val := strings.TrimSpace(s.Value)
-			if isHexSHA(val) {
-				return val
-			}
-		}
-	}
-	return ""
-}
-
-func (s *SystemService) resolveEffectiveCommit(v VersionData) (effectiveCommit, localGitHead string) {
-	vCommit := strings.TrimSpace(v.Commit)
-	localGitHead = readLocalGitCommit(s.cfg.BaseDir)
-
-	if localGitHead != "" {
-		if vCommit == "" {
-			return localGitHead, localGitHead
-		}
-		// Если локальный git ушёл вперёд (например после git pull), используем HEAD
-		if !strings.EqualFold(localGitHead, vCommit) && isGitAncestorOrEqual(s.cfg.BaseDir, vCommit) {
-			return localGitHead, localGitHead
-		}
-		return vCommit, localGitHead
-	}
-
-	if vCommit != "" {
-		return vCommit, ""
-	}
-	if buildRev := readBuildVCSRevision(); buildRev != "" {
-		return buildRev, ""
-	}
-	return "", ""
-}
-
-func (s *SystemService) isRemoteCommitUpToDate(remoteSHA string, rawVersion VersionData) bool {
-	remoteSHA = strings.TrimSpace(remoteSHA)
-	if !isHexSHA(remoteSHA) {
-		return false
-	}
-	effCommit, localGitHead := s.resolveEffectiveCommit(rawVersion)
-	if effCommit != "" && strings.EqualFold(effCommit, remoteSHA) {
-		return true
-	}
-	if localGitHead != "" && isGitAncestorOrEqual(s.cfg.BaseDir, remoteSHA) {
-		return true
-	}
-	return false
-}
-
-// GetVersion читает version.json и дополняет текущий commit из локального git/сборки если не задан
+// GetVersion читает version.json
 func (s *SystemService) GetVersion() VersionData {
 	vFile := filepath.Join(s.cfg.BaseDir, "version.json")
 	var v VersionData
@@ -353,30 +144,29 @@ func (s *SystemService) GetVersion() VersionData {
 			LastUpdated: time.Now().Format(time.RFC3339),
 		}
 	}
-	if eff, _ := s.resolveEffectiveCommit(v); eff != "" {
-		v.Commit = eff
-	}
 	return v
 }
 
 // GetChangelog возвращает список изменений из version.json
 func (s *SystemService) GetChangelog() []string {
-	v := s.GetVersion()
-	return v.Changelog
+	return s.GetVersion().Changelog
 }
 
 func isNewerVersion(latest, current string) bool {
 	parse := func(version string) ([]int, bool) {
-		version = strings.TrimPrefix(strings.TrimSpace(version), "v")
-		if version == "" {
+		trimmed := strings.TrimPrefix(strings.TrimSpace(version), "v")
+		trimmed = strings.TrimPrefix(trimmed, "V")
+		if trimmed == "" {
 			return nil, false
 		}
-
-		parts := strings.Split(version, ".")
+		parts := strings.Split(trimmed, ".")
 		numbers := make([]int, len(parts))
 		for i, part := range parts {
+			if part == "" {
+				return nil, false
+			}
 			number, err := strconv.Atoi(part)
-			if err != nil {
+			if err != nil || number < 0 {
 				return nil, false
 			}
 			numbers[i] = number
@@ -405,321 +195,232 @@ func isNewerVersion(latest, current string) bool {
 	return false
 }
 
-// CheckAutoUpdate проверяет наличие обновлений на GitHub (Stable Releases, Canary dev-коммиты или Go-ветка по коммитам)
-func (s *SystemService) CheckAutoUpdate(channel, repo string, force bool, githubToken string) UpdateCheckResult {
-	current := s.GetVersion()
-	settings := s.cfg.GetSettings()
-
-	if repo == "" {
-		repo = settings.UpdateRepo
+// NormalizeUpdateServerURL normalizes "ip:port", "host:port", or full http(s):// URLs into a clean base URL.
+func NormalizeUpdateServerURL(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return "", errors.New("не указан адрес сервера обновлений (IP:порт)")
 	}
-	if repo == "" {
-		repo = "slavaraninco-lgtm/NPBlog"
+	if strings.ContainsAny(trimmed, " \t\r\n") {
+		return "", errors.New("адрес сервера обновлений не должен содержать пробелы")
 	}
-	repo = strings.TrimSpace(repo)
-
-	if channel == "" {
-		channel = settings.UpdateChannel
+	if !strings.Contains(trimmed, "://") {
+		trimmed = "http://" + trimmed
 	}
-	channel = normalizeUpdateChannel(channel)
-	branch := channelBranch(channel)
-
-	if githubToken == "" {
-		githubToken = settings.UpdateGithubToken
+	u, err := url.Parse(trimmed)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || strings.TrimSpace(u.Hostname()) == "" {
+		return "", errors.New("некорректный адрес сервера обновлений (пример: 192.168.1.10:8090)")
 	}
-
-	res := UpdateCheckResult{
-		Success:        true,
-		CurrentVersion: current.Version,
-		CurrentCommit:  current.Commit,
-		Channel:        channel,
-		Branch:         branch,
-		Repo:           repo,
-	}
-
-	if !repoSlugRegex.MatchString(repo) {
-		res.Success = false
-		res.Error = "Некорректный формат репозитория GitHub (ожидается owner/repo)"
-		return res
-	}
-
-	cacheDir := filepath.Join(s.cfg.BaseDir, "sys_update_tmp")
-	_ = os.MkdirAll(cacheDir, 0755)
-
-	cacheKey := fmt.Sprintf("%x", md5.Sum([]byte(channel+"_"+repo)))
-	cacheFile := filepath.Join(cacheDir, "cache_"+cacheKey+".json")
-
-	// Проверка кэша (15 минут)
-	if !force {
-		if fi, err := os.Stat(cacheFile); err == nil && time.Since(fi.ModTime()) < 15*time.Minute {
-			var cached UpdateCheckResult
-			if err := s.storage.SafeReadJSON(cacheFile, &cached); err == nil && cached.Success {
-				cached.CurrentVersion = current.Version
-				cached.CurrentCommit = current.Commit
-				if cached.Channel == "" {
-					cached.Channel = channel
-				}
-				if cached.Branch == "" {
-					cached.Branch = branch
-				}
-				if isCommitChannel(channel) {
-					cached.HasUpdate = cached.Commit != "" && !s.isRemoteCommitUpToDate(cached.Commit, current)
-				} else {
-					cached.HasUpdate = isNewerVersion(cached.LatestVersion, current.Version)
-				}
-				return cached
-			}
-		}
-	}
-
-	apiBase, archBase := s.getGitHubURLs()
-	client := s.newGitHubHTTPClient(15 * time.Second)
-	var reqURL string
-
-	if isCommitChannel(channel) {
-		reqURL = fmt.Sprintf("%s/repos/%s/commits?sha=%s&per_page=10", apiBase, repo, url.QueryEscape(branch))
-	} else {
-		reqURL = fmt.Sprintf("%s/repos/%s/releases/latest", apiBase, repo)
-	}
-
-	req, err := http.NewRequestWithContext(context.Background(), "GET", reqURL, nil)
-	if err != nil {
-		res.Success = false
-		res.Error = err.Error()
-		return res
-	}
-	req.Header.Set("User-Agent", "NPBlog-Go-Updater")
-	req.Header.Set("Accept", "application/vnd.github.v3+json")
-	if githubToken != "" {
-		req.Header.Set("Authorization", "token "+githubToken)
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		res.Success = false
-		res.Error = "Ошибка подключения к GitHub: " + err.Error()
-		return res
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == 404 && !isCommitChannel(channel) {
-		res.LatestVersion = current.Version
-		res.HasUpdate = false
-		return res
-	}
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		res.Success = false
-		if resp.StatusCode == 404 && branch != "" {
-			res.Error = fmt.Sprintf("Ветка '%s' не найдена в репозитории %s (HTTP 404)", branch, repo)
-		} else {
-			res.Error = fmt.Sprintf("GitHub API вернул статус: %d", resp.StatusCode)
-		}
-		return res
-	}
-
-	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-	if err != nil {
-		res.Success = false
-		res.Error = "Ошибка чтения ответа GitHub: " + err.Error()
-		return res
-	}
-
-	if isCommitChannel(channel) {
-		type ghCommitItem struct {
-			SHA    string `json:"sha"`
-			Commit struct {
-				Message string `json:"message"`
-			} `json:"commit"`
-		}
-		var commits []ghCommitItem
-		if err := json.Unmarshal(bodyBytes, &commits); err != nil || len(commits) == 0 {
-			// Fallback на одиночный объект /commits/<branch> если вернулся не массив
-			var single ghCommitItem
-			if errSingle := json.Unmarshal(bodyBytes, &single); errSingle != nil || single.SHA == "" {
-				res.Success = false
-				res.Error = fmt.Sprintf("Не удалось разобрать коммиты ветки '%s'", branch)
-				return res
-			}
-			commits = []ghCommitItem{single}
-		}
-
-		head := commits[0]
-		res.Commit = head.SHA
-		shortSha := head.SHA
-		if len(shortSha) > 7 {
-			shortSha = shortSha[:7]
-		}
-		res.LatestVersion = fmt.Sprintf("%s (%s)", branch, shortSha)
-		upToDate := head.SHA != "" && s.isRemoteCommitUpToDate(head.SHA, current)
-		res.HasUpdate = head.SHA != "" && !upToDate
-		archiveURL := fmt.Sprintf("%s/%s/archive/refs/heads/%s.zip", archBase, repo, branch)
-		res.DownloadURL = archiveURL
-		res.ArchiveURL = archiveURL
-
-		var cl []string
-		if !upToDate {
-			for _, c := range commits {
-				if (current.Commit != "" && strings.EqualFold(c.SHA, current.Commit)) || s.isRemoteCommitUpToDate(c.SHA, current) {
-					break
-				}
-				firstLine := strings.TrimSpace(strings.Split(c.Commit.Message, "\n")[0])
-				cShort := c.SHA
-				if len(cShort) > 7 {
-					cShort = cShort[:7]
-				}
-				if firstLine != "" {
-					cl = append(cl, fmt.Sprintf("[%s] %s", cShort, firstLine))
-				}
-			}
-		}
-		if len(cl) == 0 && head.Commit.Message != "" {
-			for _, line := range strings.Split(head.Commit.Message, "\n") {
-				if trimmed := strings.TrimSpace(line); trimmed != "" {
-					cl = append(cl, trimmed)
-				}
-			}
-		}
-		res.Changelog = cl
-	} else {
-		var releaseResp struct {
-			TagName string `json:"tag_name"`
-			Body    string `json:"body"`
-			Assets  []struct {
-				Name               string `json:"name"`
-				BrowserDownloadURL string `json:"browser_download_url"`
-			} `json:"assets"`
-			ZipballURL string `json:"zipball_url"`
-		}
-		if err := json.Unmarshal(bodyBytes, &releaseResp); err != nil {
-			res.Success = false
-			res.Error = "Ошибка разбора ответа релиза GitHub"
-			return res
-		}
-		res.Tag = releaseResp.TagName
-		res.LatestVersion = strings.TrimPrefix(releaseResp.TagName, "v")
-		res.HasUpdate = isNewerVersion(res.LatestVersion, current.Version)
-		archiveURL := releaseResp.ZipballURL
-		for _, asset := range releaseResp.Assets {
-			if strings.HasSuffix(strings.ToLower(asset.Name), ".zip") {
-				archiveURL = asset.BrowserDownloadURL
-				break
-			}
-		}
-		res.DownloadURL = archiveURL
-		res.ArchiveURL = archiveURL
-		if releaseResp.Body != "" {
-			res.Changelog = strings.Split(releaseResp.Body, "\n")
-		}
-	}
-
-	// Кэшируем только успешный ответ
-	_ = s.storage.SafeWriteJSON(cacheFile, res)
-	return res
+	u.RawQuery = ""
+	u.Fragment = ""
+	u.Path = strings.TrimRight(u.Path, "/")
+	return strings.TrimRight(u.String(), "/"), nil
 }
 
-func (s *SystemService) newGitHubHTTPClient(timeout time.Duration) *http.Client {
+func isSameServerOrigin(candidate, baseURL string) bool {
+	cu, errC := url.Parse(candidate)
+	bu, errB := url.Parse(baseURL)
+	if errC != nil || errB != nil || cu.Host == "" || bu.Host == "" {
+		return false
+	}
+	return strings.EqualFold(cu.Scheme, bu.Scheme) && strings.EqualFold(cu.Host, bu.Host)
+}
+
+func (s *SystemService) newUpdateHTTPClient(baseURL string, timeout time.Duration) *http.Client {
 	return &http.Client{
 		Timeout: timeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return errors.New("слишком много перенаправлений при загрузке обновления")
+			if len(via) >= 6 {
+				return errors.New("слишком много перенаправлений от сервера обновлений")
 			}
-			if !s.isAllowedArchiveURL(req.URL.String()) {
-				return fmt.Errorf("запрещённый адрес перенаправления: %s", req.URL.Host)
-			}
-			// Не передаём токен GitHub сторонним CDN-хостам (release-assets/codeload)
-			if len(via) > 0 && req.URL.Host != via[0].URL.Host {
-				req.Header.Del("Authorization")
+			if !isSameServerOrigin(req.URL.String(), baseURL) {
+				return fmt.Errorf("запрещённое перенаправление на сторонний адрес: %s", req.URL.Host)
 			}
 			return nil
 		},
 	}
 }
 
-func (s *SystemService) isAllowedArchiveURL(rawURL string) bool {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return false
+// CheckAutoUpdate queries the configured NPBlog Update Server for newer releases.
+func (s *SystemService) CheckAutoUpdate(serverAddr string, force bool) UpdateCheckResult {
+	current := s.GetVersion()
+	settings := s.cfg.GetSettings()
+
+	if strings.TrimSpace(serverAddr) == "" {
+		serverAddr = settings.UpdateServerURL
 	}
-	apiBase, archBase := s.getGitHubURLs()
-	for _, base := range []string{apiBase, archBase} {
-		if bu, err := url.Parse(base); err == nil && bu.Host != "" && strings.EqualFold(u.Host, bu.Host) && u.Scheme == bu.Scheme {
-			return true
+
+	res := UpdateCheckResult{
+		Success:        true,
+		CurrentVersion: current.Version,
+	}
+
+	baseURL, normErr := NormalizeUpdateServerURL(serverAddr)
+	if normErr != nil {
+		res.Success = false
+		res.Error = normErr.Error()
+		return res
+	}
+	res.ServerURL = baseURL
+
+	cacheDir := filepath.Join(s.cfg.BaseDir, "sys_update_tmp")
+	_ = os.MkdirAll(cacheDir, 0755)
+	cacheKey := fmt.Sprintf("%x", md5.Sum([]byte(baseURL)))
+	cacheFile := filepath.Join(cacheDir, "cache_"+cacheKey+".json")
+
+	if !force {
+		if fi, err := os.Stat(cacheFile); err == nil && time.Since(fi.ModTime()) < 10*time.Minute {
+			var cached UpdateCheckResult
+			if err := s.storage.SafeReadJSON(cacheFile, &cached); err == nil && cached.Success && cached.ServerURL == baseURL {
+				cached.CurrentVersion = current.Version
+				cached.HasUpdate = isNewerVersion(cached.LatestVersion, current.Version)
+				return cached
+			}
 		}
 	}
-	if u.Scheme != "https" {
-		return false
+
+	client := s.newUpdateHTTPClient(baseURL, 15*time.Second)
+	checkURL := fmt.Sprintf("%s/api/check?current_version=%s", baseURL, url.QueryEscape(current.Version))
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, checkURL, nil)
+	if err != nil {
+		res.Success = false
+		res.Error = err.Error()
+		return res
 	}
-	host := strings.ToLower(u.Hostname())
-	allowedHosts := map[string]bool{
-		"github.com":                           true,
-		"api.github.com":                       true,
-		"codeload.github.com":                  true,
-		"objects.githubusercontent.com":        true,
-		"release-assets.githubusercontent.com": true,
-		"github-releases.githubusercontent.com": true,
+	req.Header.Set("User-Agent", "NPBlog-Updater")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		res.Success = false
+		res.Error = "Не удалось подключиться к серверу обновлений: " + err.Error()
+		return res
 	}
-	return allowedHosts[host]
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		res.Success = false
+		res.Error = fmt.Sprintf("Сервер обновлений вернул HTTP %d", resp.StatusCode)
+		return res
+	}
+
+	bodyBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		res.Success = false
+		res.Error = "Ошибка чтения ответа сервера обновлений: " + err.Error()
+		return res
+	}
+
+	var srvResp struct {
+		Success        bool     `json:"success"`
+		LatestVersion  string   `json:"latestVersion"`
+		ReleaseID      string   `json:"releaseId"`
+		Filename       string   `json:"filename"`
+		Size           int64    `json:"size"`
+		SHA256         string   `json:"sha256"`
+		PublishedAt    string   `json:"publishedAt"`
+		Changelog      []string `json:"changelog"`
+		DownloadURL    string   `json:"downloadUrl"`
+		ArchiveURL     string   `json:"archiveUrl"`
+		Message        string   `json:"message"`
+		Error          string   `json:"error"`
+	}
+	if err := json.Unmarshal(bodyBytes, &srvResp); err != nil {
+		res.Success = false
+		res.Error = "Некорректный JSON-ответ от сервера обновлений"
+		return res
+	}
+	if !srvResp.Success {
+		res.Success = false
+		if srvResp.Error != "" {
+			res.Error = srvResp.Error
+		} else {
+			res.Error = "Сервер обновлений сообщил об ошибке"
+		}
+		return res
+	}
+
+	latest := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(srvResp.LatestVersion), "v"), "V")
+	if latest == "" {
+		res.LatestVersion = current.Version
+		res.HasUpdate = false
+		res.Message = srvResp.Message
+		_ = s.storage.SafeWriteJSON(cacheFile, res)
+		return res
+	}
+
+	dlURL := strings.TrimSpace(srvResp.DownloadURL)
+	if dlURL == "" {
+		dlURL = strings.TrimSpace(srvResp.ArchiveURL)
+	}
+	if dlURL != "" {
+		if strings.HasPrefix(dlURL, "/") {
+			dlURL = baseURL + dlURL
+		} else if !isSameServerOrigin(dlURL, baseURL) && srvResp.ReleaseID != "" {
+			dlURL = fmt.Sprintf("%s/api/download/%s", baseURL, url.PathEscape(srvResp.ReleaseID))
+		}
+	} else if srvResp.ReleaseID != "" {
+		dlURL = fmt.Sprintf("%s/api/download/%s", baseURL, url.PathEscape(srvResp.ReleaseID))
+	}
+
+	res.LatestVersion = latest
+	res.HasUpdate = isNewerVersion(latest, current.Version)
+	res.ReleaseID = srvResp.ReleaseID
+	res.Filename = srvResp.Filename
+	res.Size = srvResp.Size
+	res.SHA256 = srvResp.SHA256
+	res.PublishedAt = srvResp.PublishedAt
+	res.Changelog = srvResp.Changelog
+	res.DownloadURL = dlURL
+	res.ArchiveURL = dlURL
+	res.Message = srvResp.Message
+
+	_ = s.storage.SafeWriteJSON(cacheFile, res)
+	return res
 }
 
-// PrepareAutoUpdate downloads, verifies, and stages an update ZIP archive from GitHub without mutating user data.
+// PrepareAutoUpdate downloads, verifies SHA-256, validates Zip-Slip/limits, and stages a release ZIP from the configured Update Server.
 func (s *SystemService) PrepareAutoUpdate(reqData UpdatePrepareRequest) (*StagedUpdateMeta, error) {
 	settings := s.cfg.GetSettings()
-	channel := normalizeUpdateChannel(reqData.Channel)
-	branch := channelBranch(channel)
-
-	repo := strings.TrimSpace(reqData.Repo)
-	if repo == "" {
-		repo = strings.TrimSpace(settings.UpdateRepo)
+	serverAddr := strings.TrimSpace(reqData.ServerURL)
+	if serverAddr == "" {
+		serverAddr = settings.UpdateServerURL
 	}
-	if repo == "" {
-		repo = "slavaraninco-lgtm/NPBlog"
-	}
-	if !repoSlugRegex.MatchString(repo) {
-		return nil, errors.New("некорректный репозиторий обновления")
+	baseURL, err := NormalizeUpdateServerURL(serverAddr)
+	if err != nil {
+		return nil, err
 	}
 
 	archiveURL := strings.TrimSpace(reqData.ArchiveURL)
-	_, archBase := s.getGitHubURLs()
-	if archiveURL == "" {
-		if isCommitChannel(channel) {
-			archiveURL = fmt.Sprintf("%s/%s/archive/refs/heads/%s.zip", archBase, repo, branch)
-		} else if reqData.Tag != "" {
-			archiveURL = fmt.Sprintf("%s/%s/archive/refs/tags/%s.zip", archBase, repo, url.PathEscape(reqData.Tag))
-		}
+	if archiveURL == "" && strings.TrimSpace(reqData.ReleaseID) != "" {
+		archiveURL = fmt.Sprintf("%s/api/download/%s", baseURL, url.PathEscape(strings.TrimSpace(reqData.ReleaseID)))
+	} else if strings.HasPrefix(archiveURL, "/") {
+		archiveURL = baseURL + archiveURL
 	}
-	if !s.isAllowedArchiveURL(archiveURL) {
-		return nil, errors.New("недопустимый URL архива обновления")
+
+	if archiveURL == "" || !isSameServerOrigin(archiveURL, baseURL) {
+		return nil, errors.New("недопустимый URL архива (должен совпадать с адресом настроенного сервера обновлений)")
 	}
 
 	token := generateUpdateToken()
 	s.SetUpdateProgress(token, 12, "Подключение к серверу обновлений...")
 
-	githubToken := strings.TrimSpace(reqData.Token)
-	if githubToken == "" {
-		githubToken = strings.TrimSpace(settings.UpdateGithubToken)
-	}
-
-	client := s.newGitHubHTTPClient(120 * time.Second)
+	client := s.newUpdateHTTPClient(baseURL, 120*time.Second)
 	httpReq, err := http.NewRequestWithContext(context.Background(), http.MethodGet, archiveURL, nil)
 	if err != nil {
 		return nil, err
 	}
-	httpReq.Header.Set("User-Agent", "NPBlog-Go-Updater")
-	if githubToken != "" {
-		httpReq.Header.Set("Authorization", "token "+githubToken)
-	}
+	httpReq.Header.Set("User-Agent", "NPBlog-Updater")
 
 	s.SetUpdateProgress(token, 28, "Скачивание архива обновления...")
 	resp, err := client.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf("ошибка загрузки архива: %w", err)
+		return nil, fmt.Errorf("ошибка загрузки архива с сервера обновлений: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("не удалось скачать архив (HTTP %d)", resp.StatusCode)
+		return nil, fmt.Errorf("не удалось скачать архив обновления (HTTP %d)", resp.StatusCode)
 	}
 
 	stageDir := s.stageDir(token)
@@ -735,7 +436,8 @@ func (s *SystemService) PrepareAutoUpdate(reqData UpdatePrepareRequest) (*Staged
 		return nil, err
 	}
 
-	written, copyErr := io.Copy(outFile, io.LimitReader(resp.Body, maxUpdateZipBytes+1))
+	hasher := sha256.New()
+	written, copyErr := io.Copy(io.MultiWriter(outFile, hasher), io.LimitReader(resp.Body, maxUpdateZipBytes+1))
 	_ = outFile.Close()
 	if copyErr != nil {
 		_ = os.RemoveAll(stageDir)
@@ -746,8 +448,18 @@ func (s *SystemService) PrepareAutoUpdate(reqData UpdatePrepareRequest) (*Staged
 		return nil, errors.New("размер архива обновления превышает лимит 200 МБ")
 	}
 
+	actualSHA := hex.EncodeToString(hasher.Sum(nil))
+	expectedSHA := strings.TrimSpace(reqData.SHA256)
+	if expectedSHA == "" {
+		expectedSHA = strings.TrimSpace(resp.Header.Get("X-Update-SHA256"))
+	}
+	if expectedSHA != "" && !strings.EqualFold(actualSHA, expectedSHA) {
+		_ = os.RemoveAll(stageDir)
+		return nil, errors.New("контрольная сумма SHA-256 загруженного архива не совпадает")
+	}
+
 	s.SetUpdateProgress(token, 58, "Проверка целостности и распаковка архива...")
-	meta, err := s.stageZipFile(token, zipPath, channel, repo, reqData.Tag, reqData.Commit, reqData.Changelog)
+	meta, err := s.stageZipFile(token, zipPath, "updateserver", reqData.Version, reqData.Changelog)
 	if err != nil {
 		_ = os.RemoveAll(stageDir)
 		return nil, err
@@ -792,7 +504,11 @@ func (s *SystemService) stageDir(token string) string {
 }
 
 func (s *SystemService) protectedBlogPrefixes() []string {
-	prefixes := []string{"data", "data_backup", "editor_backup", "sys_update_tmp", "rollback_tmp", "autosave", "backups", "uploads", "files", "old_back"}
+	prefixes := []string{
+		"data", "data_backup", "editor_backup", "sys_update_tmp",
+		"rollback_tmp", "autosave", "backups", "uploads", "files",
+		"old_back", "updateserver",
+	}
 	seen := make(map[string]bool)
 	var res []string
 	add := func(p string) {
@@ -823,7 +539,7 @@ func (s *SystemService) protectedBlogPrefixes() []string {
 	return res
 }
 
-// isProtectedRelPath protects user blogs, uploads, backups, settings, credentials, and VCS metadata from overwrite/export.
+// isProtectedRelPath protects user blogs, uploads, backups, settings, credentials, updateserver, and VCS metadata.
 func (s *SystemService) isProtectedRelPath(relSlash string) bool {
 	lower := strings.ToLower(strings.TrimPrefix(filepath.ToSlash(relSlash), "./"))
 	if lower == "" || lower == "." {
@@ -845,15 +561,15 @@ func (s *SystemService) isProtectedRelPath(relSlash string) bool {
 	}
 
 	protectedExact := map[string]bool{
-		"editor_settings.json":  true,
-		"allowed_ips.txt":       true,
-		"api_tokens.json":       true,
-		"ftp.json":              true,
-		"sessions.json":         true,
-		"history.json":          true,
-		"login_lockouts.json":   true,
+		"editor_settings.json":   true,
+		"allowed_ips.txt":        true,
+		"api_tokens.json":        true,
+		"ftp.json":               true,
+		"sessions.json":          true,
+		"history.json":           true,
+		"login_lockouts.json":    true,
 		"autosave-settings.json": true,
-		".env":                  true,
+		".env":                   true,
 	}
 	return protectedExact[lower]
 }
@@ -884,7 +600,7 @@ func (s *SystemService) PreviewUploadedUpdateZip(r io.ReaderAt, size int64) (map
 	}
 	_ = outFile.Close()
 
-	meta, err := s.stageZipFile(token, zipPath, "manual", "", "", "", nil)
+	meta, err := s.stageZipFile(token, zipPath, "manual", "", nil)
 	if err != nil {
 		_ = os.RemoveAll(stageDir)
 		return nil, err
@@ -903,7 +619,7 @@ func (s *SystemService) PreviewUploadedUpdateZip(r io.ReaderAt, size int64) (map
 	}, nil
 }
 
-func (s *SystemService) stageZipFile(token, zipPath, channel, repo, tag, commit string, changelog []string) (*StagedUpdateMeta, error) {
+func (s *SystemService) stageZipFile(token, zipPath, source, declaredVersion string, changelog []string) (*StagedUpdateMeta, error) {
 	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
 		return nil, fmt.Errorf("некорректный ZIP-архив: %w", err)
@@ -914,7 +630,7 @@ func (s *SystemService) stageZipFile(token, zipPath, channel, repo, tag, commit 
 		return nil, errors.New("в архиве слишком много элементов")
 	}
 
-	// Detect GitHub-style single top-level wrapper folder (e.g. "NPBlog-go/")
+	// Detect optional single top-level wrapper folder (e.g. "NPBlog/")
 	rootFolder := ""
 	commonTop := ""
 	allHaveTop := true
@@ -1014,7 +730,7 @@ func (s *SystemService) stageZipFile(token, zipPath, channel, repo, tag, commit 
 		filesList = append(filesList, cleanRel)
 
 		lower := strings.ToLower(cleanRel)
-		if lower == "npblog.exe" || lower == "npblog" || strings.HasPrefix(lower, "dist/npblog") {
+		if isExecutableRelPath(lower) {
 			hasBinaryUpdate = true
 		}
 		if lower == "version.json" {
@@ -1039,25 +755,13 @@ func (s *SystemService) stageZipFile(token, zipPath, channel, repo, tag, commit 
 	if len(changelog) == 0 && len(archiveChangelog) > 0 {
 		changelog = archiveChangelog
 	}
-	if newVersion == "" && commit != "" && channel != "manual" {
-		short := commit
-		if len(short) > 7 {
-			short = short[:7]
-		}
-		br := channelBranch(channel)
-		if br != "" {
-			newVersion = fmt.Sprintf("%s (%s)", br, short)
-		} else {
-			newVersion = short
-		}
+	if strings.TrimSpace(declaredVersion) != "" {
+		newVersion = strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(declaredVersion), "v"), "V")
 	}
 
 	meta := &StagedUpdateMeta{
 		Token:            token,
-		Channel:          channel,
-		Repo:             repo,
-		Tag:              tag,
-		Commit:           commit,
+		Source:           source,
 		NewVersion:       newVersion,
 		RootFolder:       rootFolder,
 		Changelog:        changelog,
@@ -1111,7 +815,7 @@ func (s *SystemService) CreateSystemBackup() (string, error) {
 			}
 			return nil
 		}
-		if strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".old") || strings.HasSuffix(lower, ".new") || s.isProtectedRelPath(relSlash) {
+		if strings.HasSuffix(lower, ".zip") || strings.Contains(lower, ".old") || strings.HasSuffix(lower, ".new") || s.isProtectedRelPath(relSlash) {
 			return nil
 		}
 
@@ -1147,8 +851,8 @@ func (s *SystemService) CreateSystemBackup() (string, error) {
 	return name, nil
 }
 
-// ApplyUpdate creates a pre-update system backup, applies staged system files while protecting user data,
-// atomically swaps root executables, and records updated version/commit metadata.
+// ApplyUpdate creates a pre-update system backup, applies staged system files with transactional rollback,
+// atomically swaps root/running executables (staging .new on strict locks), and updates version.json.
 func (s *SystemService) ApplyUpdate(token string) (*UpdateApplyResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -1177,8 +881,25 @@ func (s *SystemService) ApplyUpdate(token string) (*UpdateApplyResult, error) {
 	s.SetUpdateProgress(token, 86, "Безопасная установка системных файлов...")
 	updatedFiles := 0
 	var rootBins []string
+	var deferredSwapBins []string
 
-	// Откладываем замену корневых исполняемых файлов до завершения копирования системных компонентов
+	type rollbackItem struct {
+		path    string
+		existed bool
+		prevRaw []byte
+	}
+	var appliedNonBinaries []rollbackItem
+	rollbackNonBinaries := func() {
+		for i := len(appliedNonBinaries) - 1; i >= 0; i-- {
+			item := appliedNonBinaries[i]
+			if item.existed {
+				_ = s.storage.SafeWriteFile(item.path, item.prevRaw)
+			} else {
+				_ = os.Remove(item.path)
+			}
+		}
+	}
+
 	var deferredBinaries []struct {
 		rel  string
 		src  string
@@ -1186,7 +907,7 @@ func (s *SystemService) ApplyUpdate(token string) (*UpdateApplyResult, error) {
 	}
 
 	for _, relSlash := range meta.Files {
-		if s.isProtectedRelPath(relSlash) {
+		if s.isProtectedRelPath(relSlash) || strings.EqualFold(relSlash, "version.json") {
 			continue
 		}
 		srcPath := filepath.Join(extractDir, filepath.FromSlash(relSlash))
@@ -1206,47 +927,56 @@ func (s *SystemService) ApplyUpdate(token string) (*UpdateApplyResult, error) {
 
 		raw, readErr := os.ReadFile(srcPath)
 		if readErr != nil {
+			rollbackNonBinaries()
 			return nil, fmt.Errorf("ошибка чтения файла обновления %s: %w", relSlash, readErr)
 		}
+
+		prevRaw, prevErr := os.ReadFile(destPath)
+		existed := prevErr == nil
 		if writeErr := s.storage.SafeWriteFile(destPath, raw); writeErr != nil {
+			rollbackNonBinaries()
 			return nil, fmt.Errorf("ошибка обновления файла %s: %w", relSlash, writeErr)
 		}
+		appliedNonBinaries = append(appliedNonBinaries, rollbackItem{
+			path:    destPath,
+			existed: existed,
+			prevRaw: prevRaw,
+		})
 		updatedFiles++
 	}
 
-	s.SetUpdateProgress(token, 94, "Обновление корневых исполняемых файлов...")
+	s.SetUpdateProgress(token, 94, "Обновление исполняемых файлов...")
 	updatedBinSet := make(map[string]bool)
 	for _, b := range deferredBinaries {
 		raw, readErr := os.ReadFile(b.src)
 		if readErr != nil || len(raw) == 0 {
 			return nil, fmt.Errorf("ошибка чтения исполняемого файла %s", b.rel)
 		}
-		if err := atomicReplaceBinary(b.dest, raw); err != nil {
-			return nil, fmt.Errorf("ошибка обновления исполняемого файла %s: %w", b.rel, err)
+		deferred, repErr := atomicReplaceBinary(b.dest, raw)
+		if repErr != nil {
+			return nil, fmt.Errorf("ошибка обновления исполняемого файла %s: %w", b.rel, repErr)
 		}
 		updatedBinSet[b.dest] = true
 		rootBins = append(rootBins, b.rel)
+		if deferred {
+			deferredSwapBins = append(deferredSwapBins, b.dest)
+		}
 		updatedFiles++
 	}
 
-	// Синхронизируем корневой npblog.exe / npblog из dist/, если в пакете лежал только dist/ бинарник для текущей ОС
-	if syncedRel, err := s.syncCurrentOSRootBinary(extractDir, updatedBinSet); err != nil {
+	syncedRel, deferredSynced, err := s.syncCurrentOSRootBinary(extractDir, updatedBinSet)
+	if err != nil {
 		return nil, err
-	} else if syncedRel != "" {
+	}
+	if syncedRel != "" {
 		rootBins = append(rootBins, syncedRel)
 	}
+	deferredSwapBins = append(deferredSwapBins, deferredSynced...)
 
-	// Сохраняем актуальную версию и SHA коммита в version.json
+	// Записываем актуальную версию в version.json
 	v := s.GetVersion()
-	if meta.NewVersion != "" && !isCommitChannel(meta.Channel) {
-		v.Version = strings.TrimPrefix(meta.NewVersion, "v")
-	}
-	if meta.Commit != "" {
-		v.Commit = meta.Commit
-	}
-	if meta.Channel != "" && meta.Channel != "manual" {
-		v.Channel = meta.Channel
-		v.Dev = isCommitChannel(meta.Channel)
+	if meta.NewVersion != "" {
+		v.Version = strings.TrimPrefix(strings.TrimPrefix(meta.NewVersion, "v"), "V")
 	}
 	if len(meta.Changelog) > 0 {
 		v.Changelog = meta.Changelog
@@ -1254,7 +984,6 @@ func (s *SystemService) ApplyUpdate(token string) (*UpdateApplyResult, error) {
 	v.LastUpdated = time.Now().UTC().Format(time.RFC3339)
 	_ = s.storage.SafeWriteJSON(filepath.Join(s.cfg.BaseDir, "version.json"), v)
 
-	// Очищаем кэш проверки обновлений и временную папку
 	s.clearUpdateCache()
 	_ = os.RemoveAll(stageDir)
 	s.cfg.ReloadSettings()
@@ -1262,25 +991,24 @@ func (s *SystemService) ApplyUpdate(token string) (*UpdateApplyResult, error) {
 	s.SetUpdateProgress(token, 100, "Обновление успешно завершено")
 
 	return &UpdateApplyResult{
-		Success:            true,
-		Message:            "Система безопасно обновлена. Пользовательские данные сохранены.",
-		BackupFile:         backupFile,
-		UpdatedFiles:       updatedFiles,
-		UpdatedExecutables: rootBins,
-		RestartRequired:    len(rootBins) > 0,
-		NewVersion:         v.Version,
-		NewCommit:          v.Commit,
+		Success:             true,
+		Message:             "Система безопасно обновлена. Пользовательские данные сохранены.",
+		BackupFile:          backupFile,
+		UpdatedFiles:        updatedFiles,
+		UpdatedExecutables:  rootBins,
+		DeferredExecutables: deferredSwapBins,
+		RestartRequired:     len(rootBins) > 0 || len(deferredSwapBins) > 0,
+		NewVersion:          v.Version,
 	}, nil
 }
 
 func isExecutableRelPath(relSlash string) bool {
 	lower := strings.ToLower(relSlash)
 	return lower == "npblog.exe" || lower == "npblog" ||
-		lower == "npblog-test.exe" ||
 		strings.HasPrefix(lower, "dist/npblog")
 }
 
-func (s *SystemService) syncCurrentOSRootBinary(extractDir string, alreadyUpdated map[string]bool) (string, error) {
+func (s *SystemService) syncCurrentOSRootBinary(extractDir string, alreadyUpdated map[string]bool) (string, []string, error) {
 	var distCandidates []string
 	rootName := "npblog"
 	if runtime.GOOS == "windows" {
@@ -1301,32 +1029,44 @@ func (s *SystemService) syncCurrentOSRootBinary(extractDir string, alreadyUpdate
 		}
 	}
 	if len(matchedBytes) == 0 {
-		return "", nil
+		return "", nil, nil
 	}
 
+	var deferredList []string
 	rootTarget := filepath.Join(s.cfg.BaseDir, rootName)
 	updatedRoot := false
 	if !alreadyUpdated[rootTarget] {
-		if err := atomicReplaceBinary(rootTarget, matchedBytes); err != nil {
-			return "", fmt.Errorf("ошибка синхронизации корневого %s: %w", rootName, err)
+		deferred, err := atomicReplaceBinary(rootTarget, matchedBytes)
+		if err != nil {
+			return "", nil, fmt.Errorf("ошибка синхронизации корневого %s: %w", rootName, err)
 		}
 		updatedRoot = true
+		if deferred {
+			deferredList = append(deferredList, rootTarget)
+		}
 	}
 
-	// Если текущий запущенный exe лежит по нестандартному пути в том же BaseDir, обновим и его
+	// Если текущий запущенный бинарник лежит по нестандартному пути в том же BaseDir, обновим и его
 	if curExe, err := os.Executable(); err == nil && curExe != "" {
 		if !alreadyUpdated[curExe] && !samePathCI(curExe, rootTarget) {
 			rel, relErr := filepath.Rel(s.cfg.BaseDir, curExe)
 			if relErr == nil && !strings.HasPrefix(rel, "..") {
-				_ = atomicReplaceBinary(curExe, matchedBytes)
+				if deferred, err := atomicReplaceBinary(curExe, matchedBytes); err == nil {
+					if !updatedRoot {
+						updatedRoot = true
+					}
+					if deferred {
+						deferredList = append(deferredList, curExe)
+					}
+				}
 			}
 		}
 	}
 
 	if updatedRoot {
-		return rootName, nil
+		return rootName, deferredList, nil
 	}
-	return "", nil
+	return "", deferredList, nil
 }
 
 func samePathCI(a, b string) bool {
@@ -1338,45 +1078,45 @@ func samePathCI(a, b string) bool {
 	return ca == cb
 }
 
-// atomicReplaceBinary replaces an executable even while running on Windows/Linux using .new/.old swaps with rollback.
-func atomicReplaceBinary(targetPath string, raw []byte) error {
+// atomicReplaceBinary replaces an executable even while it is running on Windows/Linux using .new/.old swaps.
+// If the running OS blocks renaming the active binary directly, it keeps <targetPath>.new and returns deferred=true.
+func atomicReplaceBinary(targetPath string, raw []byte) (deferred bool, err error) {
 	dir := filepath.Dir(targetPath)
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		return err
+		return false, err
 	}
 
 	newPath := targetPath + ".new"
 	if err := os.WriteFile(newPath, raw, 0755); err != nil {
-		return err
+		return false, err
 	}
 
 	if _, err := os.Stat(targetPath); os.IsNotExist(err) {
 		if err := os.Rename(newPath, targetPath); err != nil {
 			_ = os.Remove(newPath)
-			return err
+			return false, err
 		}
-		return nil
+		return false, nil
 	}
 
 	oldPath := fmt.Sprintf("%s.old.%d", targetPath, time.Now().UnixNano())
 	if err := os.Rename(targetPath, oldPath); err != nil {
-		_ = os.Remove(newPath)
-		return err
+		// На Windows при жёсткой блокировке без FILE_SHARE_DELETE оставляем .new для замены при рестарте
+		return true, nil
 	}
 
 	if err := os.Rename(newPath, targetPath); err != nil {
-		// Немедленный откат прежнего бинарника
 		_ = os.Rename(oldPath, targetPath)
 		_ = os.Remove(newPath)
-		return err
+		return false, err
 	}
 
 	// На Linux удалится сразу; на Windows заблокированный .old уберет CleanupOldBinaries при следующем старте
 	_ = os.Remove(oldPath)
-	return nil
+	return false, nil
 }
 
-// CleanupOldBinaries removes leftover .old.* and .new staging artifacts from prior live binary updates.
+// CleanupOldBinaries removes leftover .old.* and stale .new artifacts from prior live binary updates.
 func CleanupOldBinaries(baseDir string) {
 	if baseDir == "" {
 		return
@@ -1391,8 +1131,19 @@ func CleanupOldBinaries(baseDir string) {
 				continue
 			}
 			name := e.Name()
-			if strings.Contains(name, ".old.") || strings.HasSuffix(name, ".old") || strings.HasSuffix(name, ".new") {
+			if strings.Contains(name, ".old.") || strings.HasSuffix(name, ".old") {
 				_ = os.Remove(filepath.Join(dir, name))
+				continue
+			}
+			// Если остался неподхваченный .new — пробуем применить при старте, если оригинала нет, или очистить
+			if strings.HasSuffix(name, ".new") {
+				fullNew := filepath.Join(dir, name)
+				orig := strings.TrimSuffix(fullNew, ".new")
+				if _, err := os.Stat(orig); os.IsNotExist(err) {
+					_ = os.Rename(fullNew, orig)
+				} else {
+					_ = os.Remove(fullNew)
+				}
 			}
 		}
 	}
@@ -1411,7 +1162,7 @@ func (s *SystemService) clearUpdateCache() {
 	}
 }
 
-// ExportPackage упаковывает систему в ZIP архив (исключая данные пользователя data/ и секреты)
+// ExportPackage упаковывает систему в ZIP архив (исключая данные пользователя и updateserver)
 func (s *SystemService) ExportPackage(w http.ResponseWriter) error {
 	curr := s.GetVersion()
 	cleanVer := regexp.MustCompile(`[^a-zA-Z0-9._-]`).ReplaceAllString(curr.Version, "_")
@@ -1447,7 +1198,7 @@ func (s *SystemService) ExportPackage(w http.ResponseWriter) error {
 			return nil
 		}
 
-		if strings.HasSuffix(lower, ".zip") || strings.HasSuffix(lower, ".old") || strings.HasSuffix(lower, ".new") || s.isProtectedRelPath(rel) {
+		if strings.HasSuffix(lower, ".zip") || strings.Contains(lower, ".old") || strings.HasSuffix(lower, ".new") || s.isProtectedRelPath(rel) {
 			return nil
 		}
 
@@ -1544,6 +1295,7 @@ func (s *SystemService) RestoreSystemBackup(filename string) (int, error) {
 			strings.HasPrefix(relLower, "cmd/") ||
 			strings.HasPrefix(relLower, "internal/") ||
 			strings.HasPrefix(relLower, "api/") ||
+			strings.HasPrefix(relLower, "updateserver/") ||
 			strings.HasSuffix(relLower, ".exe") ||
 			strings.HasSuffix(relLower, ".go") ||
 			relLower == "go.mod" ||
@@ -1568,7 +1320,7 @@ func (s *SystemService) RestoreSystemBackup(filename string) (int, error) {
 	return restoredCount, nil
 }
 
-// PreviewUpdateZip сохраняет backward compatibility wrapper для анализа ZIP (и подготавливает staging токен).
+// PreviewUpdateZip сохраняет backward compatibility wrapper для анализа ZIP.
 func (s *SystemService) PreviewUpdateZip(r io.ReaderAt, size int64) (map[string]interface{}, error) {
 	return s.PreviewUploadedUpdateZip(r, size)
 }

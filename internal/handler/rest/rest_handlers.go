@@ -1034,11 +1034,12 @@ func (h *RestHandler) HandleGetChangelog(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *RestHandler) HandleCheckAutoUpdate(w http.ResponseWriter, r *http.Request) {
-	channel := r.URL.Query().Get("channel")
-	repo := r.URL.Query().Get("repo")
+	server := r.URL.Query().Get("server")
+	if server == "" {
+		server = r.URL.Query().Get("serverUrl")
+	}
 	force := r.URL.Query().Get("force") == "1" || r.URL.Query().Get("force") == "true"
-	token := r.URL.Query().Get("token")
-	res := h.system.CheckAutoUpdate(channel, repo, force, token)
+	res := h.system.CheckAutoUpdate(server, force)
 	h.jsonSuccess(w, http.StatusOK, "Проверка обновлений завершена", res, nil)
 }
 
@@ -1083,6 +1084,14 @@ func (h *RestHandler) HandleExportPackage(w http.ResponseWriter, r *http.Request
 	if err := h.system.ExportPackage(w); err != nil {
 		h.jsonError(w, http.StatusInternalServerError, "EXPORT_ERROR", err.Error(), nil)
 	}
+}
+
+func (h *RestHandler) HandleRestartServer(w http.ResponseWriter, r *http.Request) {
+	if err := h.system.TriggerRestart(); err != nil {
+		h.jsonError(w, http.StatusBadRequest, "RESTART_UNAVAILABLE", err.Error(), nil)
+		return
+	}
+	h.jsonSuccess(w, http.StatusOK, "Сервер перезапускается...", nil, nil)
 }
 
 func (h *RestHandler) HandleListSystemBackups(w http.ResponseWriter, r *http.Request) {

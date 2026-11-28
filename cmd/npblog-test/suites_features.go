@@ -727,43 +727,42 @@ func runFeatureSuites(tr *TestRunner, baseURL, workspaceRoot string) {
 				return fmt.Errorf("/update_system.php?action=get_version: %w", err)
 			}
 
-			// Проверяем сохранение и чтение канала обновлений "go"
+			// Проверяем сохранение и чтение адреса сервера обновлений (update_server_url)
 			origSettings, err := c.JSONReq(http.MethodGet, "/get_editor_settings.php", nil, nil)
 			if err != nil {
 				return err
 			}
-			origChannel := "stable"
+			origServerURL := ""
 			if origJSON, jErr := origSettings.JSON(); jErr == nil {
 				if sObj, ok := origJSON["settings"].(map[string]interface{}); ok {
-					if ch, ok := sObj["update_channel"].(string); ok && ch != "" {
-						origChannel = ch
+					if u, ok := sObj["update_server_url"].(string); ok {
+						origServerURL = u
 					}
 				}
 			}
-			saveGoResp, err := c.JSONReq(http.MethodPost, "/save_editor_settings.php", map[string]interface{}{
-				"update_channel": "go",
+			saveUpdResp, err := c.JSONReq(http.MethodPost, "/save_editor_settings.php", map[string]interface{}{
+				"update_server_url": "127.0.0.1:8090",
 			}, nil)
 			if err != nil {
 				return err
 			}
-			if _, err := saveGoResp.MustSuccessJSON(); err != nil {
-				return fmt.Errorf("сохранение update_channel=go не удалось: %w", err)
+			if _, err := saveUpdResp.MustSuccessJSON(); err != nil {
+				return fmt.Errorf("сохранение update_server_url не удалось: %w", err)
 			}
-			verAfterGo, err := c.JSONReq(http.MethodGet, "/update_system.php?action=get_version", nil, nil)
+			verAfterUpd, err := c.JSONReq(http.MethodGet, "/update_system.php?action=get_version", nil, nil)
 			if err != nil {
 				return err
 			}
-			verAfterJSON, err := verAfterGo.MustSuccessJSON()
+			verAfterJSON, err := verAfterUpd.MustSuccessJSON()
 			if err != nil {
-				return fmt.Errorf("get_version после сохранения go: %w", err)
+				return fmt.Errorf("get_version после сохранения update_server_url: %w", err)
 			}
-			if ch, _ := verAfterJSON["configured_channel"].(string); ch != "go" {
-				return fmt.Errorf("ожидался configured_channel='go' в get_version, получено: %#v", verAfterJSON["configured_channel"])
+			if u, _ := verAfterJSON["update_server_url"].(string); u != "127.0.0.1:8090" {
+				return fmt.Errorf("ожидался update_server_url='127.0.0.1:8090' в get_version, получено: %#v", verAfterJSON["update_server_url"])
 			}
-			// Безопасность: отклоняем сторонние (не GitHub) URL архивов в prepare_auto_update
+			// Безопасность: отклоняем сторонние URL архивов в prepare_auto_update (SSRF)
 			badPrep, err := c.JSONReq(http.MethodPost, "/api/v1/system/updates/prepare", map[string]interface{}{
-				"channel":    "go",
-				"repo":       "slavaraninco-lgtm/NPBlog",
+				"serverUrl":  "127.0.0.1:8090",
 				"archiveUrl": "https://evil.example.com/malicious.zip",
 			}, nil)
 			if err == nil && badPrep.Status == 200 {
@@ -772,7 +771,7 @@ func runFeatureSuites(tr *TestRunner, baseURL, workspaceRoot string) {
 				}
 			}
 			_, _ = c.JSONReq(http.MethodPost, "/save_editor_settings.php", map[string]interface{}{
-				"update_channel": origChannel,
+				"update_server_url": origServerURL,
 			}, nil)
 
 			expResp, err := c.RawReq(http.MethodGet, "/api/v1/system/updates/export", nil, nil)

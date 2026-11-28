@@ -62,9 +62,7 @@ type EditorSettings struct {
 	PasswordHash          string            `json:"password_hash,omitempty"`
 	IPWhitelistEnabled    bool              `json:"ip_whitelist_enabled"`
 	AutoUpdateCheck       bool              `json:"auto_update_check"`
-	UpdateChannel         string            `json:"update_channel"`
-	UpdateRepo            string            `json:"update_repo"`
-	UpdateGithubToken     string            `json:"update_github_token"`
+	UpdateServerURL       string            `json:"update_server_url"`
 	BottomBar             BottomBarSettings `json:"bottomBar"`
 }
 

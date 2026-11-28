@@ -5137,37 +5137,12 @@ window.addEventListener('load', function() {
                         </div>
                     </div>
 
-                    <!-- 2. Выбор канала (Stable / Canary / Go) -->
-                    <div class="modal-form-group" style="margin-bottom: 20px;">
-                        <label class="modal-label" for="settingUpdateChannel" style="font-weight: 600;" data-i18n="settings.updates_channel_label">Канал обновлений:</label>
-                        <select id="settingUpdateChannel" class="modal-select" onchange="handleUpdateChannelChange(this.value)">
-                            <option value="stable" data-i18n="settings.updates_channel_stable">Stable — Релизы GitHub (рекомендуется)</option>
-                            <option value="canary" data-i18n="settings.updates_channel_canary">Canary — Экспериментальная dev-ветка</option>
-                            <option value="go" data-i18n="settings.updates_channel_go">Go — Ветка go (коммиты)</option>
-                        </select>
-                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_channel_hint">
-                            Рекомендуется использовать Stable. Canary и Go обновляются по коммитам (ветки dev и go).
-                        </div>
-                    </div>
-
-                    <!-- 3. Поле ввода репозитория -->
+                    <!-- 2. Поле ввода адреса сервера обновлений (IP:порт) -->
                     <div class="modal-form-group" style="margin-bottom: 24px;">
-                        <label class="modal-label" for="settingUpdateRepo" style="font-weight: 600;" data-i18n="settings.updates_repo_label">Репозиторий GitHub:</label>
-                        <div style="display: flex; gap: 8px;">
-                            <input type="text" id="settingUpdateRepo" class="modal-input" value="slavaraninco-lgtm/NPBlog" placeholder="owner/repo" style="font-family: monospace; font-size: 13px;">
-                            <button type="button" class="modal-btn modal-btn-secondary" onclick="resetUpdateRepoToDefault()" style="white-space: nowrap; font-size: 12px;" data-i18n="common.reset">По умолчанию</button>
-                        </div>
-                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_repo_hint">
-                            Официальный репозиторий: slavaraninco-lgtm/NPBlog. Вы можете указать собственный форк для тестирования обновлений.
-                        </div>
-                    </div>
-
-                    <!-- 4. Персональный токен GitHub (опционально) -->
-                    <div class="modal-form-group" style="margin-bottom: 24px;">
-                        <label class="modal-label" for="settingUpdateGithubToken" style="font-weight: 600;" data-i18n="settings.updates_token_label">Персональный токен GitHub (опционально):</label>
-                        <input type="password" id="settingUpdateGithubToken" class="modal-input" placeholder="ghp_xxxxxxxxxxxx" data-i18n-placeholder="settings.updates_token_ph" autocomplete="off" style="font-family: monospace; font-size: 13px;">
-                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_token_hint">
-                            Необходим только при превышении лимитов GitHub API (например, при работе через общий NAT/VPN/прокси) или для доступа к приватным репозиториям.
+                        <label class="modal-label" for="settingUpdateServerUrl" style="font-weight: 600;" data-i18n="settings.updates_server_label">Адрес сервера обновлений (IP:порт):</label>
+                        <input type="text" id="settingUpdateServerUrl" class="modal-input" value="" placeholder="192.168.1.10:8090" data-i18n-placeholder="settings.updates_server_ph" style="font-family: monospace; font-size: 13px;">
+                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_server_hint">
+                            Укажите IP-адрес и порт запросов обновления (или URL) вашего сервера обновлений NPBlog.
                         </div>
                     </div>
 
@@ -5423,61 +5398,60 @@ window.addEventListener('load', function() {
                 </button>
             </div>
 
-            <!-- Блок проверки обновлений с GitHub -->
-            <div class="modal-section-card" id="systemGitHubUpdateCard" style="padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--modal-bg-subtle, rgba(0,0,0,0.02));">
+            <!-- Блок проверки обновлений с сервера обновлений -->
+            <div class="modal-section-card" id="systemServerUpdateCard" style="padding: 14px 16px; margin-bottom: 16px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--modal-bg-subtle, rgba(0,0,0,0.02));">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 16px;">🐙</span>
-                        <span style="font-weight: 600; font-size: 13.5px;" data-i18n="modals.sys_github_check_title">Проверка обновлений (GitHub)</span>
-                        <span id="systemGitHubChannelBadge" class="modal-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--border-color); color: var(--text-color); display: none;">Stable</span>
+                        <span style="font-size: 16px;">🛰️</span>
+                        <span style="font-weight: 600; font-size: 13.5px;" data-i18n="modals.sys_server_check_title">Сервер обновлений NPBlog</span>
                     </div>
-                    <button type="button" id="systemGitHubRecheckBtn" onclick="checkGitHubUpdateInModal(true)" class="modal-btn modal-btn-ghost" style="padding: 4px 8px; font-size: 12px; height: auto;" title="Проверить снова" data-i18n-title="modals.sys_github_check_btn">
-                        🔄 <span data-i18n="modals.sys_github_check_btn">Проверить снова</span>
+                    <button type="button" id="systemServerRecheckBtn" onclick="checkServerUpdateInModal(true)" class="modal-btn modal-btn-ghost" style="padding: 4px 8px; font-size: 12px; height: auto;" title="Проверить снова" data-i18n-title="modals.sys_server_check_btn">
+                        🔄 <span data-i18n="modals.sys_server_check_btn">Проверить снова</span>
                     </button>
                 </div>
 
                 <!-- Состояние: Загрузка -->
-                <div id="systemGitHubLoading" style="display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13px; color: var(--text-color); opacity: 0.85;">
+                <div id="systemServerLoading" style="display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 13px; color: var(--text-color); opacity: 0.85;">
                     <div class="modal-spinner" style="width: 18px; height: 18px; border-width: 2px;"></div>
-                    <span data-i18n="modals.sys_github_checking">Проверка наличия обновлений на GitHub...</span>
+                    <span data-i18n="modals.sys_server_checking">Проверка наличия обновлений на сервере...</span>
                 </div>
 
                 <!-- Состояние: Версия актуальна -->
-                <div id="systemGitHubUpToDate" style="display: none; padding: 6px 0;">
+                <div id="systemServerUpToDate" style="display: none; padding: 6px 0;">
                     <div style="display: flex; align-items: center; gap: 8px; color: var(--modal-color-success, #10b981); font-weight: 600; font-size: 13.5px;">
                         <span>✅</span>
-                        <span id="systemGitHubUpToDateText" data-i18n="modals.sys_github_up_to_date">У вас установлена самая актуальная версия</span>
+                        <span id="systemServerUpToDateText" data-i18n="modals.sys_server_up_to_date">У вас установлена самая актуальная версия</span>
                     </div>
-                    <p style="font-size: 12px; opacity: 0.7; margin: 4px 0 0 24px;" id="systemGitHubUpToDateDetail">Репозиторий актуален, обновлений не требуется.</p>
+                    <p style="font-size: 12px; opacity: 0.7; margin: 4px 0 0 24px;" id="systemServerUpToDateDetail">Сервер подтвердил актуальность версии.</p>
                 </div>
 
                 <!-- Состояние: Доступно обновление -->
-                <div id="systemGitHubAvailable" style="display: none; padding: 4px 0;">
+                <div id="systemServerAvailable" style="display: none; padding: 4px 0;">
                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <span style="font-size: 20px;">🚀</span>
                             <div>
-                                <div style="font-weight: 700; font-size: 14px; color: var(--modal-color-primary, #3b82f6);" id="systemGitHubAvailableTitle">Доступна новая версия: ...</div>
-                                <div style="font-size: 12px; opacity: 0.75;" id="systemGitHubAvailableSubtitle">Нажмите кнопку для установки обновления</div>
+                                <div style="font-weight: 700; font-size: 14px; color: var(--modal-color-primary, #3b82f6);" id="systemServerAvailableTitle">Доступна новая версия: ...</div>
+                                <div style="font-size: 12px; opacity: 0.75;" id="systemServerAvailableSubtitle">Нажмите кнопку для установки обновления</div>
                             </div>
                         </div>
-                        <button type="button" id="systemGitHubInstallBtn" onclick="installGitHubUpdateFromModal()" class="modal-btn modal-btn-primary" style="padding: 6px 14px; font-size: 13px;" data-i18n="modals.sys_github_install_btn">
+                        <button type="button" id="systemServerInstallBtn" onclick="installServerUpdateFromModal()" class="modal-btn modal-btn-primary" style="padding: 6px 14px; font-size: 13px;" data-i18n="modals.sys_server_install_btn">
                             ✨ Обновить сейчас
                         </button>
                     </div>
 
                     <!-- Список изменений (если есть) -->
-                    <div id="systemGitHubChangelogWrap" style="display: none; margin-top: 8px;">
+                    <div id="systemServerChangelogWrap" style="display: none; margin-top: 8px;">
                         <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px;" data-i18n="modals.auto_update_changelog_title">Список изменений:</div>
-                        <div id="systemGitHubChangelogList" style="max-height: 120px; overflow-y: auto; background: var(--bg-card, rgba(0,0,0,0.04)); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; font-size: 12px; line-height: 1.5;"></div>
+                        <div id="systemServerChangelogList" style="max-height: 120px; overflow-y: auto; background: var(--bg-card, rgba(0,0,0,0.04)); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 6px; font-size: 12px; line-height: 1.5;"></div>
                     </div>
                 </div>
 
                 <!-- Состояние: Ошибка -->
-                <div id="systemGitHubError" style="display: none; padding: 6px 0;">
+                <div id="systemServerError" style="display: none; padding: 6px 0;">
                     <div style="display: flex; align-items: center; gap: 8px; color: var(--modal-color-warning, #f59e0b); font-size: 13px;">
                         <span>⚠️</span>
-                        <span id="systemGitHubErrorText">Не удалось проверить обновления</span>
+                        <span id="systemServerErrorText">Не удалось проверить обновления</span>
                     </div>
                 </div>
             </div>
@@ -5531,9 +5505,15 @@ window.addEventListener('load', function() {
             <div id="updateSuccessContainer" style="display: none; flex-direction: column; gap: 14px; align-items: center; text-align: center; padding: 20px 0;">
                 <div style="font-size: 40px;">🎉</div>
                 <p style="color: #10b981; font-weight: 700; font-size: 18px; margin: 0;" data-i18n="modals.sys_success">Обновление успешно завершено!</p>
-                <button type="button" onclick="try { localStorage.setItem('npblog_just_updated', 'true'); } catch(e){} window.location.reload();" class="modal-btn modal-btn-primary" style="padding: 10px 24px;" data-i18n="modals.sys_reload_page">
-                    🔄 Обновить страницу
-                </button>
+                <p id="manualUpdateRestartHint" style="display: none; color: var(--text-color); font-size: 13px; opacity: 0.8; margin: 0; max-width: 420px;" data-i18n="modals.auto_update_restart_hint">Система и исполняемый файл безопасно обновлены. Нажмите «Перезапустить сервер», чтобы активировать новую сборку.</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                    <button type="button" id="manualUpdateRestartBtn" onclick="restartServerAfterUpdate('manualUpdateRestartBtn')" class="modal-btn modal-btn-primary" style="display: none; padding: 10px 24px;" data-i18n="modals.sys_restart_btn">
+                        🔄 Перезапустить сервер
+                    </button>
+                    <button type="button" onclick="try { localStorage.setItem('npblog_just_updated', 'true'); } catch(e){} window.location.reload();" class="modal-btn modal-btn-primary" style="padding: 10px 24px;" data-i18n="modals.sys_reload_page">
+                        🔄 Обновить страницу
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -5662,8 +5642,7 @@ window.addEventListener('load', function() {
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="opacity: 0.75; font-size: 13px;" data-i18n="modals.auto_update_new_ver">Новая:</span>
-                        <span id="autoUpdateChannelBadge" class="modal-badge" style="font-size: 11px; padding: 2px 8px; border-radius: 999px;">Stable</span>
-                        <strong id="autoUpdateNewVersion" style="color: var(--text-color); font-size: 15px; font-weight: 700;">...</strong>
+                        <strong id="autoUpdateNewVersion" style="color: var(--modal-color-primary, #3b82f6); font-size: 15px; font-weight: 700;">...</strong>
                     </div>
                 </div>
 
@@ -5695,10 +5674,15 @@ window.addEventListener('load', function() {
             <div id="autoUpdateSuccessContainer" style="display: none; flex-direction: column; gap: 14px; align-items: center; text-align: center; padding: 20px 0;">
                 <div style="font-size: 42px;">🎉</div>
                 <p style="color: var(--text-color); font-weight: 700; font-size: 18px; margin: 0;" data-i18n="modals.auto_update_success_title">Обновление успешно установлено!</p>
-                <p id="autoUpdateRestartHint" style="display: none; color: var(--text-color); font-size: 13px; opacity: 0.8; margin: 0; max-width: 420px;" data-i18n="modals.auto_update_restart_hint">Система и корневой исполняемый файл безопасно обновлены. Перезапустите сервер, чтобы запустить новую сборку.</p>
-                <button type="button" onclick="try { localStorage.setItem('npblog_just_updated', 'true'); } catch(e){} window.location.reload();" class="modal-btn modal-btn-primary" style="padding: 10px 24px;" data-i18n="modals.sys_reload_page">
-                    🔄 Обновить страницу
-                </button>
+                <p id="autoUpdateRestartHint" style="display: none; color: var(--text-color); font-size: 13px; opacity: 0.8; margin: 0; max-width: 420px;" data-i18n="modals.auto_update_restart_hint">Система и исполняемый файл безопасно обновлены. Нажмите «Перезапустить сервер», чтобы активировать новую сборку.</p>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+                    <button type="button" id="autoUpdateRestartBtn" onclick="restartServerAfterUpdate('autoUpdateRestartBtn')" class="modal-btn modal-btn-primary" style="display: none; padding: 10px 24px;" data-i18n="modals.sys_restart_btn">
+                        🔄 Перезапустить сервер
+                    </button>
+                    <button type="button" id="autoUpdateReloadBtn" onclick="try { localStorage.setItem('npblog_just_updated', 'true'); } catch(e){} window.location.reload();" class="modal-btn modal-btn-primary" style="padding: 10px 24px;" data-i18n="modals.sys_reload_page">
+                        🔄 Обновить страницу
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -5706,49 +5690,6 @@ window.addEventListener('load', function() {
         <div class="modal-footer" id="autoUpdateFooter">
             <button type="button" class="modal-btn modal-btn-ghost" id="autoUpdateCancelBtn" onclick="closeAutoUpdateModal()" data-modal-close data-i18n="modals.auto_update_remind_later">Напомнить позже</button>
             <button type="button" class="modal-btn modal-btn-primary" id="autoUpdateStartBtn" onclick="startAutoUpdateProcess()" data-i18n="modals.auto_update_start_btn">Обновить сейчас</button>
-        </div>
-    </div>
-</div>
-<div id="canaryWarningModal" class="modal-overlay" data-size="sm">
-    <div class="modal-dialog modal-sm">
-        <!-- Шапка окна -->
-        <div class="modal-header">
-            <div class="modal-header-start">
-                <span class="modal-icon icon-warning">⚠️</span>
-                <div class="modal-titles">
-                    <h3 class="modal-title" style="color: var(--modal-color-warning, #f59e0b);" data-i18n="modals.canary_warning_title">Внимание: канал canary</h3>
-                    <p class="modal-subtitle" data-i18n="modals.canary_warning_subtitle">Экспериментальная dev-сборка</p>
-                </div>
-            </div>
-            <div class="modal-header-actions">
-                <button type="button" class="modal-close-btn" onclick="cancelCanaryMode()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
-            </div>
-        </div>
-
-        <!-- Тело -->
-        <div class="modal-body">
-            <!-- Alert banner -->
-            <div class="modal-alert modal-alert-warning" style="margin-bottom: 14px;">
-                <span class="modal-alert-icon">🛠️</span>
-                <div class="modal-alert-content">
-                    <div class="modal-alert-title" data-i18n="modals.canary_warning_banner_title">Нестабильная ветка разработки</div>
-                    <span data-i18n="modals.canary_warning_banner_desc">Файлы загружаются напрямую из ветки dev без предварительного тестирования.</span>
-                </div>
-            </div>
-
-            <p class="modal-text" style="font-size: 13.5px; line-height: 1.5; margin-bottom: 12px;" data-i18n="modals.canary_warning_text1">
-                Эта версия может быть нестабильной, иметь критические ошибки или нарушить работу редактора. ВСЯ ответственность за использование этой версии лежит на вас.
-            </p>
-
-            <p class="modal-text" style="font-size: 13px; opacity: 0.85; margin: 0; line-height: 1.4;" data-i18n="modals.canary_warning_text2">
-                Рекомендация: регулярно делайте резервные копии статей и файлов через менеджер бэкапов.
-            </p>
-        </div>
-
-        <!-- Подвал -->
-        <div class="modal-footer">
-            <button type="button" class="modal-btn modal-btn-ghost" onclick="cancelCanaryMode()" data-modal-close data-i18n="common.cancel">Отмена</button>
-            <button type="button" class="modal-btn modal-btn-danger" id="confirmCanaryModeBtn" onclick="confirmCanaryMode()" data-i18n="modals.canary_confirm_btn">Использовать canary</button>
         </div>
     </div>
 </div>
@@ -10326,16 +10267,13 @@ function loadAndApplyAllSettings() {
 
                 // Настройки обновлений
                 const autoUpdateCheck = (settings.auto_update_check !== undefined) ? !!settings.auto_update_check : true;
-                const updateChannel = settings.update_channel || 'stable';
-                const updateRepo = settings.update_repo || 'slavaraninco-lgtm/NPBlog';
+                const updateServerUrl = settings.update_server_url || '';
 
                 const settingAutoUpdateCheckEl = document.getElementById('settingAutoUpdateCheck');
-                const settingUpdateChannelEl = document.getElementById('settingUpdateChannel');
-                const settingUpdateRepoEl = document.getElementById('settingUpdateRepo');
+                const settingUpdateServerUrlEl = document.getElementById('settingUpdateServerUrl');
 
                 if (settingAutoUpdateCheckEl) settingAutoUpdateCheckEl.checked = autoUpdateCheck;
-                if (settingUpdateChannelEl) settingUpdateChannelEl.value = updateChannel;
-                if (settingUpdateRepoEl) settingUpdateRepoEl.value = updateRepo;
+                if (settingUpdateServerUrlEl) settingUpdateServerUrlEl.value = updateServerUrl;
 
                 // Apply disable animations state
                 window.disableAnimations = disableAnimations;
@@ -12141,18 +12079,17 @@ function applyCustomFont(fontName) {
 // Система обновления NPBlog
 let updateToken = '';
 let updateRootFolder = '';
-let lastGitHubUpdateData = null;
+let lastServerUpdateData = null;
 
-function checkGitHubUpdateInModal(force = false) {
-    const card = document.getElementById('systemGitHubUpdateCard');
+function checkServerUpdateInModal(force = false) {
+    const card = document.getElementById('systemServerUpdateCard');
     if (!card) return;
 
-    const loadingEl = document.getElementById('systemGitHubLoading');
-    const upToDateEl = document.getElementById('systemGitHubUpToDate');
-    const availableEl = document.getElementById('systemGitHubAvailable');
-    const errorEl = document.getElementById('systemGitHubError');
-    const recheckBtn = document.getElementById('systemGitHubRecheckBtn');
-    const badgeEl = document.getElementById('systemGitHubChannelBadge');
+    const loadingEl = document.getElementById('systemServerLoading');
+    const upToDateEl = document.getElementById('systemServerUpToDate');
+    const availableEl = document.getElementById('systemServerAvailable');
+    const errorEl = document.getElementById('systemServerError');
+    const recheckBtn = document.getElementById('systemServerRecheckBtn');
 
     if (loadingEl) loadingEl.style.display = 'flex';
     if (upToDateEl) upToDateEl.style.display = 'none';
@@ -12164,17 +12101,14 @@ function checkGitHubUpdateInModal(force = false) {
         recheckBtn.style.opacity = '0.6';
     }
 
-    const chanEl = document.getElementById('settingUpdateChannel');
-    const repoEl = document.getElementById('settingUpdateRepo');
-    const channelParam = chanEl ? encodeURIComponent(chanEl.value) : '';
-    const repoParam = repoEl ? encodeURIComponent(repoEl.value.trim()) : '';
+    const serverEl = document.getElementById('settingUpdateServerUrl');
+    const serverParam = serverEl ? encodeURIComponent(serverEl.value.trim()) : '';
 
     let url = '/update_system.php?action=check_auto_update&t=' + Date.now();
     if (force) {
         url += '&force=1';
     }
-    if (channelParam) url += '&channel=' + channelParam;
-    if (repoParam) url += '&repo=' + repoParam;
+    if (serverParam) url += '&server=' + serverParam;
 
     fetch(url)
         .then(response => {
@@ -12191,7 +12125,7 @@ function checkGitHubUpdateInModal(force = false) {
             if (!data || !data.success) {
                 if (errorEl) {
                     errorEl.style.display = 'block';
-                    const errText = document.getElementById('systemGitHubErrorText');
+                    const errText = document.getElementById('systemServerErrorText');
                     if (errText) {
                         errText.textContent = (data && data.error) ? data.error : (window.t ? window.t('notifications.update_check_error', 'Не удалось проверить обновления') : 'Не удалось проверить обновления');
                     }
@@ -12199,48 +12133,25 @@ function checkGitHubUpdateInModal(force = false) {
                 return;
             }
 
-            // Обновляем бейдж канала
-            if (badgeEl) {
-                badgeEl.style.display = 'inline-block';
-                if (data.channel === 'go') {
-                    badgeEl.textContent = 'Go';
-                    badgeEl.style.background = '#0891b2';
-                    badgeEl.style.color = '#fff';
-                } else if (data.channel === 'canary') {
-                    badgeEl.textContent = 'Canary';
-                    badgeEl.style.background = '#f59e0b';
-                    badgeEl.style.color = '#fff';
-                } else {
-                    badgeEl.textContent = 'Stable';
-                    badgeEl.style.background = 'var(--modal-color-success, #10b981)';
-                    badgeEl.style.color = '#fff';
-                }
-            }
-
-            // Обновляем отображение текущей версии если доступно
             if (data.currentVersion) {
                 const versionEl = document.getElementById('currentSysVersion');
                 if (versionEl) {
-                    const commitSha = data.currentCommit || (!data.hasUpdate ? data.commit : '');
-                    const shortCommit = (commitSha && (data.channel === 'go' || data.channel === 'canary'))
-                        ? ` (${String(commitSha).slice(0, 7)})`
-                        : '';
-                    versionEl.textContent = data.currentVersion + shortCommit;
+                    versionEl.textContent = data.currentVersion;
                 }
             }
 
             if (data.hasUpdate) {
-                lastGitHubUpdateData = data;
+                lastServerUpdateData = data;
                 if (availableEl) {
                     availableEl.style.display = 'block';
-                    const titleEl = document.getElementById('systemGitHubAvailableTitle');
+                    const titleEl = document.getElementById('systemServerAvailableTitle');
                     if (titleEl) {
-                        const verText = data.latestVersion || data.tag || 'New';
-                        titleEl.textContent = window.t ? window.t('modals.sys_github_update_available', 'Доступно обновление: {version}', { version: verText }) : `Доступно обновление: ${verText}`;
+                        const verText = data.latestVersion || 'New';
+                        titleEl.textContent = window.t ? window.t('modals.sys_server_update_available', 'Доступно обновление: {version}', { version: verText }) : `Доступно обновление: ${verText}`;
                     }
 
-                    const clWrap = document.getElementById('systemGitHubChangelogWrap');
-                    const clList = document.getElementById('systemGitHubChangelogList');
+                    const clWrap = document.getElementById('systemServerChangelogWrap');
+                    const clList = document.getElementById('systemServerChangelogList');
                     if (clWrap && clList) {
                         clList.innerHTML = '';
                         if (Array.isArray(data.changelog) && data.changelog.length > 0) {
@@ -12260,23 +12171,23 @@ function checkGitHubUpdateInModal(force = false) {
                     }
                 }
             } else {
-                lastGitHubUpdateData = null;
+                lastServerUpdateData = null;
                 if (upToDateEl) {
                     upToDateEl.style.display = 'block';
-                    const upText = document.getElementById('systemGitHubUpToDateText');
+                    const upText = document.getElementById('systemServerUpToDateText');
                     if (upText) {
                         const curVer = data.currentVersion || '';
-                        upText.textContent = window.t ? window.t('modals.sys_github_up_to_date', 'У вас установлена самая актуальная версия ({version})', { version: curVer }) : `У вас установлена самая актуальная версия (${curVer})`;
+                        upText.textContent = window.t ? window.t('modals.sys_server_up_to_date', 'У вас установлена самая актуальная версия ({version})', { version: curVer }) : `У вас установлена самая актуальная версия (${curVer})`;
                     }
-                    const upDetail = document.getElementById('systemGitHubUpToDateDetail');
+                    const upDetail = document.getElementById('systemServerUpToDateDetail');
                     if (upDetail) {
-                        upDetail.textContent = window.t ? window.t('modals.sys_github_up_to_date_detail', 'Репозиторий {repo} ({channel}) актуален, обновлений не требуется.', { repo: data.repo || 'NPBlog', channel: data.channel || 'stable' }) : `Репозиторий ${data.repo || 'NPBlog'} (${data.channel || 'stable'}) актуален, обновлений не требуется.`;
+                        upDetail.textContent = window.t ? window.t('modals.sys_server_up_to_date_detail', 'Сервер {server} подтвердил актуальность версии.', { server: data.serverUrl || 'Update Server' }) : `Сервер ${data.serverUrl || 'Update Server'} подтвердил актуальность версии.`;
                     }
                 }
             }
         })
         .catch(err => {
-            console.error('checkGitHubUpdateInModal error:', err);
+            console.error('checkServerUpdateInModal error:', err);
             if (loadingEl) loadingEl.style.display = 'none';
             if (recheckBtn) {
                 recheckBtn.disabled = false;
@@ -12284,7 +12195,7 @@ function checkGitHubUpdateInModal(force = false) {
             }
             if (errorEl) {
                 errorEl.style.display = 'block';
-                const errText = document.getElementById('systemGitHubErrorText');
+                const errText = document.getElementById('systemServerErrorText');
                 if (errText) {
                     errText.textContent = (err && err.message) ? err.message : (window.t ? window.t('notifications.update_check_error', 'Не удалось проверить обновления') : 'Не удалось проверить обновления');
                 }
@@ -12292,10 +12203,10 @@ function checkGitHubUpdateInModal(force = false) {
         });
 }
 
-function installGitHubUpdateFromModal() {
-    if (!lastGitHubUpdateData) return;
+function installServerUpdateFromModal() {
+    if (!lastServerUpdateData) return;
     closeSystemUpdateModal();
-    openAutoUpdateModal(lastGitHubUpdateData);
+    openAutoUpdateModal(lastServerUpdateData);
 }
 
 function openSystemUpdateModal() {
@@ -12315,12 +12226,12 @@ function openSystemUpdateModal() {
     const startBtn = document.getElementById('startUpdateProcessBtn');
     const updateBtn = document.getElementById('systemUpdateBtn');
     const updateInput = document.getElementById('systemUpdateInput');
-    const ghCard = document.getElementById('systemGitHubUpdateCard');
-    const ghDiv = document.getElementById('systemUpdateDivider');
+    const srvCard = document.getElementById('systemServerUpdateCard');
+    const srvDiv = document.getElementById('systemUpdateDivider');
     const selectCont = document.getElementById('updateSelectContainer');
     
-    if (ghCard) ghCard.style.display = 'block';
-    if (ghDiv) ghDiv.style.display = 'flex';
+    if (srvCard) srvCard.style.display = 'block';
+    if (srvDiv) srvDiv.style.display = 'flex';
     if (selectCont) selectCont.style.display = 'block';
     if (previewContainer) previewContainer.style.display = 'none';
     if (progressContainer) progressContainer.style.display = 'none';
@@ -12329,8 +12240,8 @@ function openSystemUpdateModal() {
     if (updateBtn) updateBtn.style.display = 'flex';
     if (updateInput) updateInput.value = '';
     
-    // Запускаем проверку обновлений GitHub
-    checkGitHubUpdateInModal(false);
+    // Запускаем проверку обновлений с сервера обновлений
+    checkServerUpdateInModal(false);
     
     // Fetch current version via endpoint
     fetch('/update_system.php?action=get_version&t=' + Date.now())
@@ -12382,12 +12293,12 @@ function handleSystemUpdatePreview() {
     const file = input.files[0];
     if (!file) return;
 
-    const ghCard = document.getElementById('systemGitHubUpdateCard');
-    const ghDiv = document.getElementById('systemUpdateDivider');
+    const srvCard = document.getElementById('systemServerUpdateCard');
+    const srvDiv = document.getElementById('systemUpdateDivider');
     const selectCont = document.getElementById('updateSelectContainer');
 
-    if (ghCard) ghCard.style.display = 'none';
-    if (ghDiv) ghDiv.style.display = 'none';
+    if (srvCard) srvCard.style.display = 'none';
+    if (srvDiv) srvDiv.style.display = 'none';
     if (selectCont) selectCont.style.display = 'none';
 
     const formData = new FormData();
@@ -12507,6 +12418,10 @@ function startSystemUpdateProcess() {
             } catch (e) {
                 console.warn('localStorage error:', e);
             }
+            const mRestartHint = document.getElementById('manualUpdateRestartHint');
+            const mRestartBtn = document.getElementById('manualUpdateRestartBtn');
+            if (mRestartHint) mRestartHint.style.display = data.restartRequired ? 'block' : 'none';
+            if (mRestartBtn) mRestartBtn.style.display = data.restartRequired ? 'inline-flex' : 'none';
             document.getElementById('updateProgressBar').style.width = '100%';
             document.getElementById('updateProgressContainer').style.display = 'none';
             document.getElementById('updateSuccessContainer').style.display = 'flex';
@@ -12525,11 +12440,10 @@ function startSystemUpdateProcess() {
 }
 
 // ==============================================================================
-// Система автоматических обновлений (Stable & Canary)
+// Система автоматических обновлений (NPBlog Update Server)
 // ==============================================================================
 let currentAutoUpdateData = null;
 let autoUpdatePollTimer = null;
-let previousUpdateChannel = 'stable';
 
 function loadUpdateSettings() {
     fetch('get_editor_settings.php?t=' + Date.now())
@@ -12538,20 +12452,13 @@ function loadUpdateSettings() {
             if (data.success && data.settings) {
                 const s = data.settings;
                 const checkEl = document.getElementById('settingAutoUpdateCheck');
-                const chanEl = document.getElementById('settingUpdateChannel');
-                const repoEl = document.getElementById('settingUpdateRepo');
-                const tokenEl = document.getElementById('settingUpdateGithubToken');
-                
+                const serverEl = document.getElementById('settingUpdateServerUrl');
+
                 const autoCheck = (s.auto_update_check !== undefined) ? !!s.auto_update_check : true;
-                const channel = s.update_channel || 'stable';
-                const repo = s.update_repo || 'slavaraninco-lgtm/NPBlog';
-                const token = s.update_github_token || '';
-                
-                previousUpdateChannel = channel;
+                const serverUrl = s.update_server_url || '';
+
                 if (checkEl) checkEl.checked = autoCheck;
-                if (chanEl) chanEl.value = channel;
-                if (repoEl) repoEl.value = repo;
-                if (tokenEl) tokenEl.value = token;
+                if (serverEl) serverEl.value = serverUrl;
             }
         })
         .catch(err => {
@@ -12559,64 +12466,15 @@ function loadUpdateSettings() {
         });
 }
 
-function handleUpdateChannelChange(newVal) {
-    if (newVal === 'canary') {
-        openCanaryWarningModal();
-    } else {
-        previousUpdateChannel = newVal || 'stable';
-    }
-}
-
-function openCanaryWarningModal() {
-    if (window.Modal) {
-        Modal.open('#canaryWarningModal');
-    } else {
-        const modal = document.getElementById('canaryWarningModal');
-        if (modal) modal.style.display = 'flex';
-    }
-}
-
-function confirmCanaryMode() {
-    previousUpdateChannel = 'canary';
-    const chanEl = document.getElementById('settingUpdateChannel');
-    if (chanEl) chanEl.value = 'canary';
-    if (window.Modal) {
-        Modal.close('#canaryWarningModal');
-    } else {
-        const modal = document.getElementById('canaryWarningModal');
-        if (modal) modal.style.display = 'none';
-    }
-}
-
-function cancelCanaryMode() {
-    const chanEl = document.getElementById('settingUpdateChannel');
-    if (chanEl) chanEl.value = previousUpdateChannel || 'stable';
-    if (window.Modal) {
-        Modal.close('#canaryWarningModal');
-    } else {
-        const modal = document.getElementById('canaryWarningModal');
-        if (modal) modal.style.display = 'none';
-    }
-}
-
-function resetUpdateRepoToDefault() {
-    const repoEl = document.getElementById('settingUpdateRepo');
-    if (repoEl) repoEl.value = 'slavaraninco-lgtm/NPBlog';
-}
-
 function saveUpdateSettings() {
     const checkEl = document.getElementById('settingAutoUpdateCheck');
-    const chanEl = document.getElementById('settingUpdateChannel');
-    const repoEl = document.getElementById('settingUpdateRepo');
-    const tokenEl = document.getElementById('settingUpdateGithubToken');
-    
+    const serverEl = document.getElementById('settingUpdateServerUrl');
+
     const payload = {
         auto_update_check: checkEl ? checkEl.checked : true,
-        update_channel: chanEl ? chanEl.value : 'stable',
-        update_repo: repoEl ? repoEl.value.trim() : 'slavaraninco-lgtm/NPBlog',
-        update_github_token: tokenEl ? tokenEl.value.trim() : ''
+        update_server_url: serverEl ? serverEl.value.trim() : ''
     };
-    
+
     fetch('save_editor_settings.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -12625,7 +12483,6 @@ function saveUpdateSettings() {
     .then(r => r.json())
     .then(data => {
         if (data.success) {
-            previousUpdateChannel = payload.update_channel;
             showNotification(window.t ? window.t('notifications.update_settings_saved', 'Настройки обновлений успешно сохранены') : 'Настройки обновлений успешно сохранены', 'success');
         } else {
             showNotification(data.error || (window.t ? window.t('notifications.save_error', 'Ошибка сохранения настроек') : 'Ошибка сохранения настроек'), 'error');
@@ -12637,24 +12494,25 @@ function saveUpdateSettings() {
 }
 
 function checkSystemAutoUpdate(isManual = false) {
+    const serverEl = document.getElementById('settingUpdateServerUrl');
+    const serverVal = serverEl ? serverEl.value.trim() : '';
+    if (!isManual && !serverVal) {
+        return;
+    }
+
     const checkBtn = document.getElementById('manualCheckUpdateBtn');
     if (isManual && checkBtn) {
         checkBtn.classList.add('is-loading');
         checkBtn.disabled = true;
     }
-    
-    const chanEl = document.getElementById('settingUpdateChannel');
-    const repoEl = document.getElementById('settingUpdateRepo');
-    const channelParam = chanEl ? encodeURIComponent(chanEl.value) : '';
-    const repoParam = repoEl ? encodeURIComponent(repoEl.value.trim()) : '';
-    
+
+    const serverParam = encodeURIComponent(serverVal);
     let url = '/update_system.php?action=check_auto_update&t=' + Date.now();
     if (isManual) {
         url += '&force=1';
     }
-    if (channelParam) url += '&channel=' + channelParam;
-    if (repoParam) url += '&repo=' + repoParam;
-    
+    if (serverParam) url += '&server=' + serverParam;
+
     fetch(url)
         .then(r => r.json())
         .then(data => {
@@ -12669,10 +12527,8 @@ function checkSystemAutoUpdate(isManual = false) {
                     const msg = window.t ? window.t('notifications.up_to_date', 'У вас установлена самая актуальная версия NPBlog ({version})', { version: data.currentVersion || '' }) : `У вас установлена самая актуальная версия NPBlog (${data.currentVersion || ''})`;
                     showNotification(msg, 'info');
                 }
-            } else {
-                if (isManual) {
-                    showNotification(data.error || 'Ошибка проверки обновлений', 'error');
-                }
+            } else if (isManual) {
+                showNotification(data.error || 'Ошибка проверки обновлений', 'error');
             }
         })
         .catch(err => {
@@ -12686,36 +12542,13 @@ function checkSystemAutoUpdate(isManual = false) {
 
 function openAutoUpdateModal(updateData) {
     currentAutoUpdateData = updateData;
-    
+
     const curVerEl = document.getElementById('autoUpdateCurrentVersion');
     const newVerEl = document.getElementById('autoUpdateNewVersion');
-    const badgeEl = document.getElementById('autoUpdateChannelBadge');
     const clContainer = document.getElementById('autoUpdateChangelogList');
-    
-    const resolvedChannel = String(updateData.channel || '').toLowerCase() ||
-        (String(updateData.latestVersion || '').toLowerCase().startsWith('go (') ? 'go' :
-         String(updateData.latestVersion || '').toLowerCase().startsWith('canary (') ? 'canary' : 'stable');
-    const shortCurCommit = (updateData.currentCommit && (resolvedChannel === 'go' || resolvedChannel === 'canary'))
-        ? ` (${String(updateData.currentCommit).slice(0, 7)})`
-        : '';
-    if (curVerEl) curVerEl.textContent = (updateData.currentVersion || 'Unknown') + shortCurCommit;
+
+    if (curVerEl) curVerEl.textContent = updateData.currentVersion || 'Unknown';
     if (newVerEl) newVerEl.textContent = updateData.latestVersion || 'Unknown';
-    
-    if (badgeEl) {
-        if (resolvedChannel === 'go') {
-            badgeEl.textContent = 'Go';
-            badgeEl.style.background = '#0891b2';
-            badgeEl.style.color = '#fff';
-        } else if (resolvedChannel === 'canary') {
-            badgeEl.textContent = 'Canary';
-            badgeEl.style.background = '#f59e0b';
-            badgeEl.style.color = '#fff';
-        } else {
-            badgeEl.textContent = 'Stable';
-            badgeEl.style.background = 'var(--primary-color, #10b981)';
-            badgeEl.style.color = '#fff';
-        }
-    }
     
     if (clContainer) {
         clContainer.innerHTML = '';
@@ -12795,8 +12628,8 @@ function startAutoUpdateProcess() {
     
     if (progressBar) progressBar.style.width = '8%';
     if (percentText) percentText.textContent = '8%';
-    if (statusText) statusText.textContent = window.t ? window.t('modals.auto_update_downloading', 'Скачивание архива с GitHub...') : 'Скачивание архива с GitHub...';
-    if (detailText) detailText.textContent = window.t ? window.t('modals.auto_update_connecting', 'Подключение к GitHub...') : 'Подключение к GitHub...';
+    if (statusText) statusText.textContent = window.t ? window.t('modals.auto_update_downloading', 'Скачивание архива с сервера обновлений...') : 'Скачивание архива с сервера обновлений...';
+    if (detailText) detailText.textContent = window.t ? window.t('modals.auto_update_connecting', 'Подключение к серверу обновлений...') : 'Подключение к серверу обновлений...';
     
     // Запуск периодического опроса прогресса скачивания
     const startProgressPolling = (token) => {
@@ -12820,11 +12653,11 @@ function startAutoUpdateProcess() {
     };
     
     const payload = {
-        channel: currentAutoUpdateData.channel,
-        repo: currentAutoUpdateData.repo,
-        tag: currentAutoUpdateData.tag || '',
-        commit: currentAutoUpdateData.commit || '',
-        archiveUrl: currentAutoUpdateData.archiveUrl || '',
+        serverUrl: currentAutoUpdateData.serverUrl || '',
+        archiveUrl: currentAutoUpdateData.archiveUrl || currentAutoUpdateData.downloadUrl || '',
+        version: currentAutoUpdateData.latestVersion || '',
+        releaseId: currentAutoUpdateData.releaseId || '',
+        sha256: currentAutoUpdateData.sha256 || '',
         changelog: currentAutoUpdateData.changelog || []
     };
     
@@ -12892,8 +12725,16 @@ function startAutoUpdateProcess() {
             } catch (e) {}
             
             const restartHint = document.getElementById('autoUpdateRestartHint');
+            const restartBtn = document.getElementById('autoUpdateRestartBtn');
+            const reloadBtn = document.getElementById('autoUpdateReloadBtn');
             if (restartHint) {
                 restartHint.style.display = updateResult.restartRequired ? 'block' : 'none';
+            }
+            if (restartBtn) {
+                restartBtn.style.display = updateResult.restartRequired ? 'inline-flex' : 'none';
+            }
+            if (reloadBtn) {
+                reloadBtn.style.display = updateResult.restartRequired ? 'none' : 'inline-flex';
             }
             if (progressBar) progressBar.style.width = '100%';
             if (percentText) percentText.textContent = '100%';
@@ -12924,6 +12765,35 @@ function startAutoUpdateProcess() {
         
         showNotification(err.message || 'Ошибка обновления', 'error');
     });
+}
+
+function restartServerAfterUpdate(btnId) {
+    const btn = btnId ? document.getElementById(btnId) : null;
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = window.t ? window.t('modals.auto_update_restarting', 'Перезапуск сервера...') : 'Перезапуск сервера...';
+    }
+    try { localStorage.setItem('npblog_just_updated', 'true'); } catch (e) {}
+
+    fetch('/update_system.php?action=restart_server', { method: 'POST' })
+        .catch(() => {})
+        .finally(() => {
+            const started = Date.now();
+            const poll = setInterval(() => {
+                fetch('/api/v1/system/status?t=' + Date.now(), { cache: 'no-store' })
+                    .then(r => {
+                        if (r.ok) {
+                            clearInterval(poll);
+                            window.location.reload();
+                        }
+                    })
+                    .catch(() => {});
+                if (Date.now() - started > 15000) {
+                    clearInterval(poll);
+                    window.location.reload();
+                }
+            }, 500);
+        });
 }
 
 /**

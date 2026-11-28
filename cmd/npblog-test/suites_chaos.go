@@ -446,18 +446,13 @@ func runChaosAndUISuites(tr *TestRunner, baseURL, workspaceRoot, canaryPath stri
 			err := cdp.Eval(`(async () => {
 				if (typeof openGlobalSettings === 'function') openGlobalSettings();
 				if (typeof switchGlobalSection === 'function') switchGlobalSection('updates');
-				const updSel = document.getElementById('settingUpdateChannel');
-				if (!updSel || ![...updSel.options].some(o => o.value === 'go')) {
-					throw new Error('в #settingUpdateChannel отсутствует канал go');
+				const updSrvInput = document.getElementById('settingUpdateServerUrl');
+				if (!updSrvInput) {
+					throw new Error('отсутствует поле #settingUpdateServerUrl');
 				}
-				const prevCh = updSel.value;
-				updSel.value = 'go';
-				if (typeof handleUpdateChannelChange === 'function') handleUpdateChannelChange('go');
-				if (typeof previousUpdateChannel !== 'undefined' && previousUpdateChannel !== 'go') {
-					throw new Error('handleUpdateChannelChange не сохранил канал go: ' + previousUpdateChannel);
+				if (document.getElementById('settingUpdateChannel') || document.getElementById('settingUpdateRepo')) {
+					throw new Error('старые поля GitHub всё ещё присутствуют в настройках');
 				}
-				updSel.value = prevCh;
-				if (typeof handleUpdateChannelChange === 'function') handleUpdateChannelChange(prevCh);
 				if (typeof switchGlobalSection === 'function') switchGlobalSection('blogview');
 				if (typeof closeGlobalSettings === 'function') closeGlobalSettings();
 

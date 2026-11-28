@@ -2509,13 +2509,11 @@ func (l *LegacyHandler) HandleUpdateSystem(w http.ResponseWriter, r *http.Reques
 		v := l.system.GetVersion()
 		settings := l.cfg.GetSettings()
 		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success":            true,
-			"version":            v.Version,
-			"dev":                v.Dev,
-			"channel":            v.Channel,
-			"configured_channel": settings.UpdateChannel,
-			"last_updated":       v.LastUpdated,
-			"commit":             v.Commit,
+			"success":           true,
+			"version":           v.Version,
+			"dev":               v.Dev,
+			"update_server_url": settings.UpdateServerURL,
+			"last_updated":      v.LastUpdated,
 		})
 
 	case "get_changelog":
@@ -2529,11 +2527,12 @@ func (l *LegacyHandler) HandleUpdateSystem(w http.ResponseWriter, r *http.Reques
 		})
 
 	case "check_auto_update":
-		channel := r.URL.Query().Get("channel")
-		repo := r.URL.Query().Get("repo")
+		server := r.URL.Query().Get("server")
+		if server == "" {
+			server = r.URL.Query().Get("serverUrl")
+		}
 		force := r.URL.Query().Get("force") == "1" || r.URL.Query().Get("force") == "true"
-		token := r.URL.Query().Get("token")
-		res := l.system.CheckAutoUpdate(channel, repo, force, token)
+		res := l.system.CheckAutoUpdate(server, force)
 		json.NewEncoder(w).Encode(res)
 
 	case "auto_update_progress":
@@ -2545,6 +2544,10 @@ func (l *LegacyHandler) HandleUpdateSystem(w http.ResponseWriter, r *http.Reques
 		})
 
 	case "prepare_auto_update":
+		if r.Method != http.MethodPost {
+			l.errorResponse(w, "Метод не разрешён")
+			return
+		}
 		var body service.UpdatePrepareRequest
 		if r.Body != nil {
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -2612,6 +2615,20 @@ func (l *LegacyHandler) HandleUpdateSystem(w http.ResponseWriter, r *http.Reques
 		if err := l.system.ExportPackage(w); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 		}
+
+	case "restart_server":
+		if r.Method != http.MethodPost {
+			l.errorResponse(w, "Метод не разрешён")
+			return
+		}
+		if err := l.system.TriggerRestart(); err != nil {
+			l.errorResponse(w, err.Error())
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": true,
+			"message": "Сервер перезапускается...",
+		})
 
 	default:
 		json.NewEncoder(w).Encode(map[string]interface{}{
