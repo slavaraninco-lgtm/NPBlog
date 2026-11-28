@@ -215,3 +215,40 @@ func TestGenerateRSSCreatesFeedForExistingPosts(t *testing.T) {
 		t.Fatalf("RSS items are not sorted newest first: %s", xmlText)
 	}
 }
+
+func TestSaveAndUpdatePostWithoutTemplateFilesOnDisk(t *testing.T) {
+	tempDir := t.TempDir()
+	cfg := &config.AppConfig{BaseDir: tempDir, AssetsDir: tempDir}
+	cfg.ReloadSettings()
+	storage := service.NewStorageService(cfg)
+	postSvc := service.NewPostService(cfg, storage)
+
+	postID, err := postSvc.SavePost("data", "Первая запись", "<p>Привет, мир!</p>")
+	if err != nil {
+		t.Fatalf("SavePost failed without template files on disk: %v", err)
+	}
+	if postID != 1 {
+		t.Fatalf("expected postID 1, got %d", postID)
+	}
+
+	postFile := storage.GetDataPath("data", "blog/post-1.html")
+	raw, err := os.ReadFile(postFile)
+	if err != nil {
+		t.Fatalf("failed to read created post-1.html: %v", err)
+	}
+	htmlStr := string(raw)
+	if !strings.Contains(htmlStr, "Первая запись") || !strings.Contains(htmlStr, "Привет, мир!") || !strings.Contains(htmlStr, "Powered by NPBlog") {
+		t.Fatalf("unexpected generated post HTML: %s", htmlStr)
+	}
+
+	if err := postSvc.UpdatePost("data", postID, "Обновлённая запись", "<p>Новый текст</p>"); err != nil {
+		t.Fatalf("UpdatePost failed without template files on disk: %v", err)
+	}
+	updatedRaw, err := os.ReadFile(postFile)
+	if err != nil {
+		t.Fatalf("failed to read updated post-1.html: %v", err)
+	}
+	if !strings.Contains(string(updatedRaw), "Обновлённая запись") || !strings.Contains(string(updatedRaw), "Новый текст") {
+		t.Fatalf("unexpected updated post HTML: %s", string(updatedRaw))
+	}
+}

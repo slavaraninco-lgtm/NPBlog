@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"npblog/internal/config"
+	"npblog/internal/handler/legacy"
 	"npblog/internal/middleware"
 	"npblog/internal/service"
 )
@@ -208,4 +209,86 @@ func TestMultiBlogPathReconciliationAndCustomFonts(t *testing.T) {
 func jsonQuote(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+func TestBlogHTMLAndAssetsFallbackAndExternalBlogPriority(t *testing.T) {
+	h, root := setupTestHandler(t)
+	t.Cleanup(func() { os.RemoveAll(root) })
+
+	// 1. Remove disk data/blog.html to simulate standalone binary or uninitialized blog folder
+	_ = os.Remove(filepath.Join(root, "data", "blog.html"))
+
+	req := httptest.NewRequest(http.MethodGet, "/data/blog.html", nil)
+	rec := httptest.NewRecorder()
+	h.HandleBlogFile(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Powered by NPBlog") {
+		t.Fatalf("expected embedded fallback for /data/blog.html, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	for _, assetPath := range []string{
+		"/data/blog/assets/blog-post.css",
+		"/data/blog/assets/blog-post.js",
+		"/data/blog/assets/katex/katex.min.css",
+	} {
+		aReq := httptest.NewRequest(http.MethodGet, assetPath, nil)
+		aRec := httptest.NewRecorder()
+		h.HandleBlogFile(aRec, aReq)
+		if aRec.Code != http.StatusOK || aRec.Body.Len() == 0 {
+			t.Fatalf("expected fallback asset %s to return 200 non-empty, got %d", assetPath, aRec.Code)
+		}
+	}
+
+	// 2. External blog directory named "data" must take precedence over BaseDir/data
+	extParent := t.TempDir()
+	extData := filepath.Join(extParent, "data")
+	if err := os.MkdirAll(extData, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(extData, "blog.html"), []byte("<h1>EXTERNAL_DATA_BLOG</h1>"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "data", "blog.html"), []byte("<h1>LOCAL_BASE_DATA</h1>"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	extCfg := map[string]interface{}{
+		"blog_paths":       []string{extData},
+		"active_blog_path": extData,
+	}
+	rawCfg, _ := json.Marshal(extCfg)
+	if err := os.WriteFile(filepath.Join(root, "editor_settings.json"), rawCfg, 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	h2, _ := setupTestHandlerWithExistingRoot(t, root)
+	extReq := httptest.NewRequest(http.MethodGet, "/data/blog.html", nil)
+	extRec := httptest.NewRecorder()
+	h2.HandleBlogFile(extRec, extReq)
+	if extRec.Code != http.StatusOK || !strings.Contains(extRec.Body.String(), "EXTERNAL_DATA_BLOG") {
+		t.Fatalf("expected external active blog named data to take priority, got %d: %s", extRec.Code, extRec.Body.String())
+	}
+
+	// 3. Unregistered blog still returns 404
+	unknownReq := httptest.NewRequest(http.MethodGet, "/unknown_blog/blog.html", nil)
+	unknownRec := httptest.NewRecorder()
+	h2.HandleBlogFile(unknownRec, unknownReq)
+	if unknownRec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for unknown blog, got %d", unknownRec.Code)
+	}
+}
+
+func setupTestHandlerWithExistingRoot(t *testing.T, root string) (*legacy.LegacyHandler, string) {
+	t.Helper()
+	cfg := &config.AppConfig{BaseDir: root, AssetsDir: root}
+	cfg.ReloadSettings()
+	storage := service.NewStorageService(cfg)
+	auth := service.NewAuthService(cfg, storage)
+	post := service.NewPostService(cfg, storage)
+	draft := service.NewDraftService(cfg, storage)
+	backup := service.NewBackupService(cfg, storage)
+	media := service.NewMediaService(cfg, storage)
+	tmpl := service.NewTemplateService(cfg, storage)
+	integrity := service.NewIntegrityService(cfg, storage)
+	ftp := service.NewFtpService(cfg, storage)
+	system := service.NewSystemService(cfg, storage)
+	return legacy.NewLegacyHandler(cfg, auth, storage, post, draft, backup, media, tmpl, integrity, ftp, system), root
 }

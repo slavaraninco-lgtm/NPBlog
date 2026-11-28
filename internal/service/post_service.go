@@ -791,6 +791,30 @@ func (p *PostService) GenerateRSS(activeBlogPath string) error {
 	return p.storage.SafeWriteFile(legacyFeedFile, xmlData)
 }
 
+func (p *PostService) readSafeTemplateFile(templatesDir, rel string) (string, bool) {
+	templatePath, err := p.storage.ValidateSafePath(templatesDir, rel)
+	if err != nil {
+		return "", false
+	}
+	resolved, err := filepath.EvalSymlinks(templatePath)
+	if err != nil {
+		return "", false
+	}
+	root, err := filepath.EvalSymlinks(templatesDir)
+	if err != nil {
+		return "", false
+	}
+	relative, relErr := filepath.Rel(root, resolved)
+	if relErr != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	bytes, err := os.ReadFile(resolved)
+	if err != nil || len(bytes) == 0 {
+		return "", false
+	}
+	return string(bytes), true
+}
+
 func (p *PostService) getTemplateHTML(activeBlogPath string, postIDs ...int) (string, error) {
 	templatesDir := p.storage.GetDataPath(activeBlogPath, "blog/templates")
 	var catalog struct {
@@ -814,34 +838,36 @@ func (p *PostService) getTemplateHTML(activeBlogPath string, postIDs ...int) (st
 		rel := meta.Path
 		if rel == "" {
 			rel = name + ".html"
-			if name == "main" {
+			if name == "main" || name == "NPBlog" {
 				rel = "NPBlog/main.html"
 			}
 		}
-		if templatePath, err := p.storage.ValidateSafePath(templatesDir, rel); err == nil {
-			if resolved, err := filepath.EvalSymlinks(templatePath); err == nil {
-				if root, err := filepath.EvalSymlinks(templatesDir); err == nil {
-					relative, relErr := filepath.Rel(root, resolved)
-					if relErr == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-						if bytes, err := os.ReadFile(resolved); err == nil {
-							return string(bytes), nil
-						}
-					}
-				}
-			}
+		if content, ok := p.readSafeTemplateFile(templatesDir, rel); ok {
+			return content, nil
 		}
 	}
 
 	templatePath := p.storage.GetDataPath(activeBlogPath, "blog/template_post.html")
-	if bytes, err := os.ReadFile(templatePath); err == nil {
+	if bytes, err := os.ReadFile(templatePath); err == nil && len(bytes) > 0 {
 		return string(bytes), nil
 	}
-	// Fallback на базовый шаблон NPBlog
-	fallback := filepath.Join(p.cfg.BaseDir, "data", "blog", "template_post.html")
-	if bytes, err := os.ReadFile(fallback); err == nil {
-		return string(bytes), nil
+	if content, ok := p.readSafeTemplateFile(templatesDir, "NPBlog/main.html"); ok {
+		return content, nil
 	}
-	return "", errors.New("шаблон статьи template_post.html не найден")
+
+	// Fallback на базовые шаблоны из корневого каталога data/
+	baseFallbacks := []string{
+		filepath.Join(p.cfg.BaseDir, "data", "blog", "template_post.html"),
+		filepath.Join(p.cfg.BaseDir, "data", "blog", "templates", "NPBlog", "main.html"),
+	}
+	for _, fallback := range baseFallbacks {
+		if bytes, err := os.ReadFile(fallback); err == nil && len(bytes) > 0 {
+			return string(bytes), nil
+		}
+	}
+
+	// Встроенный стандартный шаблон для standalone-запуска или нового каталога блога без файлов шаблонов на диске
+	return defaultMainTemplateHTML, nil
 }
 
 func (p *PostService) getCustomFontsCSS(activeBlogPath string) string {

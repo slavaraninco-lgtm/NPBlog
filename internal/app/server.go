@@ -3,8 +3,6 @@ package app
 import (
 	"fmt"
 	"net/http"
-	"path/filepath"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"npblog"
@@ -328,17 +326,14 @@ func NewServer(cfg *config.AppConfig, enableLogger bool) *ServerComponents {
 		})
 	}
 
-	// --- Отдача статических файлов блога (data/...) ---
-	r.Get("/data/*", func(w http.ResponseWriter, req *http.Request) {
-		rel := strings.TrimPrefix(req.URL.Path, "/data/")
-		safePath, err := storageService.ValidateSafePath(filepath.Join(cfg.BaseDir, "data"), rel)
-		if err != nil {
-			http.Error(w, "Forbidden", http.StatusForbidden)
-			return
-		}
-		http.ServeFile(w, req, safePath)
+	// --- Переход на blog.html активного блога ---
+	r.Get("/blog.html", func(w http.ResponseWriter, req *http.Request) {
+		activeBlog := middleware.GetActiveBlogPath(req)
+		http.Redirect(w, req, storageService.GetDataURL(activeBlog, "blog.html"), http.StatusFound)
 	})
 
+	// --- Отдача статических файлов блогов (/data/... и /{blog}/...) ---
+	r.Get("/data/*", legacyHandler.HandleBlogFile)
 	r.Get("/{blog}/*", legacyHandler.HandleBlogFile)
 
 	return &ServerComponents{
