@@ -3,7 +3,9 @@ package main
 import (
 	"archive/zip"
 	"bufio"
+	"crypto/ed25519"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"flag"
@@ -15,6 +17,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"npblog/updateserver"
 )
 
 type versionJSON struct {
@@ -221,7 +225,7 @@ func packUpdateArchive(root, outZip, ver string, changelog []string) (int, int64
 				}
 				return nil
 			}
-			if strings.HasSuffix(lower, ".zip") || strings.Contains(lower, ".old") || strings.HasSuffix(lower, ".new") {
+			if strings.HasSuffix(lower, ".zip") || strings.Contains(lower, ".old") || strings.HasSuffix(lower, ".new") || strings.HasSuffix(lower, ".key") || strings.HasSuffix(lower, ".sig") {
 				return nil
 			}
 			if err := addFileToZip(zw, path, relSlash); err != nil {
@@ -238,7 +242,7 @@ func packUpdateArchive(root, outZip, ver string, changelog []string) (int, int64
 		}
 	}
 
-	// 2. Системные файлы в корне (без пользовательских конфигов и данных)
+	// 2. Системные файлы в корне (без пользовательских конфигов, секретов и ключей)
 	systemRootFiles := []string{
 		"editor-style.css",
 		"editor-img.js",
@@ -298,7 +302,6 @@ func packUpdateArchive(root, outZip, ver string, changelog []string) (int, int64
 		return 0, 0, "", err
 	}
 
-	// Подсчет размера и SHA-256
 	zf, err := os.Open(outZip)
 	if err != nil {
 		return fileCount, 0, "", err
@@ -315,6 +318,8 @@ func main() {
 	verFlag := flag.String("version", "", "Версия редактора для архива обновления (например 2.362)")
 	clFlag := flag.String("changelog", "", "Список изменений (через ';')")
 	outFlag := flag.String("out", "", "Путь к итоговому .zip файлу")
+	signKeyFlag := flag.String("sign-key", "", "Путь к приватному ключу Ed25519 (по умолчанию release_private.key если существует)")
+	genKeysFlag := flag.Bool("gen-keys", false, "Сгенерировать пару ключей Ed25519 (release_private.key и release_public.key)")
 	buildFlag := flag.Bool("build", false, "Пересобрать бинарники npblog.exe и linux перед упаковкой")
 	noPauseFlag := flag.Bool("no-pause", false, "Не ждать нажатия Enter перед завершением")
 	flag.Parse()
@@ -325,6 +330,32 @@ func main() {
 	}
 	if abs, err := filepath.Abs(root); err == nil {
 		root = abs
+	}
+
+	if *genKeysFlag {
+		pub, priv, err := updateserver.GenerateEd25519KeyPair()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "❌ Ошибка генерации ключей: %v\n", err)
+			os.Exit(1)
+		}
+		privPath := filepath.Join(root, "release_private.key")
+		pubPath := filepath.Join(root, "release_public.key")
+		if err := os.WriteFile(privPath, []byte(priv+"\n"), 0600); err != nil {
+			fmt.Fprintf(os.Stderr, "❌ Ошибка записи %s: %v\n", privPath, err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(pubPath, []byte(pub+"\n"), 0644); err != nil {
+			fmt.Fprintf(os.Stderr, "❌ Ошибка записи %s: %v\n", pubPath, err)
+			os.Exit(1)
+		}
+		fmt.Printf("🔐 Ключи Ed25519 сгенерированы!\n")
+		fmt.Printf("   Приватный (храните в тайне): %s\n", privPath)
+		fmt.Printf("   Публичный (вставьте в NPBlog и updateserver): %s\n", pub)
+		if !*noPauseFlag && runtime.GOOS == "windows" {
+			fmt.Print("\nНажмите Enter для выхода...")
+			_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
+		}
+		return
 	}
 
 	var curV versionJSON
@@ -400,13 +431,54 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Цифровая подпись Ed25519 (если задан -sign-key или в корне есть release_private.key)
+	keyPath := strings.TrimSpace(*signKeyFlag)
+	if keyPath == "" {
+		defKey := filepath.Join(root, "release_private.key")
+		if _, err := os.Stat(defKey); err == nil {
+			keyPath = defKey
+		}
+	}
+	var sigB64, pubB64, sigPath string
+	if keyPath != "" {
+		rawKey, kErr := os.ReadFile(keyPath)
+		if kErr != nil {
+			fmt.Fprintf(os.Stderr, "❌ Не удалось прочитать ключ подписи %s: %v\n", keyPath, kErr)
+			os.Exit(1)
+		}
+		priv, pErr := updateserver.ParsePrivateKey(string(rawKey))
+		if pErr != nil {
+			fmt.Fprintf(os.Stderr, "❌ Некорректный приватный ключ %s: %v\n", keyPath, pErr)
+			os.Exit(1)
+		}
+		sig, sErr := updateserver.SignSHA256Hex(string(rawKey), sha)
+		if sErr != nil {
+			fmt.Fprintf(os.Stderr, "❌ Ошибка подписи архива: %v\n", sErr)
+			os.Exit(1)
+		}
+		sigB64 = sig
+		pubB64 = base64.StdEncoding.EncodeToString(priv.Public().(ed25519.PublicKey))
+		sigPath = outZip + ".sig"
+		if err := os.WriteFile(sigPath, []byte(sigB64+"\n"), 0644); err != nil {
+			fmt.Fprintf(os.Stderr, "❌ Ошибка записи файла подписи %s: %v\n", sigPath, err)
+			os.Exit(1)
+		}
+	}
+
 	fmt.Printf("\n✅ Архив обновления успешно собран!\n")
 	fmt.Printf("   Файл   : %s\n", outZip)
 	fmt.Printf("   Версия : %s\n", ver)
 	fmt.Printf("   Файлов : %d\n", count)
 	fmt.Printf("   Размер : %.2f МБ\n", float64(size)/(1024*1024))
 	fmt.Printf("   SHA-256: %s\n", sha)
-	fmt.Printf("\nЗагрузите этот ZIP-архив в веб-панель updateserver и укажите версию %s.\n", ver)
+	if sigB64 != "" {
+		fmt.Printf("   Подпись (.sig): %s\n", sigPath)
+		fmt.Printf("   Ed25519 Sign  : %s\n", sigB64)
+		fmt.Printf("   Публичный ключ: %s\n", pubB64)
+	} else {
+		fmt.Printf("   Подпись: не выполнена (запустите -gen-keys для создания ключей Ed25519)\n")
+	}
+	fmt.Printf("\nЗагрузите этот ZIP-архив (и файл .sig при наличии) в веб-панель updateserver и укажите версию %s.\n", ver)
 
 	if interactive && runtime.GOOS == "windows" {
 		fmt.Print("\nНажмите Enter для выхода...")

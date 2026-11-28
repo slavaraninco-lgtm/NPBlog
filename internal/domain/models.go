@@ -61,9 +61,11 @@ type EditorSettings struct {
 	PasswordEnabled       bool              `json:"password_enabled"`
 	PasswordHash          string            `json:"password_hash,omitempty"`
 	IPWhitelistEnabled    bool              `json:"ip_whitelist_enabled"`
-	AutoUpdateCheck       bool              `json:"auto_update_check"`
-	UpdateServerURL       string            `json:"update_server_url"`
-	BottomBar             BottomBarSettings `json:"bottomBar"`
+	AutoUpdateCheck        bool              `json:"auto_update_check"`
+	UpdateServerURL        string            `json:"update_server_url"`
+	UpdatePublicKey        string            `json:"update_public_key"`
+	UpdateRequireSignature bool              `json:"update_require_signature"`
+	BottomBar              BottomBarSettings `json:"bottomBar"`
 }
 
 type BottomBarSettings struct {

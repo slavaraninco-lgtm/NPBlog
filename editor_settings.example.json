@@ -248,6 +248,8 @@
     "contentWidth": 920,
     "auto_update_check": true,
     "update_server_url": "",
+    "update_public_key": "",
+    "update_require_signature": false,
     "bottomBar": {
         "showModeToggle": true,
         "showBlogSelector": true,

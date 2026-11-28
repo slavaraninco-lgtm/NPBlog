@@ -3,6 +3,8 @@ package service
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"mime/multipart"
@@ -333,5 +335,79 @@ func TestPreviewUploadedUpdateZipRejectsZipSlip(t *testing.T) {
 
 	if _, err := sysSvc.PreviewUploadedUpdateZip(bytes.NewReader(evilZip), int64(len(evilZip))); err == nil {
 		t.Fatal("expected Zip-Slip archive to be rejected by PreviewUploadedUpdateZip")
+	}
+}
+
+func TestEd25519SignatureVerificationOnNPBlogClient(t *testing.T) {
+	pub, priv, err := updateserver.GenerateEd25519KeyPair()
+	if err != nil {
+		t.Fatalf("GenerateEd25519KeyPair: %v", err)
+	}
+
+	updApp, err := updateserver.NewApp(t.TempDir())
+	if err != nil {
+		t.Fatalf("updateserver.NewApp: %v", err)
+	}
+	updSrv := httptest.NewServer(updApp.UpdateRouter())
+	defer updSrv.Close()
+	admSrv := httptest.NewServer(updApp.AdminRouter())
+	defer admSrv.Close()
+
+	pkg := buildTestUpdateZip(t, map[string]string{
+		"NPBlog/web/templates/editor.html": "<html>signed-v2.362</html>",
+		"NPBlog/version.json":              `{"version":"2.362"}`,
+	})
+	sum := sha256.Sum256(pkg)
+	sig, err := updateserver.SignSHA256Hex(priv, hex.EncodeToString(sum[:]))
+	if err != nil {
+		t.Fatalf("SignSHA256Hex: %v", err)
+	}
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	_ = mw.WriteField("version", "2.362")
+	_ = mw.WriteField("signature", sig)
+	fw, _ := mw.CreateFormFile("file", "signed-2.362.zip")
+	_, _ = fw.Write(pkg)
+	_ = mw.Close()
+	upResp, err := http.Post(admSrv.URL+"/admin/api/releases", mw.FormDataContentType(), &body)
+	if err != nil || upResp.StatusCode != http.StatusCreated {
+		t.Fatalf("upload failed: err=%v resp=%v", err, upResp)
+	}
+	_ = upResp.Body.Close()
+
+	_, sysSvc := newTestSystemEnv(t, updSrv.URL)
+	sysSvc.cfg.Settings.UpdatePublicKey = pub
+	sysSvc.cfg.Settings.UpdateRequireSignature = true
+
+	chk := sysSvc.CheckAutoUpdate("", true)
+	if !chk.Success || !chk.HasUpdate || !chk.Signed || chk.Signature != sig {
+		t.Fatalf("unexpected signed CheckAutoUpdate result: %+v", chk)
+	}
+
+	// Повреждённая подпись отклоняется
+	if _, err := sysSvc.PrepareAutoUpdate(UpdatePrepareRequest{
+		ServerURL:  updSrv.URL,
+		ArchiveURL: chk.DownloadURL,
+		Version:    "2.362",
+		SHA256:     chk.SHA256,
+		Signature:  "tampered-signature",
+	}); err == nil {
+		t.Fatal("expected PrepareAutoUpdate to reject tampered Ed25519 signature")
+	}
+
+	// Валидная подпись принимается
+	meta, err := sysSvc.PrepareAutoUpdate(UpdatePrepareRequest{
+		ServerURL:  updSrv.URL,
+		ArchiveURL: chk.DownloadURL,
+		Version:    "2.362",
+		SHA256:     chk.SHA256,
+		Signature:  chk.Signature,
+	})
+	if err != nil {
+		t.Fatalf("expected valid signed PrepareAutoUpdate to succeed, got: %v", err)
+	}
+	if _, err := sysSvc.ApplyUpdate(meta.Token); err != nil {
+		t.Fatalf("ApplyUpdate failed: %v", err)
 	}
 }

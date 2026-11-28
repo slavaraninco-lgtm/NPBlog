@@ -5206,12 +5206,31 @@ window.addEventListener('load', function() {
                     </div>
 
                     <!-- 2. Поле ввода адреса сервера обновлений (IP:порт) -->
-                    <div class="modal-form-group" style="margin-bottom: 24px;">
+                    <div class="modal-form-group" style="margin-bottom: 20px;">
                         <label class="modal-label" for="settingUpdateServerUrl" style="font-weight: 600;" data-i18n="settings.updates_server_label">Адрес сервера обновлений (IP:порт):</label>
                         <input type="text" id="settingUpdateServerUrl" class="modal-input" value="" placeholder="192.168.1.10:8090" data-i18n-placeholder="settings.updates_server_ph" style="font-family: monospace; font-size: 13px;">
                         <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_server_hint">
                             Укажите IP-адрес и порт запросов обновления (или URL) вашего сервера обновлений NPBlog.
                         </div>
+                    </div>
+
+                    <!-- 3. Публичный ключ цифровой подписи Ed25519 -->
+                    <div class="modal-form-group" style="margin-bottom: 16px;">
+                        <label class="modal-label" for="settingUpdatePublicKey" style="font-weight: 600;" data-i18n="settings.updates_pubkey_label">Публичный ключ подписи Ed25519 (опционально):</label>
+                        <input type="text" id="settingUpdatePublicKey" class="modal-input" value="" placeholder="Вставьте публичный ключ Ed25519 (base64)" data-i18n-placeholder="settings.updates_pubkey_ph" autocomplete="off" style="font-family: monospace; font-size: 12.5px;">
+                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_pubkey_hint">
+                            При указании ключа все загружаемые обновления будут проверяться цифровой подписью Ed25519.
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 20px; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--modal-bg-subtle, rgba(0,0,0,0.02));">
+                        <label class="modal-switch-label" style="display: flex; align-items: center; gap: 12px; cursor: pointer; margin: 0;">
+                            <div class="modal-switch-control">
+                                <input type="checkbox" id="settingUpdateRequireSig">
+                                <span class="modal-switch-slider"></span>
+                            </div>
+                            <span style="color: var(--text-color); font-weight: 500; font-size: 13px;" data-i18n="settings.updates_require_sig">Требовать обязательную цифровую подпись Ed25519</span>
+                        </label>
                     </div>
 
                     <div style="margin-bottom: 24px;">
@@ -10336,12 +10355,18 @@ function loadAndApplyAllSettings() {
                 // Настройки обновлений
                 const autoUpdateCheck = (settings.auto_update_check !== undefined) ? !!settings.auto_update_check : true;
                 const updateServerUrl = settings.update_server_url || '';
+                const updatePublicKey = settings.update_public_key || '';
+                const updateRequireSig = !!settings.update_require_signature;
 
                 const settingAutoUpdateCheckEl = document.getElementById('settingAutoUpdateCheck');
                 const settingUpdateServerUrlEl = document.getElementById('settingUpdateServerUrl');
+                const settingUpdatePubKeyEl = document.getElementById('settingUpdatePublicKey');
+                const settingUpdateReqSigEl = document.getElementById('settingUpdateRequireSig');
 
                 if (settingAutoUpdateCheckEl) settingAutoUpdateCheckEl.checked = autoUpdateCheck;
                 if (settingUpdateServerUrlEl) settingUpdateServerUrlEl.value = updateServerUrl;
+                if (settingUpdatePubKeyEl) settingUpdatePubKeyEl.value = updatePublicKey;
+                if (settingUpdateReqSigEl) settingUpdateReqSigEl.checked = updateRequireSig;
 
                 // Apply disable animations state
                 window.disableAnimations = disableAnimations;
@@ -12521,12 +12546,16 @@ function loadUpdateSettings() {
                 const s = data.settings;
                 const checkEl = document.getElementById('settingAutoUpdateCheck');
                 const serverEl = document.getElementById('settingUpdateServerUrl');
+                const pubKeyEl = document.getElementById('settingUpdatePublicKey');
+                const reqSigEl = document.getElementById('settingUpdateRequireSig');
 
                 const autoCheck = (s.auto_update_check !== undefined) ? !!s.auto_update_check : true;
                 const serverUrl = s.update_server_url || '';
 
                 if (checkEl) checkEl.checked = autoCheck;
                 if (serverEl) serverEl.value = serverUrl;
+                if (pubKeyEl) pubKeyEl.value = s.update_public_key || '';
+                if (reqSigEl) reqSigEl.checked = !!s.update_require_signature;
             }
         })
         .catch(err => {
@@ -12537,10 +12566,14 @@ function loadUpdateSettings() {
 function saveUpdateSettings() {
     const checkEl = document.getElementById('settingAutoUpdateCheck');
     const serverEl = document.getElementById('settingUpdateServerUrl');
+    const pubKeyEl = document.getElementById('settingUpdatePublicKey');
+    const reqSigEl = document.getElementById('settingUpdateRequireSig');
 
     const payload = {
         auto_update_check: checkEl ? checkEl.checked : true,
-        update_server_url: serverEl ? serverEl.value.trim() : ''
+        update_server_url: serverEl ? serverEl.value.trim() : '',
+        update_public_key: pubKeyEl ? pubKeyEl.value.trim() : '',
+        update_require_signature: reqSigEl ? !!reqSigEl.checked : false
     };
 
     fetch('save_editor_settings.php', {
@@ -12726,6 +12759,7 @@ function startAutoUpdateProcess() {
         version: currentAutoUpdateData.latestVersion || '',
         releaseId: currentAutoUpdateData.releaseId || '',
         sha256: currentAutoUpdateData.sha256 || '',
+        signature: currentAutoUpdateData.signature || '',
         changelog: currentAutoUpdateData.changelog || []
     };
     

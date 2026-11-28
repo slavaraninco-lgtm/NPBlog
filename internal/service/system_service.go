@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"npblog/internal/config"
+	"npblog/updateserver"
 )
 
 const (
@@ -88,6 +89,8 @@ type UpdateCheckResult struct {
 	Filename       string   `json:"filename,omitempty"`
 	Size           int64    `json:"size,omitempty"`
 	SHA256         string   `json:"sha256,omitempty"`
+	Signature      string   `json:"signature,omitempty"`
+	Signed         bool     `json:"signed,omitempty"`
 	PublishedAt    string   `json:"publishedAt,omitempty"`
 	DownloadURL    string   `json:"downloadUrl,omitempty"`
 	ArchiveURL     string   `json:"archiveUrl,omitempty"`
@@ -103,6 +106,7 @@ type UpdatePrepareRequest struct {
 	Version    string   `json:"version"`
 	ReleaseID  string   `json:"releaseId"`
 	SHA256     string   `json:"sha256"`
+	Signature  string   `json:"signature"`
 	Changelog  []string `json:"changelog"`
 }
 
@@ -318,6 +322,7 @@ func (s *SystemService) CheckAutoUpdate(serverAddr string, force bool) UpdateChe
 		Filename       string   `json:"filename"`
 		Size           int64    `json:"size"`
 		SHA256         string   `json:"sha256"`
+		Signature      string   `json:"signature"`
 		PublishedAt    string   `json:"publishedAt"`
 		Changelog      []string `json:"changelog"`
 		DownloadURL    string   `json:"downloadUrl"`
@@ -369,6 +374,8 @@ func (s *SystemService) CheckAutoUpdate(serverAddr string, force bool) UpdateChe
 	res.Filename = srvResp.Filename
 	res.Size = srvResp.Size
 	res.SHA256 = srvResp.SHA256
+	res.Signature = strings.TrimSpace(srvResp.Signature)
+	res.Signed = res.Signature != ""
 	res.PublishedAt = srvResp.PublishedAt
 	res.Changelog = srvResp.Changelog
 	res.DownloadURL = dlURL
@@ -456,6 +463,23 @@ func (s *SystemService) PrepareAutoUpdate(reqData UpdatePrepareRequest) (*Staged
 	if expectedSHA != "" && !strings.EqualFold(actualSHA, expectedSHA) {
 		_ = os.RemoveAll(stageDir)
 		return nil, errors.New("контрольная сумма SHA-256 загруженного архива не совпадает")
+	}
+
+	// Проверяем цифровую подпись Ed25519, если задан публичный ключ или включена обязательная проверка
+	pubKey := strings.TrimSpace(settings.UpdatePublicKey)
+	if pubKey != "" || settings.UpdateRequireSignature {
+		sig := strings.TrimSpace(reqData.Signature)
+		if sig == "" {
+			sig = strings.TrimSpace(resp.Header.Get("X-Update-Signature"))
+		}
+		if pubKey == "" {
+			_ = os.RemoveAll(stageDir)
+			return nil, errors.New("включена обязательная проверка подписи, но публичный ключ Ed25519 не указан в настройках")
+		}
+		if vErr := updateserver.VerifySHA256Hex(pubKey, actualSHA, sig); vErr != nil {
+			_ = os.RemoveAll(stageDir)
+			return nil, vErr
+		}
 	}
 
 	s.SetUpdateProgress(token, 58, "Проверка целостности и распаковка архива...")
@@ -560,6 +584,10 @@ func (s *SystemService) isProtectedRelPath(relSlash string) bool {
 		}
 	}
 
+	if strings.HasSuffix(lower, ".key") || strings.HasSuffix(lower, ".sig") {
+		return true
+	}
+
 	protectedExact := map[string]bool{
 		"editor_settings.json":   true,
 		"allowed_ips.txt":        true,
@@ -569,6 +597,8 @@ func (s *SystemService) isProtectedRelPath(relSlash string) bool {
 		"history.json":           true,
 		"login_lockouts.json":    true,
 		"autosave-settings.json": true,
+		"release_private.key":    true,
+		"release_public.key":     true,
 		".env":                   true,
 	}
 	return protectedExact[lower]
