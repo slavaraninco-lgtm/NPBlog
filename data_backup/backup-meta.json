@@ -1,7 +1,19 @@
 {
     "1": {
         "postId": 1,
-        "postTitle": "тест",
+        "postTitle": "sdfdfs",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "1-1.html",
+                "date": "29.11.2026 01:29",
+                "title": "sdfdfs"
+            }
+        ]
+    },
+    "deleted_1_1795904957": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] тест",
         "backups": [
             {
                 "backupNumber": 1,
@@ -9,11 +21,13 @@
                 "date": "27.11.2026 18:30",
                 "title": "тест"
             }
-        ]
+        ],
+        "deleted": true,
+        "deletedAt": "29.11.2026 01:29"
     },
-    "2": {
-        "postId": 2,
-        "postTitle": "ыячмпаывап",
+    "deleted_2_1795904950": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] ыячмпаывап",
         "backups": [
             {
                 "backupNumber": 1,
@@ -21,6 +35,8 @@
                 "date": "28.11.2026 01:45",
                 "title": "ыячмпаывап"
             }
-        ]
+        ],
+        "deleted": true,
+        "deletedAt": "29.11.2026 01:29"
     }
 }
