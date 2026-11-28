@@ -453,6 +453,16 @@ func runChaosAndUISuites(tr *TestRunner, baseURL, workspaceRoot, canaryPath stri
 				if (document.getElementById('settingUpdateChannel') || document.getElementById('settingUpdateRepo')) {
 					throw new Error('старые поля GitHub всё ещё присутствуют в настройках');
 				}
+				if (typeof showGlobalSection === 'function') showGlobalSection('maintenance');
+				await new Promise(r => setTimeout(r, 360));
+				const mCards = document.querySelectorAll('#globalSection-maintenance .maintenance-item');
+				if (mCards.length !== 5) {
+					throw new Error('ожидалось 5 карточек обслуживания, получено: ' + mCards.length);
+				}
+				const mBtn = mCards[0].querySelector('.maintenance-action-btn');
+				if (!mBtn || mCards[0].offsetHeight < 40 || mCards[0].getBoundingClientRect().height < 40) {
+					throw new Error('карточка обслуживания не отрисована: h=' + mCards[0].getBoundingClientRect().height + ' offsetH=' + mCards[0].offsetHeight);
+				}
 				if (typeof switchGlobalSection === 'function') switchGlobalSection('blogview');
 				if (typeof closeGlobalSettings === 'function') closeGlobalSettings();
 

@@ -11195,6 +11195,167 @@ math-field.formula-visual-field:focus-within {
 }
 
 /* ==============================================================================
+ * Секция «Обслуживание» (Global Settings Modal)
+ * ============================================================================== */
+.maintenance-group {
+    margin-bottom: 20px;
+}
+
+.maintenance-group:last-child {
+    margin-bottom: 0;
+}
+
+.maintenance-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-color);
+    opacity: 0.55;
+    margin: 0 0 10px 2px;
+}
+
+.maintenance-group-label--danger {
+    color: var(--modal-color-danger, #ef4444);
+    opacity: 0.9;
+}
+
+.maintenance-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.maintenance-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: var(--modal-radius-inner, 10px);
+    border: 1px solid var(--border-color);
+    background: rgba(128, 128, 128, 0.04);
+    transition: background-color var(--anim-dur-fast) var(--anim-ease-out),
+                border-color var(--anim-dur-fast) var(--anim-ease-out),
+                transform var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.maintenance-item:hover {
+    background: rgba(128, 128, 128, 0.08);
+    border-color: rgba(128, 128, 128, 0.35);
+    transform: translateY(-1px);
+}
+
+[data-theme="dark"] .maintenance-item {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .maintenance-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark"][data-amoled="true"] .maintenance-item {
+    background: #000000;
+    border-color: #222222;
+}
+
+[data-theme="dark"][data-amoled="true"] .maintenance-item:hover {
+    background: #0a0a0a;
+    border-color: #333333;
+}
+
+.maintenance-item--danger {
+    border-color: var(--modal-color-danger-border, rgba(239, 68, 68, 0.25));
+}
+
+.maintenance-item--danger:hover {
+    border-color: var(--modal-color-danger, #ef4444);
+    background: var(--modal-color-danger-bg, rgba(239, 68, 68, 0.06));
+}
+
+[data-theme="dark"][data-amoled="true"] .maintenance-item--danger {
+    background: #000000;
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+[data-theme="dark"][data-amoled="true"] .maintenance-item--danger:hover {
+    background: rgba(239, 68, 68, 0.08);
+    border-color: var(--modal-color-danger, #ef4444);
+}
+
+.maintenance-item-start {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.maintenance-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(128, 128, 128, 0.1);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+}
+
+[data-theme="dark"] .maintenance-icon {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.maintenance-icon--danger {
+    background: var(--modal-color-danger-bg, rgba(239, 68, 68, 0.1));
+    color: var(--modal-color-danger, #ef4444);
+    border-color: var(--modal-color-danger-border, rgba(239, 68, 68, 0.25));
+}
+
+.maintenance-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.maintenance-title {
+    color: var(--text-color);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.maintenance-desc {
+    color: var(--text-color);
+    font-size: 12px;
+    opacity: 0.68;
+    line-height: 1.35;
+}
+
+.maintenance-action-btn {
+    flex-shrink: 0;
+    min-width: 112px;
+    justify-content: center;
+}
+
+@media (max-width: 560px) {
+    .maintenance-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .maintenance-action-btn {
+        width: 100%;
+    }
+}
+
+/* ==============================================================================
  * Отключение всех анимаций в редакторе (data-disable-animations="true")
  * ============================================================================== */
 html[data-disable-animations="true"],

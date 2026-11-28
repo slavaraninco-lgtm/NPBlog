@@ -4674,13 +4674,81 @@ window.addEventListener('load', function() {
 
                 <!-- Обслуживание системы -->
                 <div id="globalSection-maintenance" class="global-section" style="display: none;">
-                    <p style="color: var(--text-color); margin-bottom: 20px; opacity: 0.8; font-size: 13px;" data-i18n="settings.exp_maint_desc">Запустите проверку целостности или сбросьте интерактивное руководство.</p>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" onclick="checkPostNumbering()" class="modal-btn modal-btn-primary" data-i18n="settings.exp_check_num_btn">Проверка нумерации</button>
-                        <button type="button" onclick="resetTutorial()" class="modal-btn modal-btn-secondary" data-i18n="settings.exp_reset_guide_btn">Сбросить обучение</button>
-                        <button type="button" onclick="closeGlobalSettings(); openInitialSetupModal();" class="modal-btn modal-btn-secondary" data-i18n="setup.rerun_setup_btn">🚀 Первоначальная настройка</button>
-                        <button type="button" onclick="closeGlobalSettings(); enterSafeMode('Тестовый запуск Safe Mode (проверка интерфейса аварийного восстановления)');" class="modal-btn modal-btn-secondary" style="color: var(--modal-color-danger); border-color: var(--modal-color-danger);">🛡️ Safe Mode</button>
-                        <button type="button" onclick="deleteAllCustomTemplates()" class="modal-btn modal-btn-danger" data-i18n="settings.exp_delete_templates_btn">Удалить кастомные шаблоны</button>
+                    <p style="color: var(--text-color); margin-bottom: 18px; opacity: 0.8; font-size: 13px;" data-i18n="settings.exp_maint_desc">Диагностика структуры блога, перезапуск обучения и инструменты восстановления.</p>
+
+                    <div class="maintenance-group">
+                        <div class="maintenance-group-label" data-i18n="settings.maint_group_tools">Инструменты и настройка</div>
+                        <div class="maintenance-list">
+                            <div class="maintenance-item">
+                                <div class="maintenance-item-start">
+                                    <div class="maintenance-icon" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="6" x2="21" y2="6"></line><line x1="10" y1="12" x2="21" y2="12"></line><line x1="10" y1="18" x2="21" y2="18"></line><path d="M4 6h1v4"></path><path d="M4 10h2"></path><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"></path></svg>
+                                    </div>
+                                    <div class="maintenance-info">
+                                        <span class="maintenance-title" data-i18n="settings.exp_check_num_btn">Проверка нумерации</span>
+                                        <span class="maintenance-desc" data-i18n="settings.exp_check_num_desc">Проверяет последовательность ID публикаций и находит пропуски.</span>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="checkPostNumbering()" class="modal-btn modal-btn-secondary maintenance-action-btn" data-i18n="settings.exp_check_num_action">Проверить</button>
+                            </div>
+
+                            <div class="maintenance-item">
+                                <div class="maintenance-item-start">
+                                    <div class="maintenance-icon" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                                    </div>
+                                    <div class="maintenance-info">
+                                        <span class="maintenance-title" data-i18n="settings.exp_reset_guide_btn">Сбросить обучение</span>
+                                        <span class="maintenance-desc" data-i18n="settings.exp_reset_guide_desc">Повторно запустит интерактивное руководство при следующем входе.</span>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="resetTutorial()" class="modal-btn modal-btn-secondary maintenance-action-btn" data-i18n="settings.exp_reset_guide_action">Сбросить</button>
+                            </div>
+
+                            <div class="maintenance-item">
+                                <div class="maintenance-item-start">
+                                    <div class="maintenance-icon" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                                    </div>
+                                    <div class="maintenance-info">
+                                        <span class="maintenance-title" data-i18n="settings.exp_rerun_setup_title">Первоначальная настройка</span>
+                                        <span class="maintenance-desc" data-i18n="settings.exp_rerun_setup_desc">Открывает мастер выбора языка, заголовка блога и параметров доступа.</span>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="closeGlobalSettings(); openInitialSetupModal();" class="modal-btn modal-btn-secondary maintenance-action-btn" data-i18n="settings.exp_rerun_setup_action">Запустить</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="maintenance-group">
+                        <div class="maintenance-group-label maintenance-group-label--danger" data-i18n="settings.maint_group_danger">Аварийное восстановление и очистка</div>
+                        <div class="maintenance-list">
+                            <div class="maintenance-item maintenance-item--danger">
+                                <div class="maintenance-item-start">
+                                    <div class="maintenance-icon maintenance-icon--danger" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                    </div>
+                                    <div class="maintenance-info">
+                                        <span class="maintenance-title" data-i18n="settings.exp_safe_mode_title">Безопасный режим (Safe Mode)</span>
+                                        <span class="maintenance-desc" data-i18n="settings.exp_safe_mode_desc">Открывает интерфейс аварийного восстановления и диагностики конфигурации.</span>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="closeGlobalSettings(); enterSafeMode('Тестовый запуск Safe Mode (проверка интерфейса аварийного восстановления)');" class="modal-btn modal-btn-ghost-danger maintenance-action-btn" data-i18n="settings.exp_safe_mode_btn">Safe Mode</button>
+                            </div>
+
+                            <div class="maintenance-item maintenance-item--danger">
+                                <div class="maintenance-item-start">
+                                    <div class="maintenance-icon maintenance-icon--danger" aria-hidden="true">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </div>
+                                    <div class="maintenance-info">
+                                        <span class="maintenance-title" data-i18n="settings.exp_delete_templates_btn">Удалить кастомные шаблоны</span>
+                                        <span class="maintenance-desc" data-i18n="settings.exp_delete_templates_desc">Безвозвратно удаляет все загруженные пользовательские шаблоны блога.</span>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="deleteAllCustomTemplates()" class="modal-btn modal-btn-danger maintenance-action-btn" data-i18n="settings.exp_delete_templates_action">Удалить</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 
