@@ -1,8 +1,10 @@
 package legacy_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"golang.org/x/crypto/bcrypt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -291,4 +293,42 @@ func setupTestHandlerWithExistingRoot(t *testing.T, root string) (*legacy.Legacy
 	ftp := service.NewFtpService(cfg, storage)
 	system := service.NewSystemService(cfg, storage)
 	return legacy.NewLegacyHandler(cfg, auth, storage, post, draft, backup, media, tmpl, integrity, ftp, system), root
+}
+
+func TestUploadAndGetCustomFontsWithFontFileField(t *testing.T) {
+	h, root := setupTestHandler(t)
+	t.Cleanup(func() { os.RemoveAll(root) })
+
+	// 1. Empty fonts dir returns [] instead of null
+	emptyRec := httptest.NewRecorder()
+	h.HandleGetCustomFonts(emptyRec, httptest.NewRequest(http.MethodGet, "/get_custom_fonts.php", nil))
+	if !strings.Contains(emptyRec.Body.String(), `"fonts":[]`) {
+		t.Fatalf("expected empty fonts array [], got: %s", emptyRec.Body.String())
+	}
+
+	// 2. Upload via UI form field "fontFile"
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, err := mw.CreateFormFile("fontFile", "CustomUI.ttf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fw.Write([]byte{0x00, 0x01, 0x00, 0x00}); err != nil {
+		t.Fatal(err)
+	}
+	_ = mw.Close()
+
+	upReq := httptest.NewRequest(http.MethodPost, "/upload_font.php", &body)
+	upReq.Header.Set("Content-Type", mw.FormDataContentType())
+	upRec := httptest.NewRecorder()
+	h.HandleUploadFont(upRec, upReq)
+	if !strings.Contains(upRec.Body.String(), `"success":true`) {
+		t.Fatalf("expected upload_font.php with fontFile to succeed, got: %s", upRec.Body.String())
+	}
+
+	listRec := httptest.NewRecorder()
+	h.HandleGetCustomFonts(listRec, httptest.NewRequest(http.MethodGet, "/get_custom_fonts.php", nil))
+	if !strings.Contains(listRec.Body.String(), "CustomUI.ttf") {
+		t.Fatalf("expected CustomUI.ttf in fonts list, got: %s", listRec.Body.String())
+	}
 }

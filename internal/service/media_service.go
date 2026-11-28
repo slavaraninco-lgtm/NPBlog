@@ -360,7 +360,7 @@ func (m *MediaService) GetCustomFonts(activeBlogPath string) ([]FontFileInfo, er
 		return []FontFileInfo{}, nil
 	}
 
-	var list []FontFileInfo
+	list := make([]FontFileInfo, 0)
 	for _, e := range entries {
 		if e.IsDir() {
 			continue

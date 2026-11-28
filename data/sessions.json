@@ -1,17 +1,45 @@
 {
-    "1613dbba2070bd7d310b842e58d0c2d29372fc285a9fb11cd46fe737e877acc6": {
-        "id": "1613dbba2070bd7d310b842e58d0c2d29372fc285a9fb11cd46fe737e877acc6",
+    "b6966dac24ee8b4e1f77da63be92f251f79aad6bd0605dcd5f4dd89be72e87a8": {
+        "id": "b6966dac24ee8b4e1f77da63be92f251f79aad6bd0605dcd5f4dd89be72e87a8",
         "authenticated": true,
-        "auth_time": 1795811240,
-        "csrf_token": "5ba6523934e2e028a47eab395ace80e6dc7c335b0b4602f12a03ac2904aebf3f",
-        "active_blog_path": "C:\\xampp\\htdocs\\data2",
+        "auth_time": 1795903964,
+        "csrf_token": "4cdc62be9053d52ff05cc9e5ec14183831c756d0a4dd085b9a69b1fa36a00111",
+        "active_blog_path": "data",
         "editor_language": "ru",
         "ip": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:161.0) Gecko/20100101 Firefox/161.0",
-        "device": "Windows",
+        "user_agent": "curl/8.23.0",
+        "device": "Компьютер",
+        "browser": "Браузер",
+        "created_at": 1795903964,
+        "last_activity": 1795903964
+    },
+    "ce66eba88357d53943a1a7dcc23d3e34bc3b36af121898633024664388d619a4": {
+        "id": "ce66eba88357d53943a1a7dcc23d3e34bc3b36af121898633024664388d619a4",
+        "authenticated": true,
+        "auth_time": 1795904576,
+        "csrf_token": "4741818fb950a0ce3f9e8bb508a8fb518eac4a0401ef8fb456e819dc81de5b42",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0",
+        "device": "Linux",
         "browser": "Firefox 161",
-        "created_at": 1795811240,
-        "last_activity": 1795893113
+        "created_at": 1795904576,
+        "last_activity": 1795904581
+    },
+    "d0d2b47253b79b689b0138c21b04aed5d93d552c60544e457b3ac4273ca94ad4": {
+        "id": "d0d2b47253b79b689b0138c21b04aed5d93d552c60544e457b3ac4273ca94ad4",
+        "authenticated": true,
+        "auth_time": 1795904259,
+        "csrf_token": "e747c4a40c6a14b65d60bfabb255e20b54088a3f5c31bbc7501a4012f786cd93",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "curl/8.23.0",
+        "device": "Компьютер",
+        "browser": "Браузер",
+        "created_at": 1795904259,
+        "last_activity": 1795904259
     },
     "f8e5082d0bc3362131c72ad3294228b4a6b836be67e83a33feaee59ac236b541": {
         "id": "f8e5082d0bc3362131c72ad3294228b4a6b836be67e83a33feaee59ac236b541",

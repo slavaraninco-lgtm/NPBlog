@@ -12053,6 +12053,9 @@ function uploadFontFile() {
         if (data.success) {
             showNotification(window.t ? window.t('notifications.font_uploaded', 'Шрифт успешно загружен') : 'Шрифт успешно загружен', 'success');
             loadCustomFonts(); // Refresh list
+            if (typeof loadEditorCustomFonts === 'function') {
+                loadEditorCustomFonts();
+            }
             
             // Reload custom fonts globally
             const styleElement = document.getElementById('customFontsStyle');
@@ -12076,7 +12079,7 @@ function uploadFontFile() {
 }
 
 function loadCustomFonts() {
-    fetch('get_custom_fonts.php')
+    fetch('get_custom_fonts.php?t=' + Date.now())
         .then(response => response.json())
         .then(data => {
             const fontsList = document.getElementById('customFontsList');

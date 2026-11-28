@@ -1828,6 +1828,10 @@ func (l *LegacyHandler) HandleUploadFont(w http.ResponseWriter, r *http.Request)
 
 	file, header, err := r.FormFile("font")
 	if err != nil {
+		// Веб-интерфейс редактора отправляет файл в поле fontFile
+		file, header, err = r.FormFile("fontFile")
+	}
+	if err != nil {
 		l.errorResponse(w, "Шрифт не был загружен")
 		return
 	}
@@ -1845,6 +1849,9 @@ func (l *LegacyHandler) HandleUploadFont(w http.ResponseWriter, r *http.Request)
 func (l *LegacyHandler) HandleGetCustomFonts(w http.ResponseWriter, r *http.Request) {
 	activeBlog := middleware.GetActiveBlogPath(r)
 	fonts, _ := l.media.GetCustomFonts(activeBlog)
+	if fonts == nil {
+		fonts = []service.FontFileInfo{}
+	}
 	l.jsonResponse(w, map[string]interface{}{
 		"success": true,
 		"fonts":   fonts,
