@@ -1,16 +1,4 @@
 {
-    "1": {
-        "postId": 1,
-        "postTitle": "sdfdfs",
-        "backups": [
-            {
-                "backupNumber": 1,
-                "filename": "1-1.html",
-                "date": "29.11.2026 01:29",
-                "title": "sdfdfs"
-            }
-        ]
-    },
     "deleted_1_1795904957": {
         "postId": 0,
         "postTitle": "[УДАЛЕНО] тест",
@@ -24,6 +12,20 @@
         ],
         "deleted": true,
         "deletedAt": "29.11.2026 01:29"
+    },
+    "deleted_1_1795954852": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] sdfdfs",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "1-1.html",
+                "date": "29.11.2026 01:29",
+                "title": "sdfdfs"
+            }
+        ],
+        "deleted": true,
+        "deletedAt": "29.11.2026 15:20"
     },
     "deleted_2_1795904950": {
         "postId": 0,

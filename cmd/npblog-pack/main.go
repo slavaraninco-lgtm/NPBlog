@@ -123,9 +123,17 @@ func rebuildProjectBinaries(root string) error {
 	if err := buildOne("windows", "amd64", winDist); err != nil {
 		return fmt.Errorf("сборка windows/amd64: %w", err)
 	}
+	win386Dist := filepath.Join(distDir, "npblog-windows-386.exe")
+	if err := buildOne("windows", "386", win386Dist); err != nil {
+		return fmt.Errorf("сборка windows/386: %w", err)
+	}
 	linAmdDist := filepath.Join(distDir, "npblog-linux-amd64")
 	if err := buildOne("linux", "amd64", linAmdDist); err != nil {
 		return fmt.Errorf("сборка linux/amd64: %w", err)
+	}
+	lin386Dist := filepath.Join(distDir, "npblog-linux-386")
+	if err := buildOne("linux", "386", lin386Dist); err != nil {
+		return fmt.Errorf("сборка linux/386: %w", err)
 	}
 	linArmDist := filepath.Join(distDir, "npblog-linux-arm64")
 	if err := buildOne("linux", "arm64", linArmDist); err != nil {
@@ -250,7 +258,9 @@ func packUpdateArchive(root, outZip, ver string, changelog []string) (int, int64
 		"npblog.exe",
 		"npblog",
 		"dist/npblog.exe",
+		"dist/npblog-windows-386.exe",
 		"dist/npblog-linux-amd64",
+		"dist/npblog-linux-386",
 		"dist/npblog-linux-arm64",
 	}
 	for _, rf := range systemRootFiles {

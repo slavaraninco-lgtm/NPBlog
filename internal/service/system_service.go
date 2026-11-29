@@ -1043,9 +1043,15 @@ func (s *SystemService) syncCurrentOSRootBinary(extractDir string, alreadyUpdate
 	rootName := "npblog"
 	if runtime.GOOS == "windows" {
 		rootName = "npblog.exe"
-		distCandidates = []string{"npblog.exe", "dist/npblog.exe"}
+		if runtime.GOARCH == "386" {
+			distCandidates = []string{"dist/npblog-windows-386.exe", "npblog.exe", "dist/npblog.exe"}
+		} else {
+			distCandidates = []string{"npblog.exe", "dist/npblog.exe"}
+		}
 	} else if runtime.GOARCH == "arm64" {
 		distCandidates = []string{"npblog", "dist/npblog-linux-arm64", "dist/npblog-linux-amd64"}
+	} else if runtime.GOARCH == "386" {
+		distCandidates = []string{"dist/npblog-linux-386", "npblog"}
 	} else {
 		distCandidates = []string{"npblog", "dist/npblog-linux-amd64"}
 	}
