@@ -438,6 +438,132 @@ function getTutorialSteps() {
 let currentTutorialStep = 0;
 let tutorialKeyDownHandler = null;
 let tutorialResizeHandler = null;
+let tutorialMorphCleanupTimer = null;
+let tutorialIsMorphing = false;
+
+function areTutorialAnimationsDisabled() {
+    if (document.documentElement.getAttribute('data-disable-animations') === 'true') {
+        return true;
+    }
+    return typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function finishTutorialMorph(tooltip) {
+    if (tutorialMorphCleanupTimer) {
+        clearTimeout(tutorialMorphCleanupTimer);
+        tutorialMorphCleanupTimer = null;
+    }
+    tutorialIsMorphing = false;
+    if (!tooltip) return;
+
+    tooltip.classList.remove('is-morphing');
+    tooltip.classList.add('tutorial-settled');
+    tooltip.style.width = '';
+    tooltip.style.height = '';
+    tooltip.style.maxWidth = '';
+    tooltip.style.margin = '';
+    tooltip.style.overflow = '';
+    tooltip.style.transition = '';
+    tooltip.style.animation = '';
+    tooltip.style.bottom = '';
+    tooltip.style.right = '';
+
+    if (tooltip.classList.contains('is-bottom-dock')) {
+        tooltip.style.position = '';
+        tooltip.style.top = '';
+        tooltip.style.left = '';
+        tooltip.style.transform = '';
+    } else {
+        tooltip.style.position = 'fixed';
+        tooltip.style.top = '50%';
+        tooltip.style.left = '50%';
+        tooltip.style.transform = 'translate(-50%, -50%)';
+    }
+}
+
+function startTutorialModeMorph(tooltip, firstRect, nextIsBottomDock) {
+    if (!tooltip || !firstRect || firstRect.width === 0 || firstRect.height === 0) return;
+
+    // Измеряем чистую целевую геометрию без временных inline-стилей
+    tooltip.classList.add('is-morphing', 'tutorial-settled');
+    tooltip.style.transition = 'none';
+    tooltip.style.animation = 'none';
+    tooltip.style.width = '';
+    tooltip.style.height = '';
+    tooltip.style.maxWidth = '';
+    tooltip.style.margin = '';
+    tooltip.style.overflow = '';
+    tooltip.style.bottom = '';
+    tooltip.style.right = '';
+
+    if (nextIsBottomDock) {
+        tooltip.style.position = '';
+        tooltip.style.top = '';
+        tooltip.style.left = '';
+        tooltip.style.transform = '';
+    } else {
+        tooltip.style.position = 'fixed';
+        tooltip.style.top = '50%';
+        tooltip.style.left = '50%';
+        tooltip.style.transform = 'translate(-50%, -50%)';
+    }
+
+    const lastRect = tooltip.getBoundingClientRect();
+    if (lastRect.width === 0 || lastRect.height === 0) {
+        finishTutorialMorph(tooltip);
+        return;
+    }
+
+    // Фиксируем начальный прямоугольник (шаг 1) в чистых координатах top/left без transform
+    tutorialIsMorphing = true;
+    tooltip.style.position = 'fixed';
+    tooltip.style.bottom = 'auto';
+    tooltip.style.right = 'auto';
+    tooltip.style.maxWidth = 'none';
+    tooltip.style.margin = '0';
+    tooltip.style.overflow = 'hidden';
+    tooltip.style.transform = 'none';
+    tooltip.style.left = firstRect.left + 'px';
+    tooltip.style.top = firstRect.top + 'px';
+    tooltip.style.width = firstRect.width + 'px';
+    tooltip.style.height = firstRect.height + 'px';
+
+    // Принудительный reflow + двойной rAF: сначала отрисовывается стартовый кадр, затем стартует переход
+    void tooltip.offsetHeight;
+
+    requestAnimationFrame(() => {
+        if (!tutorialIsMorphing) return;
+        requestAnimationFrame(() => {
+            if (!tutorialIsMorphing) return;
+            const ease = 'var(--anim-ease-fluid, cubic-bezier(0.16, 1, 0.3, 1))';
+            tooltip.style.transition = [
+                `top 0.44s ${ease}`,
+                `left 0.44s ${ease}`,
+                `width 0.44s ${ease}`,
+                `height 0.44s ${ease}`,
+                `border-radius 0.44s ${ease}`,
+                `box-shadow 0.44s ${ease}`
+            ].join(', ');
+            tooltip.style.left = lastRect.left + 'px';
+            tooltip.style.top = lastRect.top + 'px';
+            tooltip.style.width = lastRect.width + 'px';
+            tooltip.style.height = lastRect.height + 'px';
+        });
+    });
+
+    const onMorphEnd = (e) => {
+        if (e && e.target !== tooltip) return;
+        if (e && e.propertyName && e.propertyName !== 'top' && e.propertyName !== 'height') return;
+        tooltip.removeEventListener('transitionend', onMorphEnd);
+        finishTutorialMorph(tooltip);
+    };
+    tooltip.addEventListener('transitionend', onMorphEnd);
+    tutorialMorphCleanupTimer = setTimeout(() => {
+        tooltip.removeEventListener('transitionend', onMorphEnd);
+        finishTutorialMorph(tooltip);
+    }, 520);
+}
 
 function prepareStepEnvironment(step) {
     if (!step) return;
@@ -665,15 +791,27 @@ function startTutorial(force = false) {
 function updateTutorialPosition() {
     const overlay = document.getElementById('tutorialOverlay');
     if (!overlay || !overlay.classList.contains('show')) return;
-    
+
     const steps = getTutorialSteps();
     if (currentTutorialStep < 0 || currentTutorialStep >= steps.length) return;
-    
+
     const step = steps[currentTutorialStep];
     const tooltip = document.getElementById('tutorialTooltip');
     const spotlight = document.getElementById('tutorialSpotlight');
     if (!tooltip || !spotlight) return;
-    
+
+    const isBottomDock = currentTutorialStep >= 1;
+    if (!tutorialIsMorphing) {
+        tooltip.classList.toggle('is-bottom-dock', isBottomDock);
+        if (isBottomDock) {
+            // С шага 2 панель закреплена снизу через CSS и не перемещается между шагами
+            tooltip.style.position = '';
+            tooltip.style.top = '';
+            tooltip.style.left = '';
+            tooltip.style.transform = '';
+        }
+    }
+
     if (step.element) {
         let targetEl = null;
         const selectors = step.element.split(',');
@@ -684,21 +822,21 @@ function updateTutorialPosition() {
                 break;
             }
         }
-        
+
         if (targetEl) {
             overlay.classList.remove('dimmed');
-            
+
             // Find scroll container or modal dialog/body to clip spotlight bounds
             const scrollContainer = targetEl.closest('.modal-body > div, .modal-body, .manage-posts, #managePosts, .modal-dialog');
-            
+
             const rect = targetEl.getBoundingClientRect();
             const pad = 6;
-            
+
             let spotTop = rect.top - pad;
             let spotBottom = rect.bottom + pad;
             let spotLeft = rect.left - pad;
             let spotRight = rect.right + pad;
-            
+
             if (scrollContainer) {
                 const contRect = scrollContainer.getBoundingClientRect();
                 // Ensure spotlight does not overflow outside the container/modal boundaries
@@ -707,35 +845,39 @@ function updateTutorialPosition() {
                 spotLeft = Math.max(contRect.left + 2, spotLeft);
                 spotRight = Math.min(contRect.right - 2, spotRight);
             }
-            
+
             const spotWidth = Math.max(0, Math.min(window.innerWidth, spotRight - spotLeft));
             const spotHeight = Math.max(0, Math.min(window.innerHeight, spotBottom - spotTop));
-            
+
             spotlight.style.display = 'block';
             spotlight.style.top = Math.max(0, Math.round(spotTop)) + 'px';
             spotlight.style.left = Math.max(0, Math.round(spotLeft)) + 'px';
             spotlight.style.width = Math.round(spotWidth) + 'px';
             spotlight.style.height = Math.round(spotHeight) + 'px';
-            
+
+            if (isBottomDock) {
+                return;
+            }
+
             tooltip.style.position = 'fixed';
             tooltip.style.transform = 'none';
-            
+
             const tooltipRect = tooltip.getBoundingClientRect();
             const padding = 16;
-            
+
             let tooltipTop, tooltipLeft;
 
             // Check if step is inside a modal or modal is currently visible
             const modalDialogEl = targetEl.closest('.modal-dialog') || document.querySelector('.modal.show .modal-dialog') || document.querySelector('.modal[style*="display: block"] .modal-dialog, .modal[style*="display: flex"] .modal-dialog');
-            
+
             if (step.modal || modalDialogEl) {
                 const activeModalDialog = modalDialogEl || targetEl;
                 const modalRect = activeModalDialog.getBoundingClientRect();
-                
+
                 const spaceRight = window.innerWidth - modalRect.right;
                 const spaceLeft = modalRect.left;
                 const spaceBottom = window.innerHeight - modalRect.bottom;
-                
+
                 // Priority 1: To the Right side of the modal dialog
                 if (spaceRight >= tooltipRect.width + 24) {
                     tooltipLeft = modalRect.right + 16;
@@ -786,7 +928,7 @@ function updateTutorialPosition() {
                 // Normal placement: below target, or above if overflow
                 tooltipTop = rect.bottom + 12;
                 tooltipLeft = rect.left;
-                
+
                 if (tooltipTop + tooltipRect.height > window.innerHeight - padding) {
                     tooltipTop = rect.top - tooltipRect.height - 12;
                 }
@@ -800,16 +942,19 @@ function updateTutorialPosition() {
                     tooltipLeft = padding;
                 }
             }
-            
+
             tooltip.style.top = Math.round(tooltipTop) + 'px';
             tooltip.style.left = Math.round(tooltipLeft) + 'px';
             return;
         }
     }
-    
-    // Default center placement when no element
+
+    // Default center placement on Step 1 when no element
     overlay.classList.add('dimmed');
     spotlight.style.display = 'none';
+    if (isBottomDock || tutorialIsMorphing) {
+        return;
+    }
     tooltip.style.position = 'fixed';
     tooltip.style.top = '50%';
     tooltip.style.left = '50%';
@@ -823,15 +968,30 @@ function showTutorialStep() {
     const spotlight = document.getElementById('tutorialSpotlight');
     if (!overlay || !tooltip) return;
 
-    overlay.classList.add('show');
-    tooltip.style.display = 'block';
-    if (complete) complete.style.display = 'none';
-
     const steps = getTutorialSteps();
     if (currentTutorialStep >= steps.length) {
         showTutorialComplete();
         return;
     }
+
+    const wasShown = overlay.classList.contains('show') && tooltip.style.display !== 'none';
+    const prevIsBottomDock = tooltip.classList.contains('is-bottom-dock');
+    const nextIsBottomDock = currentTutorialStep >= 1;
+    const shouldMorph = wasShown && (prevIsBottomDock !== nextIsBottomDock) && !areTutorialAnimationsDisabled();
+
+    let firstRect = null;
+    if (shouldMorph) {
+        if (tutorialIsMorphing) {
+            finishTutorialMorph(tooltip);
+        }
+        firstRect = tooltip.getBoundingClientRect();
+    } else if (tutorialIsMorphing && prevIsBottomDock === nextIsBottomDock) {
+        finishTutorialMorph(tooltip);
+    }
+
+    overlay.classList.add('show');
+    tooltip.style.display = 'block';
+    if (complete) complete.style.display = 'none';
 
     const step = steps[currentTutorialStep];
 
@@ -872,6 +1032,21 @@ function showTutorialStep() {
         nextBtn.textContent = nextText;
     }
 
+    tooltip.classList.toggle('is-bottom-dock', nextIsBottomDock);
+    if (shouldMorph) {
+        startTutorialModeMorph(tooltip, firstRect, nextIsBottomDock);
+    } else if (nextIsBottomDock) {
+        tooltip.style.position = '';
+        tooltip.style.top = '';
+        tooltip.style.left = '';
+        tooltip.style.transform = '';
+    } else {
+        tooltip.style.position = 'fixed';
+        tooltip.style.top = '50%';
+        tooltip.style.left = '50%';
+        tooltip.style.transform = 'translate(-50%, -50%)';
+    }
+
     // Scroll element into view if needed
     if (step.element) {
         const selectors = step.element.split(',');
@@ -886,7 +1061,7 @@ function showTutorialStep() {
                 } else if (scrollContainer) {
                     el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                 } else {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
                 }
                 break;
             }
@@ -976,7 +1151,15 @@ function showTutorialComplete() {
     const spotlight = document.getElementById('tutorialSpotlight');
 
     if (overlay) overlay.classList.add('dimmed');
-    if (tooltip) tooltip.style.display = 'none';
+    if (tooltip) {
+        finishTutorialMorph(tooltip);
+        tooltip.classList.remove('is-bottom-dock', 'tutorial-settled');
+        tooltip.style.display = 'none';
+        tooltip.style.position = '';
+        tooltip.style.top = '';
+        tooltip.style.left = '';
+        tooltip.style.transform = '';
+    }
     if (spotlight) spotlight.style.display = 'none';
     if (complete) complete.style.display = 'block';
 }
@@ -995,6 +1178,15 @@ function completeTutorial() {
     }
     const overlay = document.getElementById('tutorialOverlay');
     if (overlay) overlay.classList.remove('show');
+    const tooltip = document.getElementById('tutorialTooltip');
+    if (tooltip) {
+        finishTutorialMorph(tooltip);
+        tooltip.classList.remove('is-bottom-dock', 'tutorial-settled');
+        tooltip.style.position = '';
+        tooltip.style.top = '';
+        tooltip.style.left = '';
+        tooltip.style.transform = '';
+    }
     
     if (tutorialKeyDownHandler) {
         window.removeEventListener('keydown', tutorialKeyDownHandler);

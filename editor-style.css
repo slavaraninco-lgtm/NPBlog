@@ -6486,7 +6486,7 @@ button:hover {
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     z-index: 10015;
     animation: tutorialTooltipIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    transition: top 0.25s cubic-bezier(0.16, 1, 0.3, 1), left 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: none;
     pointer-events: auto;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -6593,10 +6593,119 @@ button:hover {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.18s ease;
+    transition: all var(--anim-dur-fast) var(--anim-ease-out);
     border: 1px solid var(--border-color);
     background: transparent;
     color: var(--text-color);
+}
+
+.tutorial-btn:focus-visible,
+.tutorial-close-btn:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.tutorial-btn:active {
+    transform: scale(0.98);
+}
+
+/* Плавающая нижняя панель обучения (начиная со 2-го шага) */
+.tutorial-tooltip.tutorial-settled {
+    animation: none;
+}
+
+.tutorial-tooltip.is-bottom-dock {
+    position: fixed;
+    top: auto;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    max-width: 740px;
+    width: calc(100vw - 32px);
+    padding: 14px 20px 15px 20px;
+    border-radius: 16px;
+    background: var(--modal-bg, var(--bg-color));
+    border: 1px solid var(--modal-border, var(--border-color));
+    box-shadow: var(--modal-shadow, 0 18px 48px rgba(0, 0, 0, 0.28));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    animation: none;
+    transition: opacity var(--anim-dur-fast) var(--anim-ease-out), border-color var(--anim-dur-fast) var(--anim-ease-out), box-shadow var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.tutorial-tooltip.is-morphing {
+    will-change: top, left, width, height;
+}
+
+.tutorial-tooltip.is-morphing h3,
+.tutorial-tooltip.is-morphing p {
+    animation: tutorialMorphContent 0.36s var(--anim-ease-fluid);
+}
+
+@keyframes tutorialMorphContent {
+    0% {
+        opacity: 0.2;
+        transform: translateY(4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes tutorialDockIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+.tutorial-tooltip.is-bottom-dock .tutorial-header {
+    margin-bottom: 6px;
+    gap: 10px;
+}
+
+.tutorial-tooltip.is-bottom-dock .tutorial-progress-bar {
+    margin: 6px 0 10px 0;
+}
+
+.tutorial-tooltip.is-bottom-dock h3 {
+    margin: 0 0 5px 0;
+    font-size: 15.5px;
+    line-height: 1.3;
+}
+
+.tutorial-tooltip.is-bottom-dock p {
+    margin: 0 0 13px 0;
+    font-size: 13px;
+    line-height: 1.48;
+}
+
+.tutorial-tooltip.is-bottom-dock .tutorial-buttons {
+    gap: 8px;
+}
+
+[data-theme="dark"] .tutorial-tooltip.is-bottom-dock {
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"][data-amoled="true"] .tutorial-tooltip.is-bottom-dock {
+    background: #000000;
+    border-color: #282828;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.9);
+}
+
+@media (max-width: 600px) {
+    .tutorial-tooltip.is-bottom-dock {
+        bottom: 12px;
+        width: calc(100vw - 24px);
+        padding: 12px 14px;
+        border-radius: 14px;
+    }
 }
 
 .tutorial-btn.skip {
