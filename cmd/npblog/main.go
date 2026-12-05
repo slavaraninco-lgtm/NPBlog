@@ -90,6 +90,15 @@ func main() {
 	})
 
 	ln, err := listenWithRetry(serverAddr, 20, 200*time.Millisecond)
+	if err != nil && !cfg.PortExplicit && cfg.FallbackPort != "" && cfg.FallbackPort != cfg.Port {
+		// Do not leave the process without a listener when a port from the settings
+		// is occupied or unavailable. Fall back to the operator-provided/default port.
+		fallbackAddr := net.JoinHostPort(cfg.Host, cfg.FallbackPort)
+		log.Printf("⚠️ Не удалось открыть порт %s из настроек: %v. Использую порт %s.", cfg.Port, err, cfg.FallbackPort)
+		cfg.Port = cfg.FallbackPort
+		serverAddr = fallbackAddr
+		ln, err = listenWithRetry(serverAddr, 20, 200*time.Millisecond)
+	}
 	if err != nil {
 		log.Fatalf("Критическая ошибка открытия порта %s: %v", serverAddr, err)
 	}

@@ -250,6 +250,8 @@
     "update_server_url": "",
     "update_public_key": "",
     "update_require_signature": false,
+    "server_port": 0,
+    "server_domain": "",
     "bottomBar": {
         "showModeToggle": true,
         "showBlogSelector": true,

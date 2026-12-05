@@ -581,6 +581,22 @@ func (h *RestHandler) HandleGetEditorSettings(w http.ResponseWriter, r *http.Req
 	settings["resolved_editor_backup_path"] = filepath.Join(h.cfg.BaseDir, "data_backup")
 	settings["app_dir"] = h.cfg.BaseDir
 	settings["suggested_data_path"] = filepath.Join(h.cfg.BaseDir, "data")
+
+	effectivePort, portErr := strconv.Atoi(strings.TrimSpace(h.cfg.Port))
+	if portErr != nil || config.ValidateServerPort(effectivePort) != nil {
+		effectivePort = 80
+	}
+	storedPort := effectivePort
+	if parsedPort, err := config.ParseServerPort(settings["server_port"]); err == nil {
+		storedPort = parsedPort
+	}
+	settings["server_port"] = storedPort
+	settings["resolved_server_port"] = effectivePort
+	settings["server_port_managed_by_cli"] = h.cfg.PortExplicit
+	if _, ok := settings["server_domain"]; !ok {
+		settings["server_domain"] = ""
+	}
+
 	effectiveActive := h.storage.EffectiveActiveBlog(h.cfg.GetSettings())
 	settings["active_blog_path"] = effectiveActive
 	settings["data_url_prefix"] = strings.TrimSuffix(h.storage.GetDataURL(effectiveActive, ""), "/") + "/"
@@ -611,6 +627,11 @@ func (h *RestHandler) HandleUpdateEditorSettings(w http.ResponseWriter, r *http.
 		}
 	} else {
 		h.jsonError(w, http.StatusInternalServerError, "read_error", "Не удалось прочитать настройки", nil)
+		return
+	}
+
+	if err := config.NormalizeNetworkSettings(updateMap); err != nil {
+		h.jsonError(w, http.StatusBadRequest, "invalid_network_settings", err.Error(), nil)
 		return
 	}
 

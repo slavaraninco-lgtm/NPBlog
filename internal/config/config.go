@@ -6,8 +6,12 @@ import (
 	"flag"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
 	"sync"
 
 	"npblog"
@@ -15,11 +19,20 @@ import (
 )
 
 type AppConfig struct {
-	Host     string
-	Port     string
-	BaseDir  string
+	Host      string
+	Port      string
+	BaseDir   string
 	AssetsDir string
-	DevMode  bool
+	DevMode   bool
+
+	// PortExplicit is true when -port was passed on the command line. An explicit
+	// flag always wins over the value stored in editor_settings.json so operators
+	// can override the stored port (for example from a systemd unit).
+	PortExplicit bool
+	// FallbackPort keeps the original -port/default value. It is used when the
+	// port from editor_settings.json cannot be bound at startup.
+	FallbackPort string
+
 	mu       sync.RWMutex
 	Settings domain.EditorSettings
 }
@@ -32,6 +45,13 @@ func LoadConfig() (*AppConfig, error) {
 	devFlag := flag.Bool("dev", false, "Enable development mode")
 
 	flag.Parse()
+
+	portExplicit := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "port" {
+			portExplicit = true
+		}
+	})
 
 	absDir, err := filepath.Abs(*dirFlag)
 	if err != nil {
@@ -48,15 +68,24 @@ func LoadConfig() (*AppConfig, error) {
 	}
 
 	cfg := &AppConfig{
-		Host:      *hostFlag,
-		Port:      *portFlag,
-		BaseDir:   absDir,
-		AssetsDir: assetsDir,
-		DevMode:   *devFlag,
+		Host:         *hostFlag,
+		Port:         *portFlag,
+		BaseDir:      absDir,
+		AssetsDir:    assetsDir,
+		DevMode:      *devFlag,
+		PortExplicit: portExplicit,
+		FallbackPort: *portFlag,
 	}
 
 	_, _, _ = EnsureEditorSettings(absDir, npblog.EmbeddedAssets)
 	cfg.ReloadSettings()
+
+	// The editor settings port is applied only when the operator did not pass -port.
+	if !cfg.PortExplicit {
+		if port := cfg.Settings.ServerPort; ValidateServerPort(port) == nil {
+			cfg.Port = strconv.Itoa(port)
+		}
+	}
 	return cfg, nil
 }
 
@@ -167,4 +196,122 @@ func (c *AppConfig) GetSettings() domain.EditorSettings {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return c.Settings
+}
+
+// ValidateServerPort checks that a port can be used by the built-in HTTP server.
+func ValidateServerPort(port int) error {
+	if port < 1 || port > 65535 {
+		return errors.New("порт должен быть целым числом от 1 до 65535")
+	}
+	return nil
+}
+
+// ParseServerPort accepts the JSON shapes used by the legacy and REST settings
+// endpoints (number or numeric string) and returns a validated port.
+func ParseServerPort(value interface{}) (int, error) {
+	var port int
+	switch v := value.(type) {
+	case int:
+		port = v
+	case int64:
+		port = int(v)
+	case float64:
+		if math.Trunc(v) != v {
+			return 0, errors.New("порт должен быть целым числом")
+		}
+		port = int(v)
+	case json.Number:
+		number, err := v.Int64()
+		if err != nil {
+			return 0, errors.New("порт должен быть целым числом")
+		}
+		port = int(number)
+	case string:
+		number, err := strconv.Atoi(strings.TrimSpace(v))
+		if err != nil {
+			return 0, errors.New("порт должен быть целым числом")
+		}
+		port = number
+	default:
+		return 0, errors.New("порт должен быть целым числом")
+	}
+	if err := ValidateServerPort(port); err != nil {
+		return 0, err
+	}
+	return port, nil
+}
+
+// Unicode labels are accepted so IDN domains can be entered without punycode.
+// Example: "blog.example.com" and "блог.пример.рф" are valid.
+var serverDomainLabelPattern = regexp.MustCompile(`^[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?$`)
+
+// NormalizeServerDomain trims spaces, drops an accidental scheme/path and
+// validates the hostname. An empty value means "use the current host".
+func NormalizeServerDomain(raw string) (string, error) {
+	domain := strings.TrimSpace(raw)
+	if domain == "" {
+		return "", nil
+	}
+
+	domain = strings.ToLower(domain)
+	hadScheme := false
+	if strings.HasPrefix(domain, "http://") {
+		domain = strings.TrimPrefix(domain, "http://")
+		hadScheme = true
+	} else if strings.HasPrefix(domain, "https://") {
+		domain = strings.TrimPrefix(domain, "https://")
+		hadScheme = true
+	}
+	if idx := strings.IndexAny(domain, "/?#"); idx >= 0 {
+		domain = domain[:idx]
+	}
+	if hadScheme {
+		// Allow pasting a full URL by dropping its explicit port; the dedicated
+		// port field is the source of truth for the listening port.
+		if idx := strings.LastIndex(domain, ":"); idx > 0 {
+			if _, err := strconv.Atoi(domain[idx+1:]); err == nil {
+				domain = domain[:idx]
+			}
+		}
+	}
+	domain = strings.TrimSuffix(domain, ".")
+
+	if domain == "" || len(domain) > 253 {
+		return "", errors.New("некорректное доменное имя")
+	}
+	if strings.ContainsAny(domain, " \t\r\n:") {
+		return "", errors.New("доменное имя не должно содержать порт, пробелы или схему")
+	}
+
+	labels := strings.Split(domain, ".")
+	for _, label := range labels {
+		if !serverDomainLabelPattern.MatchString(label) {
+			return "", errors.New("некорректное доменное имя")
+		}
+	}
+	return domain, nil
+}
+
+// NormalizeNetworkSettings validates and normalizes server_port/server_domain
+// fields in a settings update map. Other keys are left untouched.
+func NormalizeNetworkSettings(updateMap map[string]interface{}) error {
+	if rawPort, ok := updateMap["server_port"]; ok {
+		port, err := ParseServerPort(rawPort)
+		if err != nil {
+			return err
+		}
+		updateMap["server_port"] = port
+	}
+	if rawDomain, ok := updateMap["server_domain"]; ok {
+		domain, isString := rawDomain.(string)
+		if !isString {
+			return errors.New("доменное имя должно быть строкой")
+		}
+		normalized, err := NormalizeServerDomain(domain)
+		if err != nil {
+			return err
+		}
+		updateMap["server_domain"] = normalized
+	}
+	return nil
 }

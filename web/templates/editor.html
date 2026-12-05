@@ -4384,6 +4384,7 @@ window.addEventListener('load', function() {
                 <div class="global-nav-group">
                     <div class="global-nav-group-title" data-i18n="settings.nav_group_system">Система</div>
                     <button type="button" id="nav-btn-paths" onclick="showGlobalSection('paths')" class="global-nav-btn" data-section="paths" data-i18n="settings.nav_paths">Пути и хранение</button>
+                    <button type="button" id="nav-btn-server" onclick="showGlobalSection('server')" class="global-nav-btn" data-section="server" data-i18n="settings.nav_server">Сервер</button>
                     <button type="button" id="nav-btn-updates" onclick="showGlobalSection('updates')" class="global-nav-btn" data-section="updates" data-i18n="settings.nav_updates">Обновления</button>
                     <button type="button" id="nav-btn-maintenance" onclick="showGlobalSection('maintenance')" class="global-nav-btn" data-section="maintenance" data-i18n="settings.nav_maintenance">Обслуживание</button>
                 </div>
@@ -4941,6 +4942,48 @@ window.addEventListener('load', function() {
                     <div style="padding: 14px; background: rgba(33, 150, 243, 0.1); border: 1px solid rgba(33, 150, 243, 0.3); border-radius: 8px; margin-bottom: 20px;">
                         <p style="color: var(--text-color); font-size: 13px; margin: 0; line-height: 1.5;" data-i18n-html="settings.paths_hint">
                             💡 Укажите абсолютные или относительные пути к папкам данных, бэкапов статей, автосохранений и бэкапов системы на сервере. При изменении путей новые файлы будут автоматически сохраняться в указанные директории.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Секция: Сервер и домен -->
+                <div id="globalSection-server" class="global-section" style="display: none;">
+                    <p style="color: var(--text-color); margin-bottom: 20px; opacity: 0.8; font-size: 13px;" data-i18n="settings.server_desc">
+                        Настройте адрес и порт, по которым открывается встроенный сервер NPBlog. После изменения порта сервер автоматически перезапустится.
+                    </p>
+
+                    <div style="margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--modal-bg-subtle, rgba(0,0,0,0.02));">
+                        <div style="font-size: 12px; opacity: 0.75; margin-bottom: 4px;" data-i18n="settings.server_current_address_label">Текущий адрес редактора:</div>
+                        <code id="serverCurrentAddress" style="font-family: monospace; font-size: 13px; word-break: break-all; color: var(--text-color);">—</code>
+                        <div style="font-size: 12px; opacity: 0.75; margin: 12px 0 4px 0;" data-i18n="settings.server_preview_address_label">Адрес после сохранения:</div>
+                        <code id="serverPreviewAddress" style="font-family: monospace; font-size: 13px; word-break: break-all; color: var(--modal-color-primary, var(--primary-color));">—</code>
+                    </div>
+
+                    <div class="modal-form-group" style="margin-bottom: 18px;">
+                        <label class="modal-label" for="settingsServerDomain" style="font-weight: 600;" data-i18n="settings.server_domain_label">Доменное имя:</label>
+                        <input type="text" id="settingsServerDomain" class="modal-input" placeholder="example.com" data-i18n-placeholder="settings.server_domain_ph" autocomplete="off" spellcheck="false" style="font-family: monospace; font-size: 13px;" oninput="updateServerAddressPreview()">
+                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.server_domain_hint">
+                            Домен, по которому открывается редактор (например: blog.example.com). Можно оставить пустым, чтобы использовать текущее имя хоста. Указывайте без http:// и без порта.
+                        </div>
+                    </div>
+
+                    <div class="modal-form-group" style="margin-bottom: 18px;">
+                        <label class="modal-label" for="settingsServerPort" style="font-weight: 600;" data-i18n="settings.server_port_label">Порт сервера:</label>
+                        <input type="number" id="settingsServerPort" class="modal-input" min="1" max="65535" step="1" placeholder="80" style="font-family: monospace; font-size: 13px; max-width: 180px;" oninput="updateServerAddressPreview()">
+                        <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.server_port_hint">
+                            Порт, который слушает встроенный сервер (по умолчанию 80). Порты ниже 1024 могут требовать прав администратора.
+                        </div>
+                    </div>
+
+                    <div id="serverPortCliWarning" style="display: none; margin-bottom: 18px; padding: 12px 14px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px;">
+                        <p style="color: var(--text-color); font-size: 13px; margin: 0; line-height: 1.5;" data-i18n="settings.server_port_cli_warning">
+                            ⚠️ Порт задан параметром запуска -port, поэтому поле заблокировано. Измените параметр запуска, чтобы использовать другой порт.
+                        </p>
+                    </div>
+
+                    <div style="padding: 14px; background: rgba(33, 150, 243, 0.1); border: 1px solid rgba(33, 150, 243, 0.3); border-radius: 8px;">
+                        <p style="color: var(--text-color); font-size: 13px; margin: 0; line-height: 1.5;" data-i18n-html="settings.server_notice">
+                            💡 После смены порта редактор откроется по новому адресу. Если NPBlog работает за обратным прокси (Nginx/Apache), не забудьте направить прокси на новый порт.
                         </p>
                     </div>
                 </div>
@@ -8808,7 +8851,7 @@ function updateGlobalSettingsFooter(sectionName) {
     });
 
     const saveBtn = document.getElementById('globalSettingsSaveBtn');
-    const saveableSections = ['blogview', 'autosave', 'appearance', 'experimental', 'rss_feed', 'paths', 'security', 'seo', 'updates'];
+    const saveableSections = ['blogview', 'autosave', 'appearance', 'experimental', 'rss_feed', 'paths', 'security', 'seo', 'updates', 'server'];
     if (saveBtn) {
         saveBtn.style.display = saveableSections.includes(sectionName) && !isBlogBackground ? 'inline-flex' : 'none';
     }
@@ -8840,7 +8883,8 @@ function saveCurrentGlobalSection() {
         paths: savePathsSettings,
         security: saveSecuritySettings,
         seo: saveSeoSettings,
-        updates: saveUpdateSettings
+        updates: saveUpdateSettings,
+        server: saveServerSettings
     };
 
     if (sectionName === 'blogview') {
@@ -8896,6 +8940,7 @@ function showGlobalSection(sectionName) {
         'seo': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_seo', 'SEO и соцсети') : 'SEO и соцсети'),
         'language': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_language', 'Язык') : 'Язык'),
         'updates': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_updates', 'Обновления') : 'Обновления'),
+        'server': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_server', 'Сервер') : 'Сервер'),
         'maintenance': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_maintenance', 'Обслуживание') : 'Обслуживание')
     };
     document.getElementById('globalSectionTitle').textContent = titles[sectionName] || '';
@@ -8929,6 +8974,8 @@ function showGlobalSection(sectionName) {
         loadLanguageSettings();
     } else if (sectionName === 'updates') {
         loadUpdateSettings();
+    } else if (sectionName === 'server') {
+        loadServerSettings();
     }
 }
 
@@ -12595,6 +12642,154 @@ function saveUpdateSettings() {
     .catch(err => {
         showNotification(err.message || 'Ошибка сети', 'error');
     });
+}
+
+// --- Server address & port settings ---
+const serverSettingsState = {
+    resolvedPort: 80,
+    domain: '',
+    cliManaged: false
+};
+
+/**
+ * Builds an absolute editor address from a validated host and port.
+ * The protocol is inherited from the current page so HTTPS reverse proxies keep working.
+ * @param {number} port
+ * @param {string} domain
+ * @returns {string}
+ */
+function buildServerAddress(port, domain) {
+    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    let host = String(domain || '').trim();
+    if (host) {
+        host = host.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '');
+    }
+    if (!host) host = window.location.hostname || 'localhost';
+    const defaultPort = protocol === 'https:' ? 443 : 80;
+    return protocol + '//' + host + (port === defaultPort ? '' : ':' + port);
+}
+
+function updateServerAddressPreview() {
+    const domainEl = document.getElementById('settingsServerDomain');
+    const portEl = document.getElementById('settingsServerPort');
+    const previewEl = document.getElementById('serverPreviewAddress');
+    if (!previewEl) return;
+
+    const port = parseInt(portEl ? portEl.value : '', 10);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        previewEl.textContent = '—';
+        return;
+    }
+    previewEl.textContent = buildServerAddress(port, domainEl ? domainEl.value.trim() : '');
+}
+
+function loadServerSettings() {
+    const currentEl = document.getElementById('serverCurrentAddress');
+    if (currentEl) currentEl.textContent = window.location.origin;
+
+    fetch('get_editor_settings.php?t=' + Date.now())
+        .then(response => response.json())
+        .then(data => {
+            if (!data.success || !data.settings) return;
+            const s = data.settings;
+            const domainEl = document.getElementById('settingsServerDomain');
+            const portEl = document.getElementById('settingsServerPort');
+            const cliWarning = document.getElementById('serverPortCliWarning');
+
+            let resolvedPort = parseInt(s.resolved_server_port, 10);
+            if (!Number.isInteger(resolvedPort) || resolvedPort < 1 || resolvedPort > 65535) {
+                resolvedPort = 80;
+            }
+            let storedPort = parseInt(s.server_port, 10);
+            if (!Number.isInteger(storedPort) || storedPort < 1 || storedPort > 65535) {
+                storedPort = resolvedPort;
+            }
+
+            serverSettingsState.resolvedPort = resolvedPort;
+            serverSettingsState.domain = s.server_domain || '';
+            serverSettingsState.cliManaged = !!s.server_port_managed_by_cli;
+
+            if (domainEl) domainEl.value = serverSettingsState.domain;
+            if (portEl) {
+                portEl.value = storedPort;
+                portEl.disabled = serverSettingsState.cliManaged;
+            }
+            if (cliWarning) cliWarning.style.display = serverSettingsState.cliManaged ? 'block' : 'none';
+            updateServerAddressPreview();
+        })
+        .catch(err => {
+            console.error('Error loading server settings:', err);
+        });
+}
+
+function saveServerSettings() {
+    const domainEl = document.getElementById('settingsServerDomain');
+    const portEl = document.getElementById('settingsServerPort');
+    const domain = domainEl ? domainEl.value.trim() : '';
+    const port = parseInt(portEl ? portEl.value : '', 10);
+
+    if (!serverSettingsState.cliManaged && (!Number.isInteger(port) || port < 1 || port > 65535)) {
+        showNotification(window.t ? window.t('notifications.server_port_invalid', 'Укажите целый порт от 1 до 65535') : 'Укажите целый порт от 1 до 65535', 'error');
+        return;
+    }
+
+    const targetAddress = buildServerAddress(port, domain);
+    const persist = () => {
+        const payload = { server_domain: domain };
+        if (!serverSettingsState.cliManaged) {
+            payload.server_port = port;
+        }
+
+        fetch('save_editor_settings.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) {
+                showNotification(data.error || (window.t ? window.t('notifications.save_error', 'Ошибка сохранения настроек') : 'Ошибка сохранения настроек'), 'error');
+                return;
+            }
+
+            const savedPort = parseInt(data.server_port, 10);
+            const effectiveSavedPort = Number.isInteger(savedPort) ? savedPort : port;
+            serverSettingsState.domain = (data.server_domain !== undefined) ? data.server_domain : domain;
+            if (!serverSettingsState.cliManaged) {
+                serverSettingsState.resolvedPort = effectiveSavedPort;
+            }
+
+            if (data.restart_required) {
+                const redirectTarget = buildServerAddress(effectiveSavedPort, serverSettingsState.domain);
+                closeGlobalSettings();
+                showNotification(
+                    window.t ? window.t('notifications.server_restarting', 'Сервер перезапускается. Новый адрес: {address}', { address: redirectTarget }) : ('Сервер перезапускается. Новый адрес: ' + redirectTarget),
+                    'info'
+                );
+                fetch('/update_system.php?action=restart_server', { method: 'POST' }).catch(() => {});
+                // Give the process time to release the old port and bind the new one.
+                setTimeout(() => { window.location.href = redirectTarget; }, 2200);
+            } else {
+                updateServerAddressPreview();
+                showNotification(window.t ? window.t('notifications.server_settings_saved', 'Настройки сервера сохранены') : 'Настройки сервера сохранены', 'success');
+            }
+        })
+        .catch(err => {
+            showNotification(err.message || (window.t ? window.t('notifications.save_error', 'Ошибка сохранения настроек') : 'Ошибка сохранения настроек'), 'error');
+        });
+    };
+
+    // A port change restarts the process, so ask for confirmation before writing it.
+    if (!serverSettingsState.cliManaged && port !== serverSettingsState.resolvedPort) {
+        showConfirm(
+            window.t ? window.t('settings.server_restart_confirm', 'Порт сервера будет изменён на {port}. Сервер перезапустится и редактор откроется по адресу {address}. Продолжить?', { port: port, address: targetAddress }) : ('Порт сервера будет изменён на ' + port + '. Сервер перезапустится и редактор откроется по адресу ' + targetAddress + '. Продолжить?'),
+            window.t ? window.t('settings.server_restart_title', 'Перезапуск сервера') : 'Перезапуск сервера'
+        ).then(confirmed => {
+            if (confirmed) persist();
+        });
+    } else {
+        persist();
+    }
 }
 
 function checkSystemAutoUpdate(isManual = false) {

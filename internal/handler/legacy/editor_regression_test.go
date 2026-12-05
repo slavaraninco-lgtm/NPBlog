@@ -47,6 +47,52 @@ func TestPasswordSettingsHashAndVerify(t *testing.T) {
 	}
 }
 
+func TestServerNetworkSettingsValidation(t *testing.T) {
+	h, root := setupTestHandler(t)
+	t.Cleanup(func() { os.RemoveAll(root) })
+
+	save := func(body string) (map[string]interface{}, bool) {
+		w := httptest.NewRecorder()
+		h.HandleSaveEditorSettings(w, httptest.NewRequest("POST", "/save_editor_settings.php", strings.NewReader(body)))
+		var result map[string]interface{}
+		if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+			t.Fatal(err)
+		}
+		return result, result["success"] == true
+	}
+
+	// The current port is not changed here, so no bind check is performed.
+	result, ok := save(`{"server_port":80,"server_domain":"https://Blog.Example.com/path"}`)
+	if !ok {
+		t.Fatalf("valid network settings rejected: %v", result)
+	}
+	if result["restart_required"] == true {
+		t.Fatalf("same port should not require a restart: %v", result)
+	}
+
+	content, err := os.ReadFile(filepath.Join(root, "editor_settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var settings map[string]interface{}
+	if err := json.Unmarshal(content, &settings); err != nil {
+		t.Fatal(err)
+	}
+	if settings["server_domain"] != "blog.example.com" || settings["server_port"] != float64(80) {
+		t.Fatalf("network settings were not normalized: %v", settings)
+	}
+
+	if _, ok := save(`{"server_domain":"bad domain"}`); ok {
+		t.Fatal("invalid domain accepted")
+	}
+	if _, ok := save(`{"server_port":70000}`); ok {
+		t.Fatal("invalid port accepted")
+	}
+	if _, ok := save(`{"server_domain":123}`); ok {
+		t.Fatal("non-string domain accepted")
+	}
+}
+
 func TestCreateBlogAndServeVideo(t *testing.T) {
 	h, root := setupTestHandler(t)
 	t.Cleanup(func() { os.RemoveAll(root) })

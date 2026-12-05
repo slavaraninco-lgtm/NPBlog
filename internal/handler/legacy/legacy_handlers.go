@@ -6,6 +6,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"html"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -949,6 +950,25 @@ func (l *LegacyHandler) HandleGetEditorSettings(w http.ResponseWriter, r *http.R
 	settingsMap["resolved_editor_backup_path"] = filepath.Join(l.cfg.BaseDir, "data_backup")
 	settingsMap["app_dir"] = l.cfg.BaseDir
 	settingsMap["suggested_data_path"] = filepath.Join(l.cfg.BaseDir, "data")
+
+	// Network settings are presented as both the stored value and the port that
+	// the current process actually listens on. Until the server is restarted these
+	// may differ, which lets the UI explain why a restart is required.
+	effectivePort, portErr := strconv.Atoi(strings.TrimSpace(l.cfg.Port))
+	if portErr != nil || config.ValidateServerPort(effectivePort) != nil {
+		effectivePort = 80
+	}
+	storedPort := effectivePort
+	if parsedPort, err := config.ParseServerPort(settingsMap["server_port"]); err == nil {
+		storedPort = parsedPort
+	}
+	settingsMap["server_port"] = storedPort
+	settingsMap["resolved_server_port"] = effectivePort
+	settingsMap["server_port_managed_by_cli"] = l.cfg.PortExplicit
+	if _, ok := settingsMap["server_domain"]; !ok {
+		settingsMap["server_domain"] = ""
+	}
+
 	effectiveActive := l.storage.EffectiveActiveBlog(l.cfg.GetSettings())
 	settingsMap["active_blog_path"] = effectiveActive
 	settingsMap["data_url_prefix"] = strings.TrimSuffix(l.storage.GetDataURL(effectiveActive, ""), "/") + "/"
@@ -988,6 +1008,34 @@ func (l *LegacyHandler) HandleSaveEditorSettings(w http.ResponseWriter, r *http.
 		l.errorResponse(w, "Не удалось прочитать настройки")
 		return
 	}
+
+	// Validate network settings before they reach editor_settings.json. The port
+	// must be free so a restart does not leave the editor unavailable.
+	if err := config.NormalizeNetworkSettings(updateMap); err != nil {
+		l.errorResponse(w, err.Error())
+		return
+	}
+	currentPort, _ := strconv.Atoi(strings.TrimSpace(l.cfg.Port))
+	if config.ValidateServerPort(currentPort) != nil {
+		currentPort = 80
+	}
+	requestedPort := 0
+	restartRequired := false
+	if rawPort, ok := updateMap["server_port"]; ok {
+		requestedPort = rawPort.(int)
+		if requestedPort != currentPort {
+			if l.cfg.PortExplicit {
+				l.errorResponse(w, "Порт сервера задан параметром -port при запуске и не может быть изменён из интерфейса")
+				return
+			}
+			if err := checkServerPortAvailable(l.cfg.Host, requestedPort); err != nil {
+				l.errorResponse(w, fmt.Sprintf("Не удалось использовать порт %d: %v", requestedPort, err))
+				return
+			}
+			restartRequired = true
+		}
+	}
+
 	// Password commands are transient inputs, never persisted as plaintext settings.
 	newPassword, _ := updateMap["new_password"].(string)
 	oldPassword, _ := updateMap["old_password"].(string)
@@ -1111,12 +1159,34 @@ func (l *LegacyHandler) HandleSaveEditorSettings(w http.ResponseWriter, r *http.
 		l.auth.UpdateSessionActiveBlog(r, effectiveActive)
 	}
 	dataURLPrefix := strings.TrimSuffix(l.storage.GetDataURL(effectiveActive, ""), "/") + "/"
-	l.jsonResponse(w, map[string]interface{}{
+	response := map[string]interface{}{
 		"success":          true,
 		"active_blog_path": effectiveActive,
 		"dataUrlPrefix":    dataURLPrefix,
 		"blogUrl":          dataURLPrefix + "blog.html",
-	})
+	}
+	if _, ok := updateMap["server_port"]; ok {
+		response["server_port"] = requestedPort
+		response["restart_required"] = restartRequired
+	}
+	if domain, ok := updateMap["server_domain"]; ok {
+		response["server_domain"] = domain
+	}
+	l.jsonResponse(w, response)
+}
+
+// checkServerPortAvailable verifies that the configured host can bind the port
+// before it is persisted to editor_settings.json.
+func checkServerPortAvailable(host string, port int) error {
+	host = strings.TrimSpace(host)
+	if host == "" {
+		host = "0.0.0.0"
+	}
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		return err
+	}
+	return listener.Close()
 }
 
 func (l *LegacyHandler) HandleSaveGlobalSettings(w http.ResponseWriter, r *http.Request) {

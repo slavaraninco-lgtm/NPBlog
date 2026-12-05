@@ -65,6 +65,8 @@ type EditorSettings struct {
 	UpdateServerURL        string            `json:"update_server_url"`
 	UpdatePublicKey        string            `json:"update_public_key"`
 	UpdateRequireSignature bool              `json:"update_require_signature"`
+	ServerPort             int               `json:"server_port"`
+	ServerDomain           string            `json:"server_domain"`
 	BottomBar              BottomBarSettings `json:"bottomBar"`
 }
 
