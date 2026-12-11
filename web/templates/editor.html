@@ -4376,6 +4376,7 @@ window.addEventListener('load', function() {
                 <div class="global-nav-group">
                     <div class="global-nav-group-title" data-i18n="settings.nav_group_blog">Блог и публикация</div>
                     <button type="button" id="nav-btn-blogview" onclick="showGlobalSection('blogview')" class="global-nav-btn" data-section="blogview" data-i18n="settings.nav_blogview">Страница блога</button>
+                    <button type="button" id="nav-btn-transfer" onclick="showGlobalSection('transfer')" class="global-nav-btn" data-section="transfer" data-i18n="settings.nav_transfer">Экспорт и импорт</button>
                     <button type="button" id="nav-btn-backgrounds" onclick="showGlobalSection('backgrounds')" class="global-nav-btn" data-section="backgrounds" data-i18n="settings.nav_backgrounds">Фон статей</button>
                     <button type="button" id="nav-btn-rss_feed" onclick="showGlobalSection('rss_feed')" class="global-nav-btn" data-section="rss_feed" data-i18n="settings.nav_rss_feed">RSS-лента</button>
                     <button type="button" id="nav-btn-rss" onclick="showGlobalSection('rss')" class="global-nav-btn" data-section="rss" data-i18n="settings.nav_rss">RSS-виджет</button>
@@ -4546,7 +4547,64 @@ window.addEventListener('load', function() {
                         </div>
                     </div>
                 </div>
-                
+
+                <!-- Секция: Экспорт и импорт блогов -->
+                <div id="globalSection-transfer" class="global-section" style="display: none;">
+                    <p style="color: var(--text-color); margin-bottom: 20px; opacity: 0.8; font-size: 13px;" data-i18n="settings.transfer_desc">
+                        Скачайте готовый ZIP-архив выбранного блога или восстановите блог из архива на этом сервере.
+                    </p>
+
+                    <div style="margin-bottom: 24px; padding: 18px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--modal-bg-subtle, rgba(0,0,0,0.02));">
+                        <h4 style="margin: 0 0 8px 0; color: var(--text-color); font-size: 15px; font-weight: 600;" data-i18n="settings.transfer_export_title">Экспорт блога</h4>
+                        <p style="margin: 0 0 16px 0; color: var(--text-color); opacity: 0.75; font-size: 12.5px; line-height: 1.5;" data-i18n="settings.transfer_export_desc">
+                            В архив попадут статьи, настройки блога, шаблоны, загруженные файлы и изображения.
+                        </p>
+
+                        <label class="modal-label" for="exportBlogSelect" data-i18n="settings.transfer_blog_label">Блог для экспорта:</label>
+                        <select id="exportBlogSelect" class="modal-input" style="width: 100%; margin-bottom: 14px;" onchange="updateExportBlogButton()">
+                            <option value="" data-i18n="settings.transfer_empty">Нет доступных блогов для экспорта</option>
+                        </select>
+
+                        <button type="button" id="exportBlogBtn" onclick="exportSelectedBlog()" class="modal-btn modal-btn-primary" style="display: inline-flex; align-items: center; gap: 8px;" disabled>
+                            <span>⬇️</span>
+                            <span data-i18n="settings.transfer_export_btn">Скачать ZIP-архив</span>
+                        </button>
+                    </div>
+
+                    <div style="margin-bottom: 20px; padding: 18px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--modal-bg-subtle, rgba(0,0,0,0.02));">
+                        <h4 style="margin: 0 0 8px 0; color: var(--text-color); font-size: 15px; font-weight: 600;" data-i18n="settings.transfer_import_title">Импорт блога</h4>
+                        <p style="margin: 0 0 16px 0; color: var(--text-color); opacity: 0.75; font-size: 12.5px; line-height: 1.5;" data-i18n="settings.transfer_import_desc">
+                            Загрузите ZIP-архив, созданный экспортом NPBlog. Импорт создаёт новую папку и не перезаписывает существующие блоги.
+                        </p>
+
+                        <label class="modal-label" for="importBlogFile" data-i18n="settings.transfer_file_label">ZIP-архив блога:</label>
+                        <input type="file" id="importBlogFile" accept=".zip,application/zip" class="modal-input" style="margin-bottom: 14px; cursor: pointer;">
+
+                        <label class="modal-switch-label" style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px; cursor: pointer;">
+                            <div class="modal-switch-control">
+                                <input type="checkbox" id="importBlogMakeActive" checked>
+                                <span class="modal-switch-slider"></span>
+                            </div>
+                            <span style="color: var(--text-color); font-weight: 500; font-size: 14px;" data-i18n="settings.transfer_make_active">Сделать импортированный блог активным</span>
+                        </label>
+
+                        <button type="button" id="importBlogBtn" onclick="importBlogArchive()" class="modal-btn modal-btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+                            <span>📦</span>
+                            <span data-i18n="settings.transfer_import_btn">Импортировать блог</span>
+                        </button>
+
+                        <p style="margin: 14px 0 0 0; color: var(--text-color); opacity: 0.7; font-size: 12px; line-height: 1.5;" data-i18n="settings.transfer_import_hint">
+                            Если папка из архива уже существует, будет создана папка с суффиксом (_2, _3 и т.д.).
+                        </p>
+                    </div>
+
+                    <div style="padding: 14px; background: rgba(33, 150, 243, 0.1); border: 1px solid rgba(33, 150, 243, 0.3); border-radius: 8px;">
+                        <p style="color: var(--text-color); font-size: 13px; margin: 0; line-height: 1.5;" data-i18n-html="settings.transfer_notice">
+                            💡 Архив можно использовать для переноса блога на другой сервер NPBlog. Исполняемые файлы и конфигурация сервера в импорт не попадают.
+                        </p>
+                    </div>
+                </div>
+
                 <!-- Секция 3: Автосохранение -->
                 <div id="globalSection-autosave" class="global-section" style="display: none;">
                     <p style="color: var(--text-color); margin-bottom: 20px; opacity: 0.8; font-size: 13px;" data-i18n="settings.autosave_desc">Настройте автоматическое сохранение статей во время редактирования.</p>
@@ -8929,6 +8987,7 @@ function showGlobalSection(sectionName) {
     const titles = {
         'backgrounds': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_backgrounds', 'Фон статей') : 'Фон статей'),
         'blogview': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_blogview', 'Вид blog.html') : 'Вид blog.html'),
+        'transfer': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_transfer', 'Экспорт и импорт') : 'Экспорт и импорт'),
         'autosave': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_autosave', 'Автосохранение') : 'Автосохранение'),
         'appearance': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_appearance', 'Внешний вид') : 'Внешний вид'),
         'experimental': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_experimental', 'Экспериментальные функции') : 'Экспериментальные функции'),
@@ -8952,6 +9011,8 @@ function showGlobalSection(sectionName) {
         }
         loadBlogViewSettings();
         checkCrossBlogNavStatus();
+    } else if (sectionName === 'transfer') {
+        loadTransferSettings();
     } else if (sectionName === 'autosave') {
         loadAutosaveSettings();
     } else if (sectionName === 'appearance') {
@@ -12790,6 +12851,151 @@ function saveServerSettings() {
     } else {
         persist();
     }
+}
+
+// --- Blog export & import settings ---
+function loadTransferSettings() {
+    const select = document.getElementById('exportBlogSelect');
+    const exportBtn = document.getElementById('exportBlogBtn');
+    if (!select) return;
+
+    select.innerHTML = '';
+    select.disabled = true;
+    if (exportBtn) exportBtn.disabled = true;
+
+    fetch('get_blogs.php?t=' + Date.now())
+        .then(response => response.json())
+        .then(data => {
+            const blogs = (data && data.success && Array.isArray(data.blogs)) ? data.blogs : [];
+            if (blogs.length === 0) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = window.t ? window.t('settings.transfer_empty', 'Нет доступных блогов для экспорта') : 'Нет доступных блогов для экспорта';
+                select.appendChild(option);
+                return;
+            }
+
+            blogs.forEach(blog => {
+                const option = document.createElement('option');
+                option.value = blog.path;
+                const activeSuffix = blog.active ? (window.t ? window.t('settings.transfer_active_suffix', ' — активный') : ' — активный') : '';
+                option.textContent = (blog.title || blog.path) + ' (' + blog.path + ')' + activeSuffix;
+                if (!blog.exists) {
+                    option.disabled = true;
+                    option.textContent += ' — ' + (window.t ? window.t('settings.transfer_unavailable', 'недоступен') : 'недоступен');
+                }
+                if (blog.active && blog.exists) option.selected = true;
+                select.appendChild(option);
+            });
+
+            select.disabled = false;
+            updateExportBlogButton();
+        })
+        .catch(err => {
+            console.error('Error loading blogs for transfer:', err);
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = window.t ? window.t('settings.transfer_load_error', 'Не удалось загрузить список блогов') : 'Не удалось загрузить список блогов';
+            select.appendChild(option);
+        });
+}
+
+function exportSelectedBlog() {
+    const select = document.getElementById('exportBlogSelect');
+    if (!select || !select.value) {
+        showNotification(window.t ? window.t('notifications.transfer_select_blog', 'Выберите блог для экспорта') : 'Выберите блог для экспорта', 'warning');
+        return;
+    }
+
+    const link = document.createElement('a');
+    link.href = 'export_blog.php?blog=' + encodeURIComponent(select.value);
+    link.download = '';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+function updateExportBlogButton() {
+    const select = document.getElementById('exportBlogSelect');
+    const button = document.getElementById('exportBlogBtn');
+    if (!button) return;
+    const option = select && select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+    button.disabled = !select || !select.value || !option || option.disabled;
+}
+
+function importBlogArchive() {
+    const fileInput = document.getElementById('importBlogFile');
+    const button = document.getElementById('importBlogBtn');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+    if (!file) {
+        showNotification(window.t ? window.t('notifications.transfer_select_file', 'Выберите ZIP-архив блога') : 'Выберите ZIP-архив блога', 'warning');
+        return;
+    }
+    if (!/\.zip$/i.test(file.name)) {
+        showNotification(window.t ? window.t('notifications.transfer_zip_required', 'Выберите ZIP-архив') : 'Выберите ZIP-архив', 'warning');
+        return;
+    }
+
+    const makeActiveCheckbox = document.getElementById('importBlogMakeActive');
+    const makeActive = !!(makeActiveCheckbox && makeActiveCheckbox.checked);
+    const originalHtml = button ? button.innerHTML : '';
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = window.t ? window.t('notifications.transfer_importing', 'Импорт блога...') : 'Импорт блога...';
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('make_active', makeActive ? 'true' : 'false');
+
+    fetch('import_blog.php', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': window.CSRF_TOKEN || '' },
+        body: formData
+    })
+    .then(async response => {
+        let data = null;
+        try { data = await response.json(); } catch (e) {}
+        if (!response.ok || !data || !data.success) {
+            const message = (data && (data.error || data.message)) || ('HTTP ' + response.status);
+            throw new Error(message);
+        }
+        return data;
+    })
+    .then(data => {
+        if (fileInput) {
+            fileInput.value = '';
+            if (window.resetModalFilePicker) window.resetModalFilePicker(fileInput);
+        }
+        const title = data.title || data.folder;
+        showNotification(
+            window.t ? window.t('notifications.transfer_import_success', 'Блог «{title}» импортирован в папку {folder}', { title: title, folder: data.folder }) : ('Блог «' + title + '» импортирован в папку ' + data.folder),
+            'success'
+        );
+        if (data.make_active) {
+            setTimeout(() => window.location.reload(), 900);
+        } else {
+            loadTransferSettings();
+        }
+    })
+    .catch(err => {
+        showNotification(
+            window.t ? window.t('notifications.transfer_import_error', 'Ошибка импорта: {error}', { error: err.message || String(err) }) : ('Ошибка импорта: ' + (err.message || String(err))),
+            'error'
+        );
+    })
+    .finally(() => {
+        if (button) {
+            button.disabled = false;
+            button.innerHTML = originalHtml;
+            if (window.NPBlogI18n && typeof window.NPBlogI18n.applyTranslations === 'function') {
+                window.NPBlogI18n.applyTranslations(button);
+            }
+        }
+    });
 }
 
 function checkSystemAutoUpdate(isManual = false) {

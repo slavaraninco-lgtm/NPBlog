@@ -146,6 +146,9 @@ func NewServer(cfg *config.AppConfig, enableLogger bool) *ServerComponents {
 	r.Post("/delete_include.php", legacyHandler.HandleDeleteInclude)
 
 	r.Post("/create_blog.php", legacyHandler.HandleCreateBlog)
+	r.Get("/get_blogs.php", legacyHandler.HandleGetBlogs)
+	r.Get("/export_blog.php", legacyHandler.HandleExportBlog)
+	r.Post("/import_blog.php", legacyHandler.HandleImportBlog)
 	r.Get("/check_integrity.php", legacyHandler.HandleCheckIntegrity)
 	r.Post("/fix_integrity.php", legacyHandler.HandleFixIntegrity)
 	r.Get("/fix_integrity.php", legacyHandler.HandleFixIntegrity)

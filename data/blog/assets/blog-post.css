@@ -859,6 +859,10 @@ mark[data-marker-color="purple"] {
     font-weight: normal;
     font-variant-ligatures: none;
     letter-spacing: calc(9px - 1ch);
+    /* Keep every row on the same left edge: the parent wrapper may center the
+       whole art, but inherited text-align:center would center short rows
+       independently and visually break the picture. */
+    text-align: left;
     white-space: pre;
     overflow-x: auto;
     background: transparent !important;
