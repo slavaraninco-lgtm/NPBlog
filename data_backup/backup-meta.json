@@ -27,6 +27,34 @@
         "deleted": true,
         "deletedAt": "29.11.2026 15:20"
     },
+    "deleted_1_1797065608": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] тест 1",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "1-1.html",
+                "date": "12.12.2026 11:52",
+                "title": "тест 1"
+            }
+        ],
+        "deleted": true,
+        "deletedAt": "12.12.2026 11:53"
+    },
+    "deleted_1_1797065767": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] тест 2",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "1-1.html",
+                "date": "12.12.2026 11:53",
+                "title": "тест 2"
+            }
+        ],
+        "deleted": true,
+        "deletedAt": "12.12.2026 11:56"
+    },
     "deleted_2_1795904950": {
         "postId": 0,
         "postTitle": "[УДАЛЕНО] ыячмпаывап",
@@ -40,5 +68,33 @@
         ],
         "deleted": true,
         "deletedAt": "29.11.2026 01:29"
+    },
+    "deleted_2_1797065746": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] тест 3",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "2-1.html",
+                "date": "12.12.2026 11:53",
+                "title": "тест 3"
+            }
+        ],
+        "deleted": true,
+        "deletedAt": "12.12.2026 11:55"
+    },
+    "deleted_2_1797065765": {
+        "postId": 0,
+        "postTitle": "[УДАЛЕНО] тест 4",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "2-1.html",
+                "date": "12.12.2026 11:53",
+                "title": "тест 4"
+            }
+        ],
+        "deleted": true,
+        "deletedAt": "12.12.2026 11:56"
     }
 }

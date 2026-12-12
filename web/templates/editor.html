@@ -142,13 +142,19 @@
                         if (response.status === 401 || response.status === 403) {
                             isAuthError = true;
                         } else {
-                            try {
-                                const clone = response.clone();
-                                const data = await clone.json();
-                                if (data && (data.error === 'unauthorized' || data.error === 'csrf_error')) {
-                                    isAuthError = true;
-                                }
-                            } catch(e) {}
+                            // Only inspect JSON responses. Cloning and reading a
+                            // streamed response (SSE for FTP upload, ZIP downloads)
+                            // would buffer the whole stream and freeze progress UI.
+                            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+                            if (contentType.indexOf('application/json') !== -1) {
+                                try {
+                                    const clone = response.clone();
+                                    const data = await clone.json();
+                                    if (data && (data.error === 'unauthorized' || data.error === 'csrf_error')) {
+                                        isAuthError = true;
+                                    }
+                                } catch (e) {}
+                            }
                         }
                         
                         if (isAuthError) {
@@ -6082,6 +6088,12 @@ window.addEventListener('load', function() {
                     </svg>
                     <span class="btn-text" data-i18n="modals.ftp_btn_save">Сохранить параметры</span>
                 </button>
+                <button type="button" id="ftpModalStopBtn" onclick="stopFtpModalUpload()" class="modal-btn modal-btn-danger" style="display: none;">
+                    <svg class="modal-btn-svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                    </svg>
+                    <span class="btn-text" data-i18n="modals.ftp_btn_stop">Остановить загрузку</span>
+                </button>
                 <button type="button" id="ftpModalStartBtn" onclick="startFtpModalUpload()" class="modal-btn modal-btn-primary">
                     <svg class="modal-btn-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -6097,6 +6109,8 @@ window.addEventListener('load', function() {
 
 <script>
 let ftpUploadActive = false;
+let ftpUploadAbortController = null;
+let ftpUploadStopped = false;
 
 function loadFtpModalSettings() {
     fetch('ftp.php?action=get_settings')
@@ -6178,6 +6192,9 @@ function closeFtpModal() {
         const confirmMsg = window.t ? window.t('modals.ftp_confirm_close', 'Процесс загрузки на FTP еще продолжается. Вы уверены, что хотите закрыть окно?') : 'Процесс загрузки на FTP еще продолжается. Вы уверены, что хотите закрыть окно?';
         if (!confirm(confirmMsg)) {
             return;
+        }
+        if (typeof window.stopFtpModalUpload === 'function') {
+            window.stopFtpModalUpload();
         }
     }
     if (window.Modal) {
@@ -6441,6 +6458,7 @@ function startFtpModalUpload() {
     const startBtn = document.getElementById('ftpModalStartBtn');
     const saveBtn = document.getElementById('ftpModalSaveBtn');
     const resetBtn = document.getElementById('ftpModalResetBtn');
+    const stopBtn = document.getElementById('ftpModalStopBtn');
     const progressBar = document.getElementById('ftpModalProgressBar');
     const progressPercent = document.getElementById('ftpModalProgressPercent');
     const progressStats = document.getElementById('ftpModalProgressStats');
@@ -6479,6 +6497,12 @@ function startFtpModalUpload() {
 
     // UI state
     ftpUploadActive = true;
+    ftpUploadStopped = false;
+    if (ftpUploadAbortController) {
+        try { ftpUploadAbortController.abort(); } catch (e) {}
+    }
+    ftpUploadAbortController = new AbortController();
+    if (stopBtn) stopBtn.style.display = 'inline-flex';
     if (startBtn) {
         startBtn.disabled = true;
         startBtn.classList.add('is-loading');
@@ -6527,7 +6551,8 @@ function startFtpModalUpload() {
             'X-CSRF-Token': csrfToken,
             'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
         },
-        body: formData
+        body: formData,
+        signal: ftpUploadAbortController ? ftpUploadAbortController.signal : undefined
     })
     .then(response => {
         if (!response.ok) {
@@ -6540,7 +6565,7 @@ function startFtpModalUpload() {
         function readStream() {
             reader.read().then(({ done, value }) => {
                 if (done) {
-                    finishUploadUI(true);
+                    if (!ftpUploadStopped) finishUploadUI(true);
                     return;
                 }
 
@@ -6549,6 +6574,7 @@ function startFtpModalUpload() {
                 streamBuffer = lines.pop() || '';
 
                 lines.forEach(line => {
+                    if (ftpUploadStopped) return;
                     const trimmed = line.trim();
                     if (!trimmed || !trimmed.startsWith('data: ')) return;
                     try {
@@ -6614,6 +6640,10 @@ function startFtpModalUpload() {
 
                 readStream();
             }).catch(err => {
+                if (ftpUploadStopped || (err && err.name === 'AbortError')) {
+                    finishUploadUI(false);
+                    return;
+                }
                 addFtpModalLog('Ошибка потока: ' + err.message, 'error');
                 finishUploadUI(false);
             });
@@ -6622,6 +6652,10 @@ function startFtpModalUpload() {
         readStream();
     })
     .catch(error => {
+        if (ftpUploadStopped || (error && error.name === 'AbortError')) {
+            finishUploadUI(false);
+            return;
+        }
         statusBanner.className = 'modal-alert modal-alert-danger';
         statusIcon.textContent = '🛑';
         statusTitle.textContent = 'Сбой подключения';
@@ -6631,8 +6665,36 @@ function startFtpModalUpload() {
         finishUploadUI(false);
     });
 
+    function stopFtpModalUpload() {
+        if (!ftpUploadActive) return;
+        ftpUploadStopped = true;
+        if (ftpUploadAbortController) {
+            try { ftpUploadAbortController.abort(); } catch (e) {}
+            ftpUploadAbortController = null;
+        }
+
+        const statusBanner = document.getElementById('ftpModalStatusBanner');
+        const statusIcon = document.getElementById('ftpModalStatusIcon');
+        const statusTitle = document.getElementById('ftpModalStatusTitle');
+        const statusSubtext = document.getElementById('ftpModalStatusSubtext');
+        const currentFileSpan = document.getElementById('ftpModalCurrentFile');
+
+        if (statusBanner) statusBanner.className = 'modal-alert modal-alert-warning';
+        if (statusIcon) statusIcon.textContent = '⏹';
+        if (statusTitle) statusTitle.textContent = window.t ? window.t('modals.ftp_status_stopped', 'Загрузка остановлена') : 'Загрузка остановлена';
+        if (statusSubtext) statusSubtext.textContent = window.t ? window.t('modals.ftp_status_stopped_sub', 'Процесс передачи прерван пользователем.') : 'Процесс передачи прерван пользователем.';
+        if (currentFileSpan) currentFileSpan.textContent = '—';
+        addFtpModalLog(window.t ? window.t('modals.ftp_log_stopped', '⏹ Передача остановлена пользователем') : '⏹ Передача остановлена пользователем', 'warning');
+        finishUploadUI(false);
+    }
+    // The stop button lives in the modal footer and needs a global handler.
+    window.stopFtpModalUpload = stopFtpModalUpload;
+
     function finishUploadUI(success) {
         ftpUploadActive = false;
+        ftpUploadAbortController = null;
+        const stopBtn = document.getElementById('ftpModalStopBtn');
+        if (stopBtn) stopBtn.style.display = 'none';
         if (startBtn) {
             startBtn.disabled = false;
             startBtn.classList.remove('is-loading');

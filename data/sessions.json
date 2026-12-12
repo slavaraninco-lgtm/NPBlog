@@ -1,4 +1,32 @@
 {
+    "0d68e8432e573aa77cdb9a9666affb35941974fa89ab92fc745addeda6711a92": {
+        "id": "0d68e8432e573aa77cdb9a9666affb35941974fa89ab92fc745addeda6711a92",
+        "authenticated": true,
+        "auth_time": 1797065525,
+        "csrf_token": "27acd999a28742c5cf784513e2e5ec63a0545f01ba8ce1af42579dbc3e7ee1a7",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0",
+        "device": "Linux",
+        "browser": "Firefox 161",
+        "created_at": 1797065525,
+        "last_activity": 1797065525
+    },
+    "7255dd43cba65bdabb3e7044c28329684cd16004735cb7646627c04248a5d980": {
+        "id": "7255dd43cba65bdabb3e7044c28329684cd16004735cb7646627c04248a5d980",
+        "authenticated": true,
+        "auth_time": 1797065037,
+        "csrf_token": "97382b80dcade1e957163cb169d650269becaa6388af4a5b1b0801851fa520fa",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0",
+        "device": "Linux",
+        "browser": "Firefox 161",
+        "created_at": 1797065037,
+        "last_activity": 1797066901
+    },
     "cec42d1e7a6e36cfe46cc1046075037c31cee83d3bda726454d49bcbddf8f5c0": {
         "id": "cec42d1e7a6e36cfe46cc1046075037c31cee83d3bda726454d49bcbddf8f5c0",
         "authenticated": true,

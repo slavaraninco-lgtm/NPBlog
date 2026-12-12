@@ -186,6 +186,10 @@ func (f *FtpService) TestConnection(creds *FtpCredentials) error {
 }
 
 func (f *FtpService) connectFTP(creds *FtpCredentials) (*ftp.ServerConn, error) {
+	return f.connectFTPWithContext(context.Background(), creds)
+}
+
+func (f *FtpService) connectFTPWithContext(ctx context.Context, creds *FtpCredentials) (*ftp.ServerConn, error) {
 	if err := validateRemoteHost(creds.Server); err != nil {
 		return nil, err
 	}
@@ -198,6 +202,7 @@ func (f *FtpService) connectFTP(creds *FtpCredentials) (*ftp.ServerConn, error) 
 
 	var conn *ftp.ServerConn
 	var err error
+	dialOptions := []ftp.DialOption{ftp.DialWithTimeout(15 * time.Second), ftp.DialWithContext(ctx)}
 
 	if creds.Protocol == "ftps" || creds.Ssl == 1 {
 		tlsConfig := &tls.Config{
@@ -207,11 +212,10 @@ func (f *FtpService) connectFTP(creds *FtpCredentials) (*ftp.ServerConn, error) 
 		if creds.InsecureTLS == 1 {
 			tlsConfig.InsecureSkipVerify = true
 		}
-		conn, err = ftp.Dial(addr, ftp.DialWithTimeout(15*time.Second), ftp.DialWithTLS(tlsConfig))
-	} else {
-		conn, err = ftp.Dial(addr, ftp.DialWithTimeout(15*time.Second))
+		dialOptions = append(dialOptions, ftp.DialWithTLS(tlsConfig))
 	}
 
+	conn, err = ftp.Dial(addr, dialOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("ошибка подключения к FTP: %w", err)
 	}
@@ -297,6 +301,21 @@ type fileUploadItem struct {
 	size       int64
 }
 
+// ftpContextReader stops io.Copy/Stor as soon as the request context is
+// canceled. Without it a long file upload would keep reading until EOF even
+// after the user pressed "Stop".
+type ftpContextReader struct {
+	ctx    context.Context
+	reader io.Reader
+}
+
+func (r *ftpContextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.reader.Read(p)
+}
+
 // UploadBlogStream выполняет потоковую синхронизацию файлов блога по FTP/FTPS/SFTP с SSE-уведомлениями
 func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials, blogToUpload string, callback FtpStreamCallback) error {
 	protocol := strings.ToLower(strings.TrimSpace(creds.Protocol))
@@ -336,6 +355,9 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 		if err != nil || info == nil {
 			return nil
 		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		name := strings.ToLower(info.Name())
 		if info.IsDir() {
 			if name == ".git" || name == "node_modules" || name == ".svn" {
@@ -368,6 +390,13 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 	})
 
 	if walkErr != nil {
+		if ctx.Err() != nil {
+			callback("log", map[string]interface{}{
+				"message": "⏹ Передача остановлена пользователем",
+				"level":   "warning",
+			})
+			return ctx.Err()
+		}
 		callback("error", map[string]interface{}{"message": "Ошибка сканирования файлов блога: " + walkErr.Error()})
 		return walkErr
 	}
@@ -396,15 +425,41 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 	if creds.Protocol == "sftp" {
 		sftpClient, err = f.connectSFTP(creds)
 		if err != nil {
+			if ctx.Err() != nil {
+				callback("log", map[string]interface{}{
+					"message": "⏹ Передача остановлена пользователем",
+					"level":   "warning",
+				})
+				return ctx.Err()
+			}
 			callback("error", map[string]interface{}{
 				"message": "Не удалось подключиться к SFTP серверу: " + err.Error(),
 			})
 			return err
 		}
 		defer sftpClient.Close()
+		// Closing the SFTP client unblocks a pending Create/Write when the user
+		// stops the upload; the context reader alone cannot interrupt a blocked
+		// remote write.
+		sftpDone := make(chan struct{})
+		defer close(sftpDone)
+		go func() {
+			select {
+			case <-ctx.Done():
+				_ = sftpClient.Close()
+			case <-sftpDone:
+			}
+		}()
 	} else {
-		ftpConn, err = f.connectFTP(creds)
+		ftpConn, err = f.connectFTPWithContext(ctx, creds)
 		if err != nil {
+			if ctx.Err() != nil {
+				callback("log", map[string]interface{}{
+					"message": "⏹ Передача остановлена пользователем",
+					"level":   "warning",
+				})
+				return ctx.Err()
+			}
 			callback("error", map[string]interface{}{
 				"message": "Не удалось подключиться или авторизоваться на FTP сервере: " + err.Error(),
 			})
@@ -530,13 +585,21 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 				if createErr != nil {
 					uploadErr = createErr
 				} else {
-					_, uploadErr = io.Copy(rf, lf)
+					_, uploadErr = io.Copy(rf, &ftpContextReader{ctx: ctx, reader: lf})
 					_ = rf.Close()
 				}
 			} else {
-				uploadErr = ftpConn.Stor(item.remotePath, lf)
+				uploadErr = ftpConn.Stor(item.remotePath, &ftpContextReader{ctx: ctx, reader: lf})
 			}
 			_ = lf.Close()
+
+			if ctx.Err() != nil {
+				callback("log", map[string]interface{}{
+					"message": "⏹ Передача остановлена пользователем",
+					"level":   "warning",
+				})
+				return ctx.Err()
+			}
 
 			if uploadErr == nil {
 				break
