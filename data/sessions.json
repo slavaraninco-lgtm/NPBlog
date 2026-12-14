@@ -1,44 +1,16 @@
 {
-    "0d68e8432e573aa77cdb9a9666affb35941974fa89ab92fc745addeda6711a92": {
-        "id": "0d68e8432e573aa77cdb9a9666affb35941974fa89ab92fc745addeda6711a92",
+    "ba5eba4541114ac2bb1b981e3e116a25bc964b46aa82c3d901302bb3a51cc7d7": {
+        "id": "ba5eba4541114ac2bb1b981e3e116a25bc964b46aa82c3d901302bb3a51cc7d7",
         "authenticated": true,
-        "auth_time": 1797065525,
-        "csrf_token": "27acd999a28742c5cf784513e2e5ec63a0545f01ba8ce1af42579dbc3e7ee1a7",
+        "auth_time": 1797265457,
+        "csrf_token": "77c456bdafbe2cd2d2640c213e5b0e16954f340c5170577278888619ac8f2600",
         "active_blog_path": "data",
         "editor_language": "ru",
         "ip": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
         "device": "Linux",
-        "browser": "Firefox 161",
-        "created_at": 1797065525,
-        "last_activity": 1797065525
-    },
-    "7255dd43cba65bdabb3e7044c28329684cd16004735cb7646627c04248a5d980": {
-        "id": "7255dd43cba65bdabb3e7044c28329684cd16004735cb7646627c04248a5d980",
-        "authenticated": true,
-        "auth_time": 1797065037,
-        "csrf_token": "97382b80dcade1e957163cb169d650269becaa6388af4a5b1b0801851fa520fa",
-        "active_blog_path": "data",
-        "editor_language": "ru",
-        "ip": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0",
-        "device": "Linux",
-        "browser": "Firefox 161",
-        "created_at": 1797065037,
-        "last_activity": 1797066901
-    },
-    "cec42d1e7a6e36cfe46cc1046075037c31cee83d3bda726454d49bcbddf8f5c0": {
-        "id": "cec42d1e7a6e36cfe46cc1046075037c31cee83d3bda726454d49bcbddf8f5c0",
-        "authenticated": true,
-        "auth_time": 1797022699,
-        "csrf_token": "bc074bee27dccc4d24271eae2382c7a0d3848f06f30f4480686ab627d05a7e34",
-        "active_blog_path": "data",
-        "editor_language": "ru",
-        "ip": "127.0.0.1",
-        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:161.0) Gecko/20100101 Firefox/161.0",
-        "device": "Linux",
-        "browser": "Firefox 161",
-        "created_at": 1797022699,
-        "last_activity": 1797023362
+        "browser": "Firefox 162",
+        "created_at": 1797265457,
+        "last_activity": 1797271943
     }
 }

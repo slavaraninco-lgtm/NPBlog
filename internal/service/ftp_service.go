@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -11,6 +12,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -299,6 +302,9 @@ type fileUploadItem struct {
 	remotePath string
 	remoteDir  string
 	size       int64
+	// content is used for generated files (for example, a fallback txt/style.css)
+	// that do not need a real file on disk.
+	content []byte
 }
 
 // ftpContextReader stops io.Copy/Stor as soon as the request context is
@@ -316,8 +322,114 @@ func (r *ftpContextReader) Read(p []byte) (int, error) {
 	return r.reader.Read(p)
 }
 
-// UploadBlogStream выполняет потоковую синхронизацию файлов блога по FTP/FTPS/SFTP с SSE-уведомлениями
+// collectTxtUploadItems собирает TXT-статьи из blog/txt и style.css для режима "txt".
+// TXT-файлы уходят в /blog/ на удаленном сервере, style.css — в его корень.
+func (f *FtpService) collectTxtUploadItems(localDataDir, remoteBase string, ctx context.Context) ([]fileUploadItem, int64, error) {
+	txtDir := filepath.Join(localDataDir, "blog", "txt")
+	dirInfo, err := os.Stat(txtDir)
+	if err != nil || !dirInfo.IsDir() {
+		return nil, 0, errors.New("папка blog/txt не найдена в выбранном блоге")
+	}
+
+	entries, err := os.ReadDir(txtDir)
+	if err != nil {
+		return nil, 0, errors.New("не удалось прочитать папку blog/txt")
+	}
+
+	type txtFile struct {
+		id   int
+		name string
+		size int64
+	}
+	files := make([]txtFile, 0)
+	for _, entry := range entries {
+		if ctx.Err() != nil {
+			return nil, 0, ctx.Err()
+		}
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.EqualFold(filepath.Ext(name), ".txt") {
+			continue
+		}
+		match := txtPostNameRe.FindStringSubmatch(name)
+		if len(match) < 2 {
+			continue
+		}
+		id, convErr := strconv.Atoi(match[1])
+		if convErr != nil || id <= 0 {
+			continue
+		}
+		info, infoErr := entry.Info()
+		if infoErr != nil {
+			continue
+		}
+		files = append(files, txtFile{id: id, name: name, size: info.Size()})
+	}
+	if len(files) == 0 {
+		return nil, 0, errors.New("в папке blog/txt нет TXT-файлов для загрузки")
+	}
+	sort.Slice(files, func(i, j int) bool {
+		if files[i].id != files[j].id {
+			return files[i].id < files[j].id
+		}
+		return files[i].name < files[j].name
+	})
+
+	remoteBlogDir := remoteBase + "/blog"
+	items := make([]fileUploadItem, 0, len(files)+1)
+	var totalBytes int64
+	for _, file := range files {
+		items = append(items, fileUploadItem{
+			localPath:  filepath.Join(txtDir, file.name),
+			relPath:    "blog/" + file.name,
+			remotePath: remoteBlogDir + "/" + file.name,
+			remoteDir:  remoteBlogDir,
+			size:       file.size,
+		})
+		totalBytes += file.size
+	}
+
+	styleRemote := remoteBase + "/style.css"
+	stylePath := filepath.Join(txtDir, "style.css")
+	if styleInfo, statErr := os.Stat(stylePath); statErr == nil && !styleInfo.IsDir() {
+		items = append(items, fileUploadItem{
+			localPath:  stylePath,
+			relPath:    "style.css",
+			remotePath: styleRemote,
+			remoteDir:  path.Dir(styleRemote),
+			size:       styleInfo.Size(),
+		})
+		totalBytes += styleInfo.Size()
+	} else {
+		// Always deliver a stylesheet even if the local file was deleted.
+		fallback := []byte(txtArticleStyleCSS)
+		items = append(items, fileUploadItem{
+			relPath:    "style.css",
+			remotePath: styleRemote,
+			remoteDir:  path.Dir(styleRemote),
+			size:       int64(len(fallback)),
+			content:    fallback,
+		})
+		totalBytes += int64(len(fallback))
+	}
+
+	return items, totalBytes, nil
+}
+
+// UploadBlogStream сохраняет обратную совместимость: загружает весь блог.
 func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials, blogToUpload string, callback FtpStreamCallback) error {
+	return f.UploadBlogStreamMode(ctx, creds, blogToUpload, "full", callback)
+}
+
+// UploadBlogStreamMode выполняет потоковую синхронизацию по FTP/FTPS/SFTP с SSE-уведомлениями.
+// uploadMode: "full" — весь блог, "txt" — TXT-статьи в /blog/ и style.css в корень.
+func (f *FtpService) UploadBlogStreamMode(ctx context.Context, creds *FtpCredentials, blogToUpload, uploadMode string, callback FtpStreamCallback) error {
+	uploadMode = strings.ToLower(strings.TrimSpace(uploadMode))
+	if uploadMode != "txt" {
+		uploadMode = "full"
+	}
 	protocol := strings.ToLower(strings.TrimSpace(creds.Protocol))
 	if protocol == "" {
 		protocol = "ftp"
@@ -351,60 +463,86 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 	var items []fileUploadItem
 	var totalBytes int64
 
-	walkErr := filepath.Walk(localDataDir, func(p string, info os.FileInfo, err error) error {
-		if err != nil || info == nil {
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		name := strings.ToLower(info.Name())
-		if info.IsDir() {
-			if name == ".git" || name == "node_modules" || name == ".svn" {
-				return filepath.SkipDir
+	if uploadMode == "txt" {
+		var collectErr error
+		items, totalBytes, collectErr = f.collectTxtUploadItems(localDataDir, remoteBase, ctx)
+		if collectErr != nil {
+			if ctx.Err() != nil {
+				callback("log", map[string]interface{}{
+					"message": "⏹ Передача остановлена пользователем",
+					"level":   "warning",
+				})
+				return ctx.Err()
 			}
-			return nil
+			callback("error", map[string]interface{}{"message": collectErr.Error()})
+			return collectErr
 		}
-		if name == ".ds_store" || name == "thumbs.db" || name == ".gitignore" {
-			return nil
-		}
+	} else {
+		walkErr := filepath.Walk(localDataDir, func(p string, info os.FileInfo, err error) error {
+			if err != nil || info == nil {
+				return nil
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			name := strings.ToLower(info.Name())
+			if info.IsDir() {
+				if name == ".git" || name == "node_modules" || name == ".svn" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if name == ".ds_store" || name == "thumbs.db" || name == ".gitignore" {
+				return nil
+			}
 
-		subRel, relErr := filepath.Rel(localDataDir, p)
-		if relErr != nil {
-			return nil
-		}
-		subSlash := filepath.ToSlash(subRel)
-		relPath := remoteFolderName + "/" + subSlash
-		remotePath := remoteBlogDir + "/" + subSlash
-		remoteDir := path.Dir(remotePath)
+			subRel, relErr := filepath.Rel(localDataDir, p)
+			if relErr != nil {
+				return nil
+			}
+			subSlash := filepath.ToSlash(subRel)
+			relPath := remoteFolderName + "/" + subSlash
+			remotePath := remoteBlogDir + "/" + subSlash
+			remoteDir := path.Dir(remotePath)
 
-		items = append(items, fileUploadItem{
-			localPath:  p,
-			relPath:    relPath,
-			remotePath: remotePath,
-			remoteDir:  remoteDir,
-			size:       info.Size(),
-		})
-		totalBytes += info.Size()
-		return nil
-	})
-
-	if walkErr != nil {
-		if ctx.Err() != nil {
-			callback("log", map[string]interface{}{
-				"message": "⏹ Передача остановлена пользователем",
-				"level":   "warning",
+			items = append(items, fileUploadItem{
+				localPath:  p,
+				relPath:    relPath,
+				remotePath: remotePath,
+				remoteDir:  remoteDir,
+				size:       info.Size(),
 			})
-			return ctx.Err()
+			totalBytes += info.Size()
+			return nil
+		})
+
+		if walkErr != nil {
+			if ctx.Err() != nil {
+				callback("log", map[string]interface{}{
+					"message": "⏹ Передача остановлена пользователем",
+					"level":   "warning",
+				})
+				return ctx.Err()
+			}
+			callback("error", map[string]interface{}{"message": "Ошибка сканирования файлов блога: " + walkErr.Error()})
+			return walkErr
 		}
-		callback("error", map[string]interface{}{"message": "Ошибка сканирования файлов блога: " + walkErr.Error()})
-		return walkErr
 	}
 
 	totalFiles := len(items)
 	if totalFiles == 0 {
-		callback("error", map[string]interface{}{"message": "В выбранной папке блога нет файлов для загрузки"})
+		message := "В выбранной папке блога нет файлов для загрузки"
+		if uploadMode == "txt" {
+			message = "В папке blog/txt нет TXT-файлов для загрузки"
+		}
+		callback("error", map[string]interface{}{"message": message})
 		return errors.New("no files to upload")
+	}
+	if uploadMode == "txt" {
+		callback("log", map[string]interface{}{
+			"message": fmt.Sprintf("Режим TXT: статьи → %s/, style.css → %s", remoteBase+"/blog", remoteBase+"/style.css"),
+			"level":   "info",
+		})
 	}
 
 	protoLabel := "FTP"
@@ -574,10 +712,16 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 
 		var uploadErr error
 		for attempt := 1; attempt <= 2; attempt++ {
-			lf, openErr := os.Open(item.localPath)
-			if openErr != nil {
-				uploadErr = openErr
-				break
+			var lf *os.File
+			var reader io.Reader
+			if item.content != nil {
+				reader = bytes.NewReader(item.content)
+			} else {
+				lf, uploadErr = os.Open(item.localPath)
+				if uploadErr != nil {
+					break
+				}
+				reader = lf
 			}
 
 			if creds.Protocol == "sftp" {
@@ -585,13 +729,15 @@ func (f *FtpService) UploadBlogStream(ctx context.Context, creds *FtpCredentials
 				if createErr != nil {
 					uploadErr = createErr
 				} else {
-					_, uploadErr = io.Copy(rf, &ftpContextReader{ctx: ctx, reader: lf})
+					_, uploadErr = io.Copy(rf, &ftpContextReader{ctx: ctx, reader: reader})
 					_ = rf.Close()
 				}
 			} else {
-				uploadErr = ftpConn.Stor(item.remotePath, &ftpContextReader{ctx: ctx, reader: lf})
+				uploadErr = ftpConn.Stor(item.remotePath, &ftpContextReader{ctx: ctx, reader: reader})
 			}
-			_ = lf.Close()
+			if lf != nil {
+				_ = lf.Close()
+			}
 
 			if ctx.Err() != nil {
 				callback("log", map[string]interface{}{

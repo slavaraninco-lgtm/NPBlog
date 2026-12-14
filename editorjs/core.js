@@ -15,6 +15,7 @@ function escapeHtmlJS(str) {
 }
 
 let currentEditId = null;
+let currentEditTxtId = null;
 let editorMode = 'visual'; // 'visual' | 'code'
 let savedRange = null;
 
@@ -23,7 +24,7 @@ let savedRange = null;
  * Очищаем его только в режиме новой статьи, чтобы не затронуть редактирование поста.
  */
 function resetRestoredNewPostTitle() {
-    if (currentEditId !== null) return;
+    if (currentEditId !== null || currentEditTxtId !== null) return;
 
     const titleInput = document.getElementById('title');
     if (!titleInput) return;

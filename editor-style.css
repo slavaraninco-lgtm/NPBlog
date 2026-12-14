@@ -251,10 +251,13 @@ textarea {
     background: var(--bg-color);
     border-top-left-radius: 20px;
     border-bottom: none;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "title close"
+        "actions actions";
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 10px 8px;
 }
 
 [data-theme="dark"] .manage-posts-header {
@@ -262,11 +265,11 @@ textarea {
 }
 
 .manage-posts h2 {
+    grid-area: title;
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
     letter-spacing: -0.02em;
-    flex: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -274,13 +277,67 @@ textarea {
 }
 
 .manage-posts-actions {
-    display: flex;
+    grid-area: actions;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 8px;
-    flex-shrink: 0;
+    width: 100%;
+    min-width: 0;
+}
+
+.manage-posts-actions .custom-select-wrapper {
+    min-width: 0;
+}
+
+.manage-posts-actions .custom-select-trigger {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.manage-posts-actions .posts-search-widget {
+    justify-self: start;
+}
+
+.manage-posts-actions .posts-search-widget.open {
+    justify-self: stretch;
+}
+
+.manage-posts-filter {
+    height: 36px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text-color);
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    cursor: pointer;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color var(--anim-dur-fast) ease,
+        background-color var(--anim-dur-fast) ease,
+        box-shadow var(--anim-dur-fast) ease;
+}
+
+.manage-posts-filter:hover {
+    background: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="dark"] .manage-posts-filter:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.manage-posts-filter:focus-visible {
+    border-color: var(--text-color);
+    box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.18);
 }
 
 .manage-posts .close-manage {
+    grid-area: close;
     position: static;
     top: auto;
     right: auto;
@@ -527,7 +584,8 @@ textarea {
 }
 
 .posts-search-widget.open {
-    width: 195px;
+    width: 100%;
+    max-width: 100%;
     cursor: default;
     background: var(--bg-color);
     color: var(--text-color);

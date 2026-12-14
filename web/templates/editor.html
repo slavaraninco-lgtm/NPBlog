@@ -176,7 +176,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1795823000">
+    <link rel="stylesheet" href="editor-style.css?v=1797271887">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -818,6 +818,46 @@ window.addEventListener('load', function() {
     </div>
 </div>
 
+    <!-- Диалог выбора формата сохранения статьи -->
+    <div id="savePostFormatModal" class="modal-overlay" data-size="sm">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <div class="modal-header-start">
+                    <div class="modal-titles">
+                        <h3 class="modal-title" data-i18n="modals.save_format_title">Сохранить статью</h3>
+                        <p class="modal-subtitle" data-i18n="modals.save_format_subtitle">Выберите, в каком виде сохранить статью</p>
+                    </div>
+                </div>
+                <div class="modal-header-actions">
+                    <button type="button" class="modal-close-btn" onclick="closeSaveFormatModal()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button type="button" class="modal-btn modal-btn-primary" onclick="chooseSavePostFormat('post')" style="width: 100%; height: auto; padding: 12px 16px; justify-content: flex-start; align-items: flex-start; gap: 12px; white-space: normal;">
+                        <span style="font-size: 20px; line-height: 1.2; flex-shrink: 0;">📄</span>
+                        <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; flex: 1; min-width: 0;">
+                            <span style="font-size: 14px; font-weight: 600;" data-i18n="modals.save_format_post_title">Обычная статья</span>
+                            <span style="font-size: 12px; font-weight: 400; opacity: 0.8;" data-i18n="modals.save_format_post_desc">Сохранить как статью блога (post-N.html)</span>
+                        </span>
+                    </button>
+                    <button type="button" class="modal-btn modal-btn-secondary" onclick="chooseSavePostFormat('txt')" style="width: 100%; height: auto; padding: 12px 16px; justify-content: flex-start; align-items: flex-start; gap: 12px; white-space: normal;">
+                        <span style="font-size: 20px; line-height: 1.2; flex-shrink: 0;">📝</span>
+                        <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; flex: 1; min-width: 0;">
+                            <span style="font-size: 14px; font-weight: 600;" data-i18n="modals.save_format_txt_title">TXT-файл</span>
+                            <span style="font-size: 12px; font-weight: 400; opacity: 0.8;" data-i18n="modals.save_format_txt_desc">Сохранить в blog/txt как N.txt: заголовок в &lt;h3&gt; в первой строке</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="modal-btn modal-btn-ghost" onclick="closeSaveFormatModal()" data-modal-close data-i18n="common.cancel">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Диалог сохранения в includes -->
     <div id="saveIncludeOverlay" class="modal-overlay" data-size="sm">
     <div class="modal-dialog modal-sm">
@@ -1251,6 +1291,10 @@ window.addEventListener('load', function() {
         <div class="manage-posts-header">
             <h2 data-i18n="header.manage_posts_title">Все статьи</h2>
             <div class="manage-posts-actions">
+                <select id="managePostsTypeFilter" class="manage-posts-filter" onchange="onManagePostsTypeChange(this.value)" data-i18n-title="header.manage_posts_filter_title" data-i18n-aria="header.manage_posts_filter_title" title="Тип статей" aria-label="Тип статей">
+                    <option value="posts" data-i18n="header.manage_posts_filter_posts">Обычные статьи</option>
+                    <option value="txt" data-i18n="header.manage_posts_filter_txt">TXT-статьи</option>
+                </select>
                 <div class="posts-search-widget" id="postsSearchWidget">
                     <button type="button" class="posts-search-toggle-btn" id="postsSearchToggleBtn" onclick="togglePostsSearch(event)" data-i18n-title="header.manage_posts_search" title="Поиск статей" data-i18n-aria="header.manage_posts_search" aria-label="Поиск статей">
                         <svg class="posts-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
@@ -1261,8 +1305,8 @@ window.addEventListener('load', function() {
                     <input type="text" class="posts-search-input" id="postsSearchInput" placeholder="Поиск статей..." data-i18n-placeholder="header.manage_posts_search_ph" oninput="filterPosts()" autocomplete="off">
                     <button type="button" class="posts-search-clear-btn" id="postsSearchClearBtn" onclick="closeOrClearPostsSearch(event)" data-i18n-title="common.close" title="Закрыть" data-i18n-aria="common.close" aria-label="Закрыть">×</button>
                 </div>
-                <button type="button" class="close-manage" onclick="toggleManagePosts()" data-i18n-aria="common.close" aria-label="Закрыть">×</button>
             </div>
+            <button type="button" class="close-manage" onclick="toggleManagePosts()" data-i18n-aria="common.close" aria-label="Закрыть">×</button>
         </div>
         <div id="postsList"></div>
     </div>
@@ -4125,14 +4169,14 @@ window.addEventListener('load', function() {
 
 <script src="modals/modal.js?v=1792335621"></script>
 <script src="editorjs/api.js?v=1"></script>
-<script src="editorjs/core.js?v=1792791201"></script>
+<script src="editorjs/core.js?v=1797267022"></script>
 <script src="editorjs/notifications.js?v=1788459283"></script>
 <script src="editorjs/drafts.js?v=1792233378"></script>
 <script src="editorjs/history.js?v=1792334209"></script>
 <script src="editorjs/formatting.js?v=1795825000"></script>
 <script src="editorjs/tables.js?v=1788448476"></script>
 <script src="editorjs/media.js?v=1792791200"></script>
-<script src="editorjs/network.js?v=1792265012"></script>
+<script src="editorjs/network.js?v=1797267022"></script>
 <script src="editorjs/ui.js?v=1795813000"></script>
 <script src="editorjs/integrity.js?v=1788254967"></script>
 <script src="editorjs/backups.js?v=1795712000"></script>
@@ -5953,7 +5997,17 @@ window.addEventListener('load', function() {
                                 data (data)
                             </option>
                                             </select>
-                    <div class="modal-help-text" data-i18n="modals.ftp_blog_select_hint">Выбранная папка блога будет загружена целиком на удаленный сервер.</div>
+                    <div class="modal-help-text" id="ftpBlogSelectHint" data-i18n="modals.ftp_blog_select_hint">Выбранная папка блога будет загружена целиком на удаленный сервер.</div>
+                </div>
+
+                <!-- Режим загрузки -->
+                <div class="modal-form-group" style="margin-bottom: 16px;">
+                    <label class="modal-label" for="ftpModalUploadMode" data-i18n="modals.ftp_mode_label">Режим загрузки:</label>
+                    <select id="ftpModalUploadMode" class="modal-select" onchange="onFtpModalUploadModeChange()">
+                        <option value="full" data-i18n="modals.ftp_mode_full">Весь блог целиком</option>
+                        <option value="txt" data-i18n="modals.ftp_mode_txt">TXT-статьи</option>
+                    </select>
+                    <div class="modal-help-text" id="ftpUploadModeHint" data-i18n="modals.ftp_mode_full_hint">Будут загружены все файлы выбранного блога с сохранением структуры папок.</div>
                 </div>
                 
                 <!-- Сетка: Протокол, Сервер и Порт -->
@@ -6185,6 +6239,7 @@ function openFtpModal() {
         if (modal) modal.style.display = 'flex';
     }
     loadFtpModalSettings();
+    onFtpModalUploadModeChange();
 }
 
 function closeFtpModal() {
@@ -6279,6 +6334,36 @@ function switchFtpModalTab(tabId) {
     document.querySelectorAll('#ftpUploadModal .modal-tab-pane').forEach(pane => {
         pane.classList.toggle('is-active', pane.id === tabId);
     });
+}
+
+function onFtpModalUploadModeChange() {
+    const modeEl = document.getElementById('ftpModalUploadMode');
+    const mode = modeEl ? modeEl.value : 'full';
+    const blogHint = document.getElementById('ftpBlogSelectHint');
+    const modeHint = document.getElementById('ftpUploadModeHint');
+    if (mode === 'txt') {
+        if (blogHint) {
+            blogHint.textContent = window.t
+                ? window.t('modals.ftp_blog_select_hint_txt', 'Из выбранного блога будут загружены только файлы из blog/txt.')
+                : 'Из выбранного блога будут загружены только файлы из blog/txt.';
+        }
+        if (modeHint) {
+            modeHint.textContent = window.t
+                ? window.t('modals.ftp_mode_txt_hint', 'TXT-файлы статей будут загружены в /blog/, а style.css — в корень удаленного сервера (относительно указанной директории).')
+                : 'TXT-файлы статей будут загружены в /blog/, а style.css — в корень удаленного сервера (относительно указанной директории).';
+        }
+    } else {
+        if (blogHint) {
+            blogHint.textContent = window.t
+                ? window.t('modals.ftp_blog_select_hint', 'Выбранная папка блога будет загружена целиком на удаленный сервер.')
+                : 'Выбранная папка блога будет загружена целиком на удаленный сервер.';
+        }
+        if (modeHint) {
+            modeHint.textContent = window.t
+                ? window.t('modals.ftp_mode_full_hint', 'Будут загружены все файлы выбранного блога с сохранением структуры папок.')
+                : 'Будут загружены все файлы выбранного блога с сохранением структуры папок.';
+        }
+    }
 }
 
 function onFtpModalProtocolChange() {
@@ -6444,6 +6529,7 @@ function startFtpModalUpload() {
     const ftpSkipExisting = document.getElementById('ftpModalSkipExisting').checked ? '1' : '0';
     const remember = document.getElementById('ftpModalRemember').checked;
     const blogToUpload = document.getElementById('ftpModalBlogToUpload') ? document.getElementById('ftpModalBlogToUpload').value : '';
+    const ftpUploadMode = document.getElementById('ftpModalUploadMode') ? document.getElementById('ftpModalUploadMode').value : 'full';
 
     if (!ftpServer || !ftpUsername || !ftpPassword || !ftpDirectory) {
         const msg = window.t ? window.t('modals.ftp_fill_required', 'Пожалуйста, заполните все обязательные поля (Сервер, Пользователь, Пароль, Директория)') : 'Пожалуйста, заполните все обязательные поля (Сервер, Пользователь, Пароль, Директория)';
@@ -6542,6 +6628,7 @@ function startFtpModalUpload() {
     formData.append('ftpSsl', ftpSsl);
     formData.append('ftpSkipExisting', ftpSkipExisting);
     formData.append('blogToUpload', blogToUpload);
+    formData.append('uploadMode', ftpUploadMode);
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 

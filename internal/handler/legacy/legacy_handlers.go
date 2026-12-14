@@ -2451,7 +2451,7 @@ func (l *LegacyHandler) HandleFtp(w http.ResponseWriter, r *http.Request) {
 
 func (l *LegacyHandler) HandleFtpUploadStream(w http.ResponseWriter, r *http.Request) {
 	// 1. Обязательно сначала парсим тело запроса ДО записи в ResponseWriter и ДО flusher.Flush()
-	var server, protocol, username, password, directory, blogToUpload string
+	var server, protocol, username, password, directory, blogToUpload, uploadMode string
 	var port, ssl, skipExisting int
 
 	if strings.Contains(r.Header.Get("Content-Type"), "application/json") {
@@ -2466,6 +2466,7 @@ func (l *LegacyHandler) HandleFtpUploadStream(w http.ResponseWriter, r *http.Req
 			Ssl          int    `json:"ftpSsl"`
 			SkipExisting int    `json:"ftpSkipExisting"`
 			BlogToUpload string `json:"blogToUpload"`
+			UploadMode   string `json:"uploadMode"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err == nil {
 			server = strings.TrimSpace(body.Server)
@@ -2480,6 +2481,7 @@ func (l *LegacyHandler) HandleFtpUploadStream(w http.ResponseWriter, r *http.Req
 			ssl = body.Ssl
 			skipExisting = body.SkipExisting
 			blogToUpload = strings.TrimSpace(body.BlogToUpload)
+			uploadMode = strings.ToLower(strings.TrimSpace(body.UploadMode))
 		}
 	} else {
 		_ = r.ParseMultipartForm(10 << 20)
@@ -2497,6 +2499,7 @@ func (l *LegacyHandler) HandleFtpUploadStream(w http.ResponseWriter, r *http.Req
 		ssl, _ = strconv.Atoi(r.FormValue("ftpSsl"))
 		skipExisting, _ = strconv.Atoi(r.FormValue("ftpSkipExisting"))
 		blogToUpload = strings.TrimSpace(r.FormValue("blogToUpload"))
+		uploadMode = strings.ToLower(strings.TrimSpace(r.FormValue("uploadMode")))
 	}
 
 	// Фолбэк на query параметры при необходимости
@@ -2508,6 +2511,9 @@ func (l *LegacyHandler) HandleFtpUploadStream(w http.ResponseWriter, r *http.Req
 	}
 	if directory == "" {
 		directory = strings.TrimSpace(r.URL.Query().Get("ftpDirectory"))
+	}
+	if uploadMode == "" {
+		uploadMode = strings.ToLower(strings.TrimSpace(r.URL.Query().Get("uploadMode")))
 	}
 
 	// 2. Устанавливаем SSE заголовки
@@ -2568,7 +2574,7 @@ func (l *LegacyHandler) HandleFtpUploadStream(w http.ResponseWriter, r *http.Req
 		SkipExisting: skipExisting,
 	}
 
-	_ = l.ftp.UploadBlogStream(r.Context(), creds, blogToUpload, sendEvent)
+	_ = l.ftp.UploadBlogStreamMode(r.Context(), creds, blogToUpload, uploadMode, sendEvent)
 }
 
 // --- System Updates & Maintenance Handlers ---
