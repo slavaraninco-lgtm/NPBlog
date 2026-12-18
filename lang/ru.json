@@ -992,7 +992,7 @@
         "ftp_mode_full": "Весь блог целиком",
         "ftp_mode_txt": "TXT-статьи",
         "ftp_mode_full_hint": "Будут загружены все файлы выбранного блога с сохранением структуры папок.",
-        "ftp_mode_txt_hint": "TXT-файлы статей будут загружены в /blog/, а style.css — в корень удаленного сервера (относительно указанной директории).",
+        "ftp_mode_txt_hint": "TXT-файлы статей будут загружены в /blog/, style.css — в корень удаленного сервера, а папки с медиа (uploads, files, fonts, smiles, backgrounds) — в папку блога.",
         "ftp_blog_select_hint_txt": "Из выбранного блога будут загружены только файлы из blog/txt.",
         "ftp_protocol_label": "Протокол",
         "ftp_protocol_ftp": "FTP (Стандартный, порт 21)",

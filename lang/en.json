@@ -992,7 +992,7 @@
         "ftp_mode_full": "Entire blog",
         "ftp_mode_txt": "TXT posts",
         "ftp_mode_full_hint": "All files of the selected blog will be uploaded with their folder structure.",
-        "ftp_mode_txt_hint": "TXT article files will be uploaded to /blog/, and style.css to the remote server root (relative to the specified directory).",
+        "ftp_mode_txt_hint": "TXT article files will be uploaded to /blog/, style.css to the remote server root, and media folders (uploads, files, fonts, smiles, backgrounds) to the blog folder.",
         "ftp_blog_select_hint_txt": "Only files from blog/txt of the selected blog will be uploaded.",
         "ftp_protocol_label": "Protocol",
         "ftp_protocol_ftp": "FTP (Standard, port 21)",

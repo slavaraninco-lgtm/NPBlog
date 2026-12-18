@@ -391,6 +391,13 @@ func (f *FtpService) collectTxtUploadItems(localDataDir, remoteBase string, ctx 
 		totalBytes += file.size
 	}
 
+	mediaItems, mediaBytes, mediaErr := f.collectTxtMediaItems(localDataDir, remoteBase, ctx)
+	if mediaErr != nil {
+		return nil, 0, mediaErr
+	}
+	items = append(items, mediaItems...)
+	totalBytes += mediaBytes
+
 	styleRemote := remoteBase + "/style.css"
 	stylePath := filepath.Join(txtDir, "style.css")
 	if styleInfo, statErr := os.Stat(stylePath); statErr == nil && !styleInfo.IsDir() {
@@ -413,6 +420,69 @@ func (f *FtpService) collectTxtUploadItems(localDataDir, remoteBase string, ctx 
 			content:    fallback,
 		})
 		totalBytes += int64(len(fallback))
+	}
+
+	return items, totalBytes, nil
+}
+
+// collectTxtMediaItems собирает папки с медиа (изображения, видео, документы,
+// шрифты, смайлы, фоны) для TXT-режима. Они загружаются в папку блога на
+// удаленном сервере, чтобы абсолютные ссылки вида /data/uploads/... работали.
+func (f *FtpService) collectTxtMediaItems(localDataDir, remoteBase string, ctx context.Context) ([]fileUploadItem, int64, error) {
+	mediaDirs := []string{"uploads", "files", "fonts", "smiles", "backgrounds"}
+	remoteFolderName := filepath.Base(localDataDir)
+	items := make([]fileUploadItem, 0)
+	var totalBytes int64
+
+	for _, dir := range mediaDirs {
+		localDir := filepath.Join(localDataDir, dir)
+		info, err := os.Stat(localDir)
+		if err != nil || !info.IsDir() {
+			continue
+		}
+		remoteDirBase := remoteBase + "/" + remoteFolderName + "/" + dir
+		walkErr := filepath.Walk(localDir, func(current string, fi os.FileInfo, walkErr error) error {
+			if walkErr != nil || fi == nil {
+				return walkErr
+			}
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			if fi.Mode()&os.ModeSymlink != 0 {
+				if fi.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if fi.IsDir() {
+				return nil
+			}
+			name := strings.ToLower(fi.Name())
+			if name == ".ds_store" || name == "thumbs.db" {
+				return nil
+			}
+			rel, relErr := filepath.Rel(localDir, current)
+			if relErr != nil {
+				return nil
+			}
+			relSlash := filepath.ToSlash(rel)
+			remotePath := remoteDirBase + "/" + relSlash
+			items = append(items, fileUploadItem{
+				localPath:  current,
+				relPath:    remoteFolderName + "/" + dir + "/" + relSlash,
+				remotePath: remotePath,
+				remoteDir:  path.Dir(remotePath),
+				size:       fi.Size(),
+			})
+			totalBytes += fi.Size()
+			return nil
+		})
+		if walkErr != nil {
+			if ctx.Err() != nil {
+				return nil, 0, ctx.Err()
+			}
+			return nil, 0, fmt.Errorf("ошибка сканирования медиа %s: %w", dir, walkErr)
+		}
 	}
 
 	return items, totalBytes, nil
@@ -540,7 +610,7 @@ func (f *FtpService) UploadBlogStreamMode(ctx context.Context, creds *FtpCredent
 	}
 	if uploadMode == "txt" {
 		callback("log", map[string]interface{}{
-			"message": fmt.Sprintf("Режим TXT: статьи → %s/, style.css → %s", remoteBase+"/blog", remoteBase+"/style.css"),
+			"message": fmt.Sprintf("Режим TXT: статьи → %s/, style.css → %s, медиа → %s/%s/", remoteBase+"/blog", remoteBase+"/style.css", remoteBase, remoteFolderName),
 			"level":   "info",
 		})
 	}

@@ -6133,7 +6133,7 @@ window.addEventListener('load', function() {
                     <span class="btn-text" data-i18n="modals.ftp_btn_reset">Сбросить настройки</span>
                 </button>
             </div>
-            <div class="modal-footer-end" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <div class="modal-footer-end" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end;">
                 <button type="button" id="ftpModalSaveBtn" onclick="saveFtpModalSettingsOnly()" class="modal-btn modal-btn-secondary">
                     <svg class="modal-btn-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -6349,8 +6349,8 @@ function onFtpModalUploadModeChange() {
         }
         if (modeHint) {
             modeHint.textContent = window.t
-                ? window.t('modals.ftp_mode_txt_hint', 'TXT-файлы статей будут загружены в /blog/, а style.css — в корень удаленного сервера (относительно указанной директории).')
-                : 'TXT-файлы статей будут загружены в /blog/, а style.css — в корень удаленного сервера (относительно указанной директории).';
+                ? window.t('modals.ftp_mode_txt_hint', 'TXT-файлы статей будут загружены в /blog/, style.css — в корень удаленного сервера, а папки с медиа (uploads, files, fonts, smiles, backgrounds) — в папку блога.')
+                : 'TXT-файлы статей будут загружены в /blog/, style.css — в корень удаленного сервера, а папки с медиа (uploads, files, fonts, smiles, backgrounds) — в папку блога.';
         }
     } else {
         if (blogHint) {
@@ -6590,6 +6590,7 @@ function startFtpModalUpload() {
     ftpUploadAbortController = new AbortController();
     if (stopBtn) stopBtn.style.display = 'inline-flex';
     if (startBtn) {
+        startBtn.style.display = 'none';
         startBtn.disabled = true;
         startBtn.classList.add('is-loading');
         const textSpan = startBtn.querySelector('.btn-text');
@@ -6783,6 +6784,7 @@ function startFtpModalUpload() {
         const stopBtn = document.getElementById('ftpModalStopBtn');
         if (stopBtn) stopBtn.style.display = 'none';
         if (startBtn) {
+            startBtn.style.display = 'inline-flex';
             startBtn.disabled = false;
             startBtn.classList.remove('is-loading');
             const textSpan = startBtn.querySelector('.btn-text');

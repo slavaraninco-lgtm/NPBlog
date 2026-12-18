@@ -1,10 +1,5 @@
 {
-    "crossBlogNav": [
-        {
-            "text": "Блог",
-            "url": "../data/blog.html"
-        }
-    ],
+    "crossBlogNav": [],
     "layout": "list",
     "title": "Мой новый блог"
 }
