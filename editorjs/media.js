@@ -440,7 +440,7 @@ document.addEventListener('DOMContentLoaded', function () {
 // --- Drag and Drop медиа и документов в поле статьи ---
 
 /**
- * Инициализирует вставку изображений, видео и документов в статью через drag & drop.
+ * Инициализирует вставку изображений, видео, аудио и документов в статью через drag & drop.
  */
 function initEditorMediaDragDrop() {
     const visualEditor = document.getElementById('contentVisual');
@@ -465,8 +465,16 @@ function initEditorMediaDragDrop() {
 
     function isVideoFile(file) {
         if (file.type && file.type.startsWith('video/')) return true;
+        if (file.type && file.type.startsWith('audio/')) return false;
         const ext = (file.name || '').split('.').pop().toLowerCase();
-        return ['mp4', 'webm', 'ogg', 'mov', 'mkv', 'avi'].indexOf(ext) !== -1;
+        return ['mp4', 'webm', 'mov', 'mkv', 'ogv', 'avi'].indexOf(ext) !== -1;
+    }
+
+    function isAudioFile(file) {
+        if (file.type && file.type.startsWith('audio/')) return true;
+        if (file.type && file.type.startsWith('video/')) return false;
+        const ext = (file.name || '').split('.').pop().toLowerCase();
+        return ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'weba'].indexOf(ext) !== -1;
     }
 
     function getCaretRangeFromPoint(clientX, clientY) {
@@ -661,7 +669,7 @@ function initEditorMediaDragDrop() {
     }
 
     /**
-     * Обработка сброшенных изображений, видео и документов.
+     * Обработка сброшенных изображений, видео, аудио и документов.
      */
     function handleDroppedMediaFiles(files, mode, dropRange) {
         if (!files.length) return;
@@ -673,8 +681,9 @@ function initEditorMediaDragDrop() {
             files.forEach(function (file) {
                 const uploadId = 'media-upload-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
                 const isVid = isVideoFile(file);
-                const isDocument = !isVid && !isImageFile(file);
-                const icon = isVid ? '🎬' : (isDocument ? '📄' : '🖼️');
+                const isAud = !isVid && isAudioFile(file);
+                const isDocument = !isVid && !isAud && !isImageFile(file);
+                const icon = isVid ? '🎬' : (isAud ? '🎵' : (isDocument ? '📄' : '🖼️'));
                 const safeName = typeof escapeHtml === 'function' ? escapeHtml(file.name) : file.name;
                 const placeholderHtml = '<div class="blog-image-align-wrap media-upload-placeholder" data-upload-id="' + uploadId + '" contenteditable="false" style="text-align: center; margin: 14px 0; width: 100%; clear: both;">' +
                     '<div class="media-upload-card">' +
@@ -688,7 +697,7 @@ function initEditorMediaDragDrop() {
 
                 placeholders.push(placeholderHtml);
 
-                itemsToUpload.push({ file: file, uploadId: uploadId, isVideo: isVid, isDocument: isDocument });
+                itemsToUpload.push({ file: file, uploadId: uploadId, isVideo: isVid, isAudio: isAud, isDocument: isDocument });
             });
 
             // One insertion keeps the batch together even when the next block
@@ -704,7 +713,7 @@ function initEditorMediaDragDrop() {
 
             // Запускаем загрузку каждого файла параллельно
             itemsToUpload.forEach(function (item) {
-                uploadDroppedMediaFile(item.file, 'visual', item.uploadId, item.isVideo, item.isDocument, null);
+                uploadDroppedMediaFile(item.file, 'visual', item.uploadId, item.isVideo, item.isDocument, null, item.isAudio);
             });
         } else {
             // В режиме кода загружаем файлы последовательно, сохраняя порядок вставки
@@ -712,8 +721,9 @@ function initEditorMediaDragDrop() {
                 let insertPosition = codeEditor && typeof codeEditor.selectionStart === 'number' ? codeEditor.selectionStart : 0;
                 for (const file of files) {
                     const isVid = isVideoFile(file);
-                    const isDocument = !isVid && !isImageFile(file);
-                    const insertedLength = await uploadDroppedMediaFile(file, 'code', null, isVid, isDocument, { start: insertPosition, end: insertPosition });
+                    const isAud = !isVid && isAudioFile(file);
+                    const isDocument = !isVid && !isAud && !isImageFile(file);
+                    const insertedLength = await uploadDroppedMediaFile(file, 'code', null, isVid, isDocument, { start: insertPosition, end: insertPosition }, isAud);
                     insertPosition += insertedLength || 0;
                 }
             })();
@@ -723,8 +733,9 @@ function initEditorMediaDragDrop() {
     /**
      * Загрузка отдельного файла и вставка соответствующего блока в статью.
      */
-    async function uploadDroppedMediaFile(file, mode, uploadId, isVideo, isDocument, codeRange) {
+    async function uploadDroppedMediaFile(file, mode, uploadId, isVideo, isDocument, codeRange, isAudio) {
         const MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100 MB
+        const MAX_AUDIO_SIZE = 50 * 1024 * 1024;  // 50 MB
         const MAX_IMG_SIZE = 25 * 1024 * 1024;    // 25 MB
 
         if (!isDocument && isVideo && file.size > MAX_VIDEO_SIZE) {
@@ -737,7 +748,17 @@ function initEditorMediaDragDrop() {
             return 0;
         }
 
-        if (!isDocument && !isVideo && file.size > MAX_IMG_SIZE) {
+        if (!isDocument && isAudio && file.size > MAX_AUDIO_SIZE) {
+            removeUploadPlaceholder(uploadId);
+            const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+            const msg = window.t
+                ? window.t('notifications.audio_too_big_param', 'Аудио файл слишком большой ({size} МБ). Максимальный размер: 50 МБ.', { size: sizeMb })
+                : 'Аудио файл слишком большой (' + sizeMb + ' МБ). Максимальный размер: 50 МБ.';
+            showNotification(msg, 'error');
+            return 0;
+        }
+
+        if (!isDocument && !isVideo && !isAudio && file.size > MAX_IMG_SIZE) {
             removeUploadPlaceholder(uploadId);
             const sizeMb = (file.size / 1024 / 1024).toFixed(1);
             const msg = window.t
@@ -762,9 +783,11 @@ function initEditorMediaDragDrop() {
                 data = await uploadDocumentFile(file);
             } else {
                 const formData = new FormData();
-                const endpoint = isVideo ? '/upload_video.php' : '/upload_image.php';
+                const endpoint = isVideo ? '/upload_video.php' : (isAudio ? '/upload_audio.php' : '/upload_image.php');
                 if (isVideo) {
                     formData.append('video', file);
+                } else if (isAudio) {
+                    formData.append('audio', file);
                 } else {
                     formData.append('image', file);
                 }
@@ -784,7 +807,7 @@ function initEditorMediaDragDrop() {
                 }
 
                 if (!data.success) {
-                    throw new Error(data.error || (isVideo ? 'Не удалось загрузить видео' : 'Не удалось загрузить изображение'));
+                    throw new Error(data.error || (isVideo ? 'Не удалось загрузить видео' : (isAudio ? 'Не удалось загрузить аудио' : 'Не удалось загрузить изображение')));
                 }
             }
 
@@ -814,6 +837,18 @@ function initEditorMediaDragDrop() {
                     : 'Видео "' + file.name + '" успешно добавлено';
                 showNotification(successMsg, 'success');
                 if (typeof loadVideoFilesList === 'function') loadVideoFilesList();
+                return insertedLength;
+            }
+
+            if (isAudio) {
+                const audioPath = data.path || data.url || ('data/files/audio/' + (data.filename || file.name));
+                const fileName = data.filename || file.name;
+                const insertedLength = insertUploadedMediaContent(audioPath, fileName, 'audio', mode, uploadId);
+                const successMsg = window.t
+                    ? window.t('notifications.drag_drop_audio_success', 'Аудио "{filename}" успешно добавлено', { filename: file.name })
+                    : 'Аудио "' + file.name + '" успешно добавлено';
+                showNotification(successMsg, 'success');
+                if (typeof loadAudioFilesList === 'function') loadAudioFilesList();
                 return insertedLength;
             }
 
@@ -848,9 +883,11 @@ function initEditorMediaDragDrop() {
      */
     function insertUploadedMediaContent(url, fileName, type, mode, uploadId) {
         const isVid = (type === 'video');
+        const isAud = (type === 'audio');
         const noBorderRadius = localStorage.getItem('noBorderRadius') === 'true';
 
         let videoElement = '';
+        let audioElement = '';
         let mediaHtml = '';
 
         if (isVid) {
@@ -863,6 +900,17 @@ function initEditorMediaDragDrop() {
 
             videoElement = '<video controls playsinline preload="metadata" style="width: 100%; min-width: 280px; max-width: 800px; height: auto; display: block; margin: 10px auto; border-radius: 8px;"><source src="' + url + '" type="' + mimeType + '">Ваш браузер не поддерживает видео элемент.</video>';
             mediaHtml = wrapMediaWithControls(videoElement, 'video');
+        } else if (isAud) {
+            let mimeType = 'audio/mpeg';
+            const ext = (url || fileName).split(/[#?]/)[0].split('.').pop().toLowerCase();
+            if (ext === 'ogg') mimeType = 'audio/ogg';
+            else if (ext === 'wav') mimeType = 'audio/wav';
+            else if (ext === 'aac') mimeType = 'audio/aac';
+            else if (ext === 'm4a') mimeType = 'audio/mp4';
+            else if (ext === 'flac') mimeType = 'audio/flac';
+
+            audioElement = '<audio controls preload="metadata" style="width: 100%; min-width: 280px; max-width: 600px; display: block; margin: 10px auto;"><source src="' + url + '" type="' + mimeType + '">Ваш браузер не поддерживает аудио элемент.</audio>';
+            mediaHtml = wrapMediaWithControls(audioElement, 'audio');
         } else {
             const radiusStyle = noBorderRadius ? 'border-radius: 0px !important;' : 'border-radius: 8px;';
             const imgStyle = 'width: 100%; max-width: 100%; height: auto; display: block; margin: 0; ' + radiusStyle;
@@ -905,11 +953,14 @@ function initEditorMediaDragDrop() {
                 if (window.enableMarkdown) {
                     if (isVid) {
                         codeSnippet = '\n' + videoElement + '\n';
+                    } else if (isAud) {
+                        codeSnippet = '\n' + audioElement + '\n';
                     } else {
                         codeSnippet = '\n![' + (fileName || 'Изображение') + '](' + url + ')\n';
                     }
                 } else {
-                    codeSnippet = '\n' + (isVid ? videoElement : mediaHtml) + '\n';
+                    const rawElement = isVid ? videoElement : (isAud ? audioElement : mediaHtml);
+                    codeSnippet = '\n' + rawElement + '\n';
                 }
 
                 const cursorPos = (typeof ta.selectionStart === 'number') ? ta.selectionStart : ta.value.length;
