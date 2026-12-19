@@ -5368,7 +5368,11 @@ window.addEventListener('load', function() {
                     <!-- 3. Публичный ключ цифровой подписи Ed25519 -->
                     <div class="modal-form-group" style="margin-bottom: 16px;">
                         <label class="modal-label" for="settingUpdatePublicKey" style="font-weight: 600;" data-i18n="settings.updates_pubkey_label">Публичный ключ подписи Ed25519 (опционально):</label>
-                        <input type="text" id="settingUpdatePublicKey" class="modal-input" value="" placeholder="Вставьте публичный ключ Ed25519 (base64)" data-i18n-placeholder="settings.updates_pubkey_ph" autocomplete="off" style="font-family: monospace; font-size: 12.5px;">
+                        <div style="display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap;">
+                            <input type="text" id="settingUpdatePublicKey" class="modal-input" value="" placeholder="Вставьте публичный ключ Ed25519 (base64) или загрузите .key" data-i18n-placeholder="settings.updates_pubkey_ph" autocomplete="off" style="flex: 1 1 260px; min-width: 0; font-family: monospace; font-size: 12.5px;">
+                            <input type="file" id="settingUpdatePublicKeyFile" accept=".key,.txt,text/plain" style="display: none;" onchange="loadUpdatePublicKeyFile(this)">
+                            <button type="button" class="modal-btn modal-btn-secondary" onclick="document.getElementById('settingUpdatePublicKeyFile').click()" style="flex-shrink: 0; white-space: nowrap;" data-i18n="settings.updates_pubkey_upload_btn">Загрузить .key</button>
+                        </div>
                         <div class="modal-help-text" style="font-size: 12px; opacity: 0.75; margin-top: 5px;" data-i18n="settings.updates_pubkey_hint">
                             При указании ключа все загружаемые обновления будут проверяться цифровой подписью Ed25519.
                         </div>
@@ -12799,6 +12803,31 @@ function startSystemUpdateProcess() {
 // ==============================================================================
 let currentAutoUpdateData = null;
 let autoUpdatePollTimer = null;
+
+function loadUpdatePublicKeyFile(input) {
+    const file = input && input.files ? input.files[0] : null;
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function () {
+        const content = String(reader.result || '').trim();
+        if (!content) {
+            showNotification(window.t ? window.t('notifications.update_pubkey_read_error', 'Не удалось прочитать файл ключа') : 'Не удалось прочитать файл ключа', 'error');
+        } else {
+            const pubKeyEl = document.getElementById('settingUpdatePublicKey');
+            if (pubKeyEl) pubKeyEl.value = content;
+            showNotification(window.t ? window.t('notifications.update_pubkey_loaded', 'Публичный ключ загружен из файла') : 'Публичный ключ загружен из файла', 'success');
+        }
+        input.value = '';
+        if (window.resetModalFilePicker) window.resetModalFilePicker(input);
+    };
+    reader.onerror = function () {
+        showNotification(window.t ? window.t('notifications.update_pubkey_read_error', 'Не удалось прочитать файл ключа') : 'Не удалось прочитать файл ключа', 'error');
+        input.value = '';
+        if (window.resetModalFilePicker) window.resetModalFilePicker(input);
+    };
+    reader.readAsText(file);
+}
 
 function loadUpdateSettings() {
     fetch('get_editor_settings.php?t=' + Date.now())
