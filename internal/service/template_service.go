@@ -200,7 +200,7 @@ const defaultMainTemplateHTML = `<!DOCTYPE html>
         if(localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
         if(/Android/i.test(navigator.userAgent)) document.documentElement.classList.add('is-android');
     </script>
-    <link rel="stylesheet" href="assets/blog-post.css?v=1.0.9">
+    <link rel="stylesheet" href="assets/blog-post.css?v=1.1.0">
     <link rel="stylesheet" href="assets/katex/katex.min.css">
     <style>
 {{CUSTOM_FONTS}}
