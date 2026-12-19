@@ -29,7 +29,7 @@ func runCoreSuites(tr *TestRunner, baseURL, workspaceRoot string) {
 				if !strings.Contains(body, "NPBlog") || !strings.Contains(body, "templateManagerDialog") {
 					return fmt.Errorf("%s не содержит ожидаемую разметку редактора", route)
 				}
-				if strings.Contains(body, "{{CSRF_TOKEN}}") || strings.Contains(body, "{{VERSION}}") {
+				if strings.Contains(body, "{{CSRF_TOKEN}}") || strings.Contains(body, "{{VERSION}}") || strings.Contains(body, "{{VERSION_LABEL}}") {
 					return fmt.Errorf("%s содержит неподставленные шаблонные плейсхолдеры", route)
 				}
 			}

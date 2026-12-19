@@ -273,6 +273,11 @@ func (h *EditorPageHandler) renderEditor(w http.ResponseWriter, r *http.Request)
 	content = strings.ReplaceAll(content, "{{DATA_URL_PREFIX}}", fmt.Sprintf("/%s/", dataDirName))
 	content = strings.ReplaceAll(content, "{{IS_DEV_BUILD}}", fmt.Sprintf("%t", isDev))
 	content = strings.ReplaceAll(content, "{{VERSION}}", version)
+	versionLabel := "ver " + version
+	if isDev {
+		versionLabel += " dev"
+	}
+	content = strings.ReplaceAll(content, "{{VERSION_LABEL}}", versionLabel)
 	content = strings.ReplaceAll(content, "{{SETUP_DEFAULT_DATA_PATH}}", fmt.Sprintf("%q", defaultDataPath))
 	content = strings.ReplaceAll(content, "{{SETUP_HAS_PASSWORD}}", fmt.Sprintf("%t", hasPassword))
 	content = strings.ReplaceAll(content, "{{LOCK_BTN_DISPLAY}}", lockBtnDisplay)
