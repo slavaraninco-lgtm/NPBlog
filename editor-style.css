@@ -2787,6 +2787,120 @@ button:hover {
     animation: globalSectionIn var(--anim-dur-normal) var(--anim-ease-out) forwards;
 }
 
+/* ——— Раздел «О проекте» (глобальные параметры) ——— */
+.about-heading {
+    margin: 0 0 10px;
+    color: var(--text-color);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.about-description {
+    margin: 0 0 18px;
+    color: var(--text-color);
+    opacity: 0.8;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.about-facts {
+    margin-bottom: 20px;
+}
+
+.about-fact {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+}
+
+.about-fact:first-child {
+    border-top: 1px solid var(--border-color);
+}
+
+.about-fact-label {
+    flex: 0 0 150px;
+    color: var(--text-color);
+    opacity: 0.65;
+}
+
+.about-fact-value {
+    min-width: 0;
+    color: var(--text-color);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.about-dev-note {
+    margin-left: 5px;
+    color: var(--text-color);
+    opacity: 0.55;
+    font-size: 12px;
+}
+
+.about-links-title {
+    margin: 0 0 8px;
+    color: var(--text-color);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.about-links-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.about-link-line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.about-link-label {
+    flex: 0 0 150px;
+    color: var(--text-color);
+    opacity: 0.65;
+}
+
+.about-link {
+    color: var(--text-color);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+    transition: opacity var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.about-link:hover {
+    opacity: 0.7;
+}
+
+.about-link:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+@media (max-width: 560px) {
+    .about-fact,
+    .about-link-line {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .about-fact-label,
+    .about-link-label {
+        flex: 0 0 auto;
+    }
+}
+
 /* ——— Стили выбора языка (Global Settings Modal) ——— */
 .lang-search-wrap {
     position: relative;

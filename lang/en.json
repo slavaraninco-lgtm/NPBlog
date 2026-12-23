@@ -243,6 +243,7 @@
         "nav_seo": "SEO & Social",
         "nav_language": "Language",
         "nav_updates": "Updates",
+        "nav_about": "About project",
         "bg_section_title": "Article Background",
         "bg_desc": "Upload a background image that will be applied to all articles by default.",
         "bg_current_title": "Current Global Background:",
@@ -509,7 +510,15 @@
         "updates_check_now_btn": "🔍 Check for updates now",
         "updates_manual_title": "Manual update:",
         "updates_manual_desc": "Install update from a local .zip archive or roll back to a backup",
-        "updates_manual_open_btn": "📦 Manual update"
+        "updates_manual_open_btn": "📦 Manual update",
+        "about_description": "NPBlog is a lightweight blog platform with a powerful visual article editor, template support, media files, RSS feeds, and FTP publishing. Written in Go and distributed as a single executable without external dependencies.",
+        "about_version_label": "Version",
+        "about_dev_badge": "dev",
+        "about_developer_label": "Developer",
+        "about_links_title": "Useful links",
+        "about_link_main_title": "Main website",
+        "about_link_project_title": "Project website",
+        "about_link_github_title": "Project GitHub"
     },
     "setup": {
         "welcome_title": "NPBlog",

@@ -176,7 +176,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1797271887">
+    <link rel="stylesheet" href="editor-style.css?v=1797713000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -4438,6 +4438,7 @@ window.addEventListener('load', function() {
                     <button type="button" id="nav-btn-server" onclick="showGlobalSection('server')" class="global-nav-btn" data-section="server" data-i18n="settings.nav_server">Сервер</button>
                     <button type="button" id="nav-btn-updates" onclick="showGlobalSection('updates')" class="global-nav-btn" data-section="updates" data-i18n="settings.nav_updates">Обновления</button>
                     <button type="button" id="nav-btn-maintenance" onclick="showGlobalSection('maintenance')" class="global-nav-btn" data-section="maintenance" data-i18n="settings.nav_maintenance">Обслуживание</button>
+                    <button type="button" id="nav-btn-about" onclick="showGlobalSection('about')" class="global-nav-btn" data-section="about" data-i18n="settings.nav_about">О проекте</button>
                 </div>
                 <div class="global-nav-group">
                     <div class="global-nav-group-title" data-i18n="settings.nav_group_access">Доступ</div>
@@ -5401,6 +5402,41 @@ window.addEventListener('load', function() {
                         <button type="button" onclick="closeGlobalSettings(); openSystemUpdateModal();" class="modal-btn modal-btn-secondary" style="font-size: 12.5px;" data-i18n="settings.updates_manual_open_btn">
                             📦 Ручное обновление
                         </button>
+                    </div>
+                </div>
+
+                <!-- Секция 13: О проекте -->
+                <div id="globalSection-about" class="global-section" style="display: none;">
+                    <h4 class="about-heading">NPBlog Go</h4>
+                    <p class="about-description" data-i18n="settings.about_description">
+                        NPBlog — это лёгкая блог-платформа с мощным визуальным редактором статей, поддержкой шаблонов, медиафайлов, RSS-лент и публикации по FTP. Написана на Go и распространяется как единый исполняемый файл без внешних зависимостей.
+                    </p>
+                    <div class="about-facts">
+                        <div class="about-fact">
+                            <span class="about-fact-label" data-i18n="settings.about_version_label">Версия</span>
+                            <span class="about-fact-value">{{VERSION}}<span class="about-dev-note" id="aboutVersionDevBadge" style="display: none;" data-i18n="settings.about_dev_badge">dev</span></span>
+                        </div>
+                        <div class="about-fact">
+                            <span class="about-fact-label" data-i18n="settings.about_developer_label">Разработчик</span>
+                            <span class="about-fact-value">
+                                <a class="about-link" href="https://ftod.narod.ws/" target="_blank" rel="noopener noreferrer">Ftod</a>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="about-links-title" data-i18n="settings.about_links_title">Полезные ссылки</div>
+                    <div class="about-links-list">
+                        <div class="about-link-line">
+                            <span class="about-link-label" data-i18n="settings.about_link_main_title">Основной сайт разработчика</span>
+                            <a class="about-link" href="https://ftod.narod.ws/" target="_blank" rel="noopener noreferrer">https://ftod.narod.ws/</a>
+                        </div>
+                        <div class="about-link-line">
+                            <span class="about-link-label" data-i18n="settings.about_link_project_title">Сайт проекта</span>
+                            <a class="about-link" href="https://npblog.narod.ws/" target="_blank" rel="noopener noreferrer">https://npblog.narod.ws/</a>
+                        </div>
+                        <div class="about-link-line">
+                            <span class="about-link-label" data-i18n="settings.about_link_github_title">GitHub проекта</span>
+                            <a class="about-link" href="https://github.com/slavaraninco-lgtm/NPBlog" target="_blank" rel="noopener noreferrer">https://github.com/slavaraninco-lgtm/NPBlog</a>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -9155,7 +9191,8 @@ function showGlobalSection(sectionName) {
         'language': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_language', 'Язык') : 'Язык'),
         'updates': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_updates', 'Обновления') : 'Обновления'),
         'server': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_server', 'Сервер') : 'Сервер'),
-        'maintenance': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_maintenance', 'Обслуживание') : 'Обслуживание')
+        'maintenance': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_maintenance', 'Обслуживание') : 'Обслуживание'),
+        'about': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_about', 'О проекте') : 'О проекте')
     };
     document.getElementById('globalSectionTitle').textContent = titles[sectionName] || '';
     
@@ -9192,6 +9229,18 @@ function showGlobalSection(sectionName) {
         loadUpdateSettings();
     } else if (sectionName === 'server') {
         loadServerSettings();
+    } else if (sectionName === 'about') {
+        loadAboutSection();
+    }
+}
+
+/**
+ * Показывает бейдж dev рядом с версией в разделе «О проекте».
+ */
+function loadAboutSection() {
+    const devBadge = document.getElementById('aboutVersionDevBadge');
+    if (devBadge) {
+        devBadge.style.display = window.isDevBuild ? 'inline' : 'none';
     }
 }
 

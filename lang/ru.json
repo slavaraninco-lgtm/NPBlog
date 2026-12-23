@@ -243,6 +243,7 @@
         "nav_seo": "SEO и соцсети",
         "nav_language": "Язык",
         "nav_updates": "Обновления",
+        "nav_about": "О проекте",
         "bg_section_title": "Фон статей",
         "bg_desc": "Загрузите фоновое изображение, которое будет применяться ко всем статьям по умолчанию.",
         "bg_current_title": "Текущий глобальный фон:",
@@ -509,7 +510,15 @@
         "updates_check_now_btn": "🔍 Проверить обновления сейчас",
         "updates_manual_title": "Ручное обновление:",
         "updates_manual_desc": "Установка обновления из локального .zip архива или откат на бэкап",
-        "updates_manual_open_btn": "📦 Ручное обновление"
+        "updates_manual_open_btn": "📦 Ручное обновление",
+        "about_description": "NPBlog — это лёгкая блог-платформа с мощным визуальным редактором статей, поддержкой шаблонов, медиафайлов, RSS-лент и публикации по FTP. Написана на Go и распространяется как единый исполняемый файл без внешних зависимостей.",
+        "about_version_label": "Версия",
+        "about_dev_badge": "dev",
+        "about_developer_label": "Разработчик",
+        "about_links_title": "Полезные ссылки",
+        "about_link_main_title": "Основной сайт",
+        "about_link_project_title": "Сайт проекта",
+        "about_link_github_title": "GitHub проекта"
     },
     "setup": {
         "welcome_title": "NPBlog",
