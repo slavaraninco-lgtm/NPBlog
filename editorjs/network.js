@@ -64,23 +64,31 @@ function loadPosts() {
             const btnEdit = window.t ? window.t('header.manage_posts_edit', 'Изменить') : 'Изменить';
             const btnExtra = window.t ? window.t('header.manage_posts_extra', 'Дополнительно') : 'Дополнительно';
             const btnDelete = window.t ? window.t('header.manage_posts_delete', 'Удалить') : 'Удалить';
+            const btnPreview = window.t ? window.t('header.manage_posts_preview', 'Просмотреть') : 'Просмотреть';
+            const previewTitle = window.t ? window.t('header.manage_posts_preview_title', 'Открыть статью в новой вкладке') : 'Открыть статью в новой вкладке';
             const titlePin = window.t ? window.t('header.manage_posts_pin', 'Закрепить статью') : 'Закрепить статью';
             const titleUnpin = window.t ? window.t('header.manage_posts_unpin', 'Открепить статью') : 'Открепить статью';
+            const blogUrlPrefix = String(window.DATA_URL_PREFIX || '/data/').replace(/\/?$/, '/');
 
             postsList.innerHTML = '<ul class="post-list">' +
                 sortedPosts.map(post => {
                     const isPinned = !!post.pinned;
                     const pinTitle = isPinned ? titleUnpin : titlePin;
+                    const postFilename = post.filename || ('post-' + post.id + '.html');
+                    const previewUrl = blogUrlPrefix + 'blog/' + encodeURIComponent(postFilename);
                     return `
                         <li class="post-item ${isPinned ? 'is-pinned' : ''}" data-post-id="${post.id}">
-                            <button type="button" class="post-pin-btn ${isPinned ? 'pinned' : ''}" 
-                                onclick="togglePinPost(${post.id}, event)" 
-                                title="${escapeHtml(pinTitle)}" 
-                                aria-label="${escapeHtml(pinTitle)}">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="${isPinned ? '#f59e0b' : 'none'}" stroke="${isPinned ? '#f59e0b' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                                </svg>
-                            </button>
+                            <div class="post-item-top-actions">
+                                <a class="post-preview-btn" href="${escapeHtml(previewUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(previewTitle)}" aria-label="${escapeHtml(previewTitle)}">${escapeHtml(btnPreview)}</a>
+                                <button type="button" class="post-pin-btn ${isPinned ? 'pinned' : ''}"
+                                    onclick="togglePinPost(${post.id}, event)"
+                                    title="${escapeHtml(pinTitle)}"
+                                    aria-label="${escapeHtml(pinTitle)}">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="${isPinned ? '#f59e0b' : 'none'}" stroke="${isPinned ? '#f59e0b' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                    </svg>
+                                </button>
+                            </div>
                             <div class="post-item-title">${escapeHtml(post.title)}</div>
                             <span class="post-item-date">${escapeHtml(post.date)}</span>
                             <div class="post-item-actions">

@@ -95,6 +95,8 @@
         "manage_posts_edit": "Изменить",
         "manage_posts_extra": "Дополнительно",
         "manage_posts_delete": "Удалить",
+        "manage_posts_preview": "Просмотреть",
+        "manage_posts_preview_title": "Открыть статью в новой вкладке",
         "manage_posts_pin": "Закрепить статью",
         "manage_posts_unpin": "Открепить статью",
         "manage_posts_pinned_success": "Статья закреплена",

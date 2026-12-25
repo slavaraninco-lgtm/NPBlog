@@ -95,6 +95,8 @@
         "manage_posts_edit": "Edit",
         "manage_posts_extra": "More",
         "manage_posts_delete": "Delete",
+        "manage_posts_preview": "View",
+        "manage_posts_preview_title": "Open article in a new tab",
         "manage_posts_pin": "Pin article",
         "manage_posts_unpin": "Unpin article",
         "manage_posts_pinned_success": "Article pinned",
