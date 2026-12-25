@@ -11349,6 +11349,13 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
     padding: 5px 8px;
 }
 
+/* Экранная клавиатура MathLive должна отображаться поверх модального окна конструктора формул */
+body > .ML__keyboard {
+    --keyboard-zindex: calc(var(--modal-z-index-base, 10000) + 50) !important;
+    --_keyboard-zindex: calc(var(--modal-z-index-base, 10000) + 50) !important;
+    z-index: calc(var(--modal-z-index-base, 10000) + 50) !important;
+}
+
 /* Контейнер и сам MathLive <math-field> */
 .formula-visual-field-container {
     width: 100%;

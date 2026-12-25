@@ -1,16 +1,44 @@
 {
-    "247ed6fa5fabbb283fd7a89a7d749326c6882cb9c97f09c90d50132383e4ef20": {
-        "id": "247ed6fa5fabbb283fd7a89a7d749326c6882cb9c97f09c90d50132383e4ef20",
+    "76db8e8af5b406aa6029190b4d4b2b5fbcdccf4c4b858777feffd04fabed3cf2": {
+        "id": "76db8e8af5b406aa6029190b4d4b2b5fbcdccf4c4b858777feffd04fabed3cf2",
         "authenticated": true,
-        "auth_time": 1797955365,
-        "csrf_token": "c160d95d4c2d7bf653f971688d226683285f58663fa039f02aa2d0d2576f78d5",
+        "auth_time": 1798135185,
+        "csrf_token": "bed8fe752c80d1ba52b4cd69abfe371fa10ffd1d63d9b86b8eabc83fb4a07155",
         "active_blog_path": "data",
         "editor_language": "ru",
         "ip": "127.0.0.1",
         "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
         "device": "Linux",
         "browser": "Firefox 162",
-        "created_at": 1797955365,
-        "last_activity": 1798038420
+        "created_at": 1798135185,
+        "last_activity": 1798135480
+    },
+    "96ca332fe6fec1ec11abc91cd1ee1e5e1e723fc48f05b0a8e7b797f7092ed013": {
+        "id": "96ca332fe6fec1ec11abc91cd1ee1e5e1e723fc48f05b0a8e7b797f7092ed013",
+        "authenticated": true,
+        "auth_time": 1798135488,
+        "csrf_token": "19dae87d54e0b1e07682407e80c6670ca0de76c335bd5f348e4cab945c8d25f6",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
+        "device": "Linux",
+        "browser": "Firefox 162",
+        "created_at": 1798135488,
+        "last_activity": 1798216120
+    },
+    "ec136238d1fe97559023ed6c26c2f77f18edffab6275890d886c020368a226d1": {
+        "id": "ec136238d1fe97559023ed6c26c2f77f18edffab6275890d886c020368a226d1",
+        "authenticated": true,
+        "auth_time": 1798136714,
+        "csrf_token": "4fef7f676b41c8827f910f536e22634469089924c4d1cee3df565d7b4c83bae9",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "::1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+        "device": "Linux",
+        "browser": "Chrome 159",
+        "created_at": 1798136714,
+        "last_activity": 1798136714
     }
 }
