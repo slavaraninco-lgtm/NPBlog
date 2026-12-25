@@ -227,10 +227,39 @@
             // 4. Clean stray empty inline elements without touching caret
             DOM.cleanEmptyInline(editor, true);
 
-            // 5. Formula widgets integrity
+            // 5. Spoiler blocks integrity (merge duplicate spoiler-content wrappers)
+            DOM.normalizeSpoilers(editor);
+
+            // 6. Formula widgets integrity
             if (typeof window.refreshAllFormulasInEditor === 'function') {
                 window.refreshAllFormulasInEditor(editor);
             }
+        },
+
+        normalizeSpoilers(root) {
+            const container = root || DOM.getEditor();
+            if (!container) return;
+
+            container.querySelectorAll('.spoiler-block').forEach(function (spoiler) {
+                const contents = Array.from(spoiler.children).filter(function (el) {
+                    return el.classList && el.classList.contains('spoiler-content');
+                });
+                if (contents.length <= 1) return;
+
+                const primary = contents[0];
+                for (let i = 1; i < contents.length; i++) {
+                    const extra = contents[i];
+                    if (!DOM.isEmpty(extra) && !(extra.innerHTML.trim() === '<br>' || extra.innerHTML.trim() === '<br/>')) {
+                        if (primary.innerHTML.trim() === '' || primary.innerHTML.trim() === '<br>' || primary.innerHTML.trim() === '<br/>') {
+                            primary.innerHTML = '';
+                        }
+                        while (extra.firstChild) {
+                            primary.appendChild(extra.firstChild);
+                        }
+                    }
+                    extra.parentNode.removeChild(extra);
+                }
+            });
         },
 
         cleanEmptyInline(root, skipActive = false) {
@@ -1397,6 +1426,41 @@
                 }
             }
 
+            // 8b. Direct text inside .spoiler-content: split into paragraphs within the same wrapper
+            if (block && block.classList && block.classList.contains('spoiler-content')) {
+                e.preventDefault();
+                range.deleteContents();
+
+                const beforeRange = document.createRange();
+                beforeRange.selectNodeContents(block);
+                try {
+                    beforeRange.setEnd(range.startContainer, range.startOffset);
+                } catch (err) { }
+
+                const beforeContent = beforeRange.extractContents();
+                const afterContent = document.createDocumentFragment();
+                while (block.firstChild) afterContent.appendChild(block.firstChild);
+                block.innerHTML = '';
+
+                const beforeP = document.createElement('p');
+                beforeP.appendChild(beforeContent);
+                if (DOM.isEmpty(beforeP)) beforeP.innerHTML = '<br>';
+
+                const afterP = document.createElement('p');
+                afterP.appendChild(afterContent);
+                if (DOM.isEmpty(afterP) && !afterP.querySelector('img, video, audio, iframe, table, hr')) {
+                    afterP.innerHTML = '<br>';
+                }
+
+                block.appendChild(beforeP);
+                block.appendChild(afterP);
+                SelectionManager.setCursorToStart(afterP);
+                SelectionManager.save();
+                if (typeof saveToHistory === 'function') saveToHistory();
+                editor.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
+
             // 9. Standard Paragraph Split (<p>, <div>)
             e.preventDefault();
             if (!block || block === editor) {
@@ -1439,7 +1503,7 @@
                     }
 
                     const newBlock = document.createElement('p');
-                    if (block.className) newBlock.className = block.className;
+                    if (block.className && !block.classList.contains('spoiler-content')) newBlock.className = block.className;
                     if (block.style.cssText) newBlock.style.cssText = block.style.cssText;
 
                     newBlock.appendChild(afterContent);
@@ -1943,6 +2007,7 @@
             });
 
             DOM.cleanEmptyInline(temp, false);
+            DOM.normalizeSpoilers(temp);
 
             // Normalize empty paragraphs to have <br>
             temp.querySelectorAll('p, div').forEach(b => {

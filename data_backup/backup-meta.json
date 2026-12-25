@@ -11,6 +11,18 @@
             }
         ]
     },
+    "2": {
+        "postId": 2,
+        "postTitle": "тест",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "2-1.html",
+                "date": "25.12.2026 19:42",
+                "title": "тест"
+            }
+        ]
+    },
     "deleted_1_1795904957": {
         "postId": 0,
         "postTitle": "[УДАЛЕНО] тест",

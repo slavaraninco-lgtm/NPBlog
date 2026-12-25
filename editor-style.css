@@ -2848,6 +2848,10 @@ button:hover {
     font-weight: 600;
 }
 
+.about-testers-list {
+    margin-bottom: 20px;
+}
+
 .about-links-list {
     display: flex;
     flex-direction: column;

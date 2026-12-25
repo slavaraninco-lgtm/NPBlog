@@ -3467,25 +3467,167 @@ function extractVimeoId(url) {
 // Переменная для хранения выделенного текста для spoiler
 let savedSpoilerText = '';
 let savedSpoilerRange = null;
+let savedSpoilerCodeRange = null;
+let isSpoilerDialogActive = false;
+
+/**
+ * Находит ближайший spoiler-блок вокруг узла (для защиты от вложенных спойлеров).
+ * @param {Node|null} node
+ * @param {HTMLElement} editor
+ * @returns {HTMLElement|null}
+ */
+function getEnclosingSpoilerBlock(node, editor) {
+    let el = node && node.nodeType === Node.ELEMENT_NODE ? node : (node ? node.parentElement : null);
+    while (el && el !== editor) {
+        if (el.classList && el.classList.contains('spoiler-block')) {
+            return el;
+        }
+        el = el.parentElement;
+    }
+    return null;
+}
+
+/**
+ * Убирает вложенные spoiler-блоки из HTML-фрагмента, чтобы не создавать двойные спойлеры.
+ * @param {string} html
+ * @returns {DocumentFragment}
+ */
+function buildSpoilerContentFragment(html) {
+    const temp = document.createElement('div');
+    temp.innerHTML = html || 'Содержимое блока';
+
+    // Разворачиваем любые вложенные details.spoiler-block в их содержимое.
+    Array.from(temp.querySelectorAll('.spoiler-block')).forEach(function (nested) {
+        const fragment = document.createDocumentFragment();
+        const nestedSummary = nested.querySelector('summary');
+        if (nestedSummary && nestedSummary.textContent.trim()) {
+            const titleLine = document.createElement('p');
+            titleLine.textContent = nestedSummary.textContent.trim();
+            fragment.appendChild(titleLine);
+        }
+        const nestedContent = nested.querySelector('.spoiler-content');
+        if (nestedContent) {
+            while (nestedContent.firstChild) fragment.appendChild(nestedContent.firstChild);
+        } else {
+            while (nested.firstChild) fragment.appendChild(nested.firstChild);
+        }
+        nested.parentNode.replaceChild(fragment, nested);
+    });
+
+    // Убираем одиночные summary/spoiler-content, попавшие в выделение частично.
+    Array.from(temp.querySelectorAll('summary')).forEach(function (summary) {
+        const titleLine = document.createElement('p');
+        titleLine.textContent = summary.textContent.trim();
+        summary.parentNode.replaceChild(titleLine, summary);
+    });
+    Array.from(temp.querySelectorAll('.spoiler-content')).forEach(function (contentNode) {
+        const fragment = document.createDocumentFragment();
+        while (contentNode.firstChild) fragment.appendChild(contentNode.firstChild);
+        contentNode.parentNode.replaceChild(fragment, contentNode);
+    });
+
+    const fragment = document.createDocumentFragment();
+    while (temp.firstChild) fragment.appendChild(temp.firstChild);
+    return fragment;
+}
+
+/**
+ * Вставляет spoiler-блок в визуальном редакторе в позицию курсора/выделения.
+ * @param {HTMLElement} editor
+ * @param {Range} range
+ * @param {HTMLElement} detailsEl
+ */
+function insertSpoilerVisual(editor, range, detailsEl) {
+    const hasVisualEngine = typeof VisualEngine !== 'undefined';
+    const block = hasVisualEngine && VisualEngine.getClosestBlock
+        ? VisualEngine.getClosestBlock(range.startContainer, editor)
+        : null;
+
+    if (!block || block === editor) {
+        range.insertNode(detailsEl);
+        return;
+    }
+
+    const isMediaBlock = !!block.querySelector('img, video, audio, iframe, table, hr');
+    if (hasVisualEngine && VisualEngine.isEmpty(block) && !isMediaBlock) {
+        block.parentNode.replaceChild(detailsEl, block);
+        return;
+    }
+
+    if (hasVisualEngine && VisualEngine.isCaretAtStartOfBlock(block, range)) {
+        block.parentNode.insertBefore(detailsEl, block);
+        return;
+    }
+
+    if (hasVisualEngine && VisualEngine.isCaretAtEndOfBlock(block, range)) {
+        block.parentNode.insertBefore(detailsEl, block.nextSibling);
+        return;
+    }
+
+    // Курсор в середине строки: делим блок на до/после и вставляем спойлер между ними.
+    const afterRange = document.createRange();
+    afterRange.setStart(range.endContainer, range.endOffset);
+    afterRange.setEndAfter(block.lastChild || block);
+    const afterContent = afterRange.extractContents();
+
+    const newBlock = block.cloneNode(false);
+    newBlock.removeAttribute('id');
+    if (block.className) newBlock.className = block.className;
+    if (block.style.cssText) newBlock.style.cssText = block.style.cssText;
+    newBlock.appendChild(afterContent);
+    if (hasVisualEngine && VisualEngine.isEmpty(newBlock) && !newBlock.querySelector('img, video, audio, iframe, table, hr')) {
+        newBlock.innerHTML = '<br>';
+    }
+
+    const parent = block.parentNode;
+    const next = block.nextSibling;
+    parent.insertBefore(detailsEl, next);
+    parent.insertBefore(newBlock, next);
+}
 
 function openSpoilerDialog() {
     savedSpoilerText = '';
     savedSpoilerRange = null;
+    savedSpoilerCodeRange = null;
+    isSpoilerDialogActive = true;
 
     if (editorMode === 'visual') {
+        const editor = document.getElementById('contentVisual');
         const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-            const range = sel.getRangeAt(0);
-            savedSpoilerRange = range.cloneRange();
+        let range = null;
+
+        if (editor && sel && sel.rangeCount > 0) {
+            const currentRange = sel.getRangeAt(0);
+            if (currentRange.commonAncestorContainer && editor.contains(currentRange.commonAncestorContainer)) {
+                range = currentRange.cloneRange();
+            }
+        }
+
+        // Если фокус уже перешёл на кнопку панели, используем последнюю сохранённую позицию курсора.
+        if (!range && editor) {
+            const saved = (typeof window.getSavedRange === 'function' ? window.getSavedRange() : null) || window.savedRange;
+            if (saved && saved.commonAncestorContainer && editor.contains(saved.commonAncestorContainer)) {
+                range = saved.cloneRange();
+            }
+        }
+
+        if (range) {
+            savedSpoilerRange = range;
             const container = document.createElement('div');
             container.appendChild(range.cloneContents());
             savedSpoilerText = container.innerHTML;
+            if (typeof VisualEngine !== 'undefined' && VisualEngine.saveSelection) {
+                VisualEngine.saveSelection(range);
+            }
         }
     } else if (editorMode === 'code') {
         const ta = document.getElementById('content');
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        savedSpoilerText = ta.value.substring(start, end);
+        if (ta) {
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            savedSpoilerCodeRange = { start: start, end: end };
+            savedSpoilerText = ta.value.substring(start, end);
+        }
     }
 
     if (window.Modal) {
@@ -3502,6 +3644,7 @@ function openSpoilerDialog() {
 }
 
 function closeSpoilerDialog() {
+    isSpoilerDialogActive = false;
     if (window.Modal) {
         Modal.close('#spoilerDialog');
     } else {
@@ -3510,82 +3653,96 @@ function closeSpoilerDialog() {
     }
     savedSpoilerText = '';
     savedSpoilerRange = null;
+    savedSpoilerCodeRange = null;
 }
 
 function insertSpoiler() {
+    // Защита от повторного срабатывания (Enter + повторное нажатие/двойной клик).
+    if (!isSpoilerDialogActive) return;
+    isSpoilerDialogActive = false;
+
     const title = document.getElementById('spoilerTitle').value.trim() || 'Подробности';
+    const selectedText = savedSpoilerText || 'Содержимое блока';
+    const selectedRange = savedSpoilerRange ? savedSpoilerRange.cloneRange() : null;
+    const codeRange = savedSpoilerCodeRange ? { start: savedSpoilerCodeRange.start, end: savedSpoilerCodeRange.end } : null;
 
-    let selectedText = savedSpoilerText || 'Содержимое блока';
+    savedSpoilerText = '';
+    savedSpoilerRange = null;
+    savedSpoilerCodeRange = null;
 
-    const spoilerHtml = `<details class="spoiler-block"><summary class="spoiler-title">${title}</summary><div class="spoiler-content">${selectedText}</div></details>`;
+    const detailsEl = document.createElement('details');
+    detailsEl.className = 'spoiler-block';
+
+    const summaryEl = document.createElement('summary');
+    summaryEl.className = 'spoiler-title';
+    summaryEl.textContent = title;
+
+    const contentEl = document.createElement('div');
+    contentEl.className = 'spoiler-content';
+    const contentFragment = buildSpoilerContentFragment(selectedText);
+    const blockTagNames = ['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'TABLE', 'DETAILS', 'HR', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER'];
+    const hasBlockChild = Array.from(contentFragment.childNodes).some(function (node) {
+        return node.nodeType === Node.ELEMENT_NODE && blockTagNames.indexOf(node.tagName) !== -1;
+    });
+    if (hasBlockChild) {
+        contentEl.appendChild(contentFragment);
+    } else {
+        const paragraph = document.createElement('p');
+        paragraph.appendChild(contentFragment);
+        contentEl.appendChild(paragraph);
+    }
+
+    detailsEl.appendChild(summaryEl);
+    detailsEl.appendChild(contentEl);
 
     if (editorMode === 'code') {
         const ta = document.getElementById('content');
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        const before = ta.value.substring(0, start);
-        const after = ta.value.substring(end);
-        ta.value = before + spoilerHtml + after;
-        const newPos = start + spoilerHtml.length;
-        ta.setSelectionRange(newPos, newPos);
-        ta.focus();
+        if (ta) {
+            const start = codeRange ? codeRange.start : ta.selectionStart;
+            const end = codeRange ? codeRange.end : ta.selectionEnd;
+            const before = ta.value.substring(0, start);
+            const after = ta.value.substring(end);
+            const spoilerHtml = detailsEl.outerHTML;
+            ta.value = before + spoilerHtml + after;
+            const newPos = start + spoilerHtml.length;
+            ta.setSelectionRange(newPos, newPos);
+            ta.focus();
+        }
     } else {
         const editor = document.getElementById('contentVisual');
-        if (!editor) return;
-
-        const sel = window.getSelection();
-        let range = savedSpoilerRange || (sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null);
-
-        if (savedSpoilerRange) {
-            if (sel) {
-                sel.removeAllRanges();
-                sel.addRange(savedSpoilerRange);
-            }
-            savedSpoilerRange.deleteContents();
-            range = savedSpoilerRange;
+        if (!editor) {
+            closeSpoilerDialog();
+            return;
         }
 
-        const temp = document.createElement('div');
-        temp.innerHTML = spoilerHtml;
-        const detailsEl = temp.firstElementChild;
-
-        if (!range || !range.commonAncestorContainer || (typeof VisualEngine !== 'undefined' && VisualEngine.isInsideEditor ? !VisualEngine.isInsideEditor(range.commonAncestorContainer) : !editor.contains(range.commonAncestorContainer))) {
-            editor.appendChild(detailsEl);
-        } else {
-            let block = (typeof VisualEngine !== 'undefined' && VisualEngine.getClosestBlock)
-                ? VisualEngine.getClosestBlock(range.startContainer)
-                : null;
-
-            if (!block || block === editor) {
-                range.insertNode(detailsEl);
-            } else if (typeof VisualEngine !== 'undefined' && VisualEngine.isEmpty(block) && !block.querySelector('img, video, audio, iframe, table, hr')) {
-                block.parentNode.replaceChild(detailsEl, block);
-            } else if (typeof VisualEngine !== 'undefined' && VisualEngine.isCaretAtStartOfBlock(block, range)) {
-                block.parentNode.insertBefore(detailsEl, block);
-            } else if (typeof VisualEngine !== 'undefined' && VisualEngine.isCaretAtEndOfBlock(block, range)) {
-                block.parentNode.insertBefore(detailsEl, block.nextSibling);
+        let range = selectedRange;
+        if (!range || !range.commonAncestorContainer || !editor.contains(range.commonAncestorContainer)) {
+            const sel = window.getSelection();
+            const currentRange = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+            if (currentRange && currentRange.commonAncestorContainer && editor.contains(currentRange.commonAncestorContainer)) {
+                range = currentRange.cloneRange();
             } else {
-                const afterRange = document.createRange();
-                afterRange.setStart(range.endContainer, range.endOffset);
-                afterRange.setEndAfter(block.lastChild || block);
-                const afterContent = afterRange.extractContents();
-
-                const newBlock = document.createElement(block.tagName === 'DIV' ? 'div' : 'p');
-                if (block.className) newBlock.className = block.className;
-                if (block.style.cssText) newBlock.style.cssText = block.style.cssText;
-                newBlock.appendChild(afterContent);
-
-                const parent = block.parentNode;
-                const next = block.nextSibling;
-
-                parent.insertBefore(detailsEl, next);
-                parent.insertBefore(newBlock, next);
+                range = null;
             }
         }
 
-        const spoilerContent = detailsEl.querySelector('.spoiler-content');
-        if (spoilerContent && typeof VisualEngine !== 'undefined') {
-            VisualEngine.setCursorToEnd(spoilerContent);
+        if (range) {
+            const enclosingSpoiler = getEnclosingSpoilerBlock(range.startContainer, editor);
+            if (enclosingSpoiler) {
+                if (!range.collapsed) range.deleteContents();
+                // Не вкладываем спойлер в существующий — ставим следующим блоком.
+                enclosingSpoiler.parentNode.insertBefore(detailsEl, enclosingSpoiler.nextSibling);
+            } else {
+                if (!range.collapsed) range.deleteContents();
+                range.collapse(true);
+                insertSpoilerVisual(editor, range, detailsEl);
+            }
+        } else {
+            editor.appendChild(detailsEl);
+        }
+
+        if (typeof VisualEngine !== 'undefined') {
+            VisualEngine.setCursorToEnd(contentEl.lastElementChild || contentEl);
             VisualEngine.saveSelection();
         }
         editor.dispatchEvent(new Event('input', { bubbles: true }));
