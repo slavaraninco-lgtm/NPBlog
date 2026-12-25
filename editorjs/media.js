@@ -352,6 +352,37 @@ document.addEventListener('DOMContentLoaded', function () {
         const clipboardData = e.clipboardData || e.originalEvent?.clipboardData;
         if (!clipboardData) return;
 
+        // Inside spoilers allow plain text only; never replace or remove the spoiler structure
+        const visualEditorForPaste = document.getElementById('contentVisual');
+        const pasteSel = window.getSelection();
+        if (editorMode === 'visual' && visualEditorForPaste && pasteSel && pasteSel.rangeCount > 0) {
+            const pasteRange = pasteSel.getRangeAt(0);
+            if (pasteRange && pasteRange.commonAncestorContainer && visualEditorForPaste.contains(pasteRange.commonAncestorContainer)) {
+                const startNode = pasteRange.startContainer;
+                const startEl = startNode.nodeType === Node.ELEMENT_NODE ? startNode : startNode.parentElement;
+                const spoilerBlock = startEl && startEl.closest ? startEl.closest('.spoiler-block') : null;
+                const touchesStructure = !pasteRange.collapsed && typeof window.isRangeTouchingSpoilerStructure === 'function' && window.isRangeTouchingSpoilerStructure(pasteRange);
+                if ((spoilerBlock && visualEditorForPaste.contains(spoilerBlock)) || touchesStructure) {
+                    e.preventDefault();
+                    if (touchesStructure) return;
+                    const plainText = clipboardData.getData('text/plain');
+                    if (plainText) {
+                        try {
+                            document.execCommand('insertText', false, plainText);
+                        } catch (err) { }
+                        if (typeof markEditorDirty === 'function') markEditorDirty();
+                        if (typeof saveToHistory === 'function') saveToHistory();
+                    } else if (typeof showNotification === 'function') {
+                        const msg = window.t
+                            ? window.t('notifications.spoiler_paste_text_only', 'Внутри сворачиваемого блока можно вставлять только текст')
+                            : 'Внутри сворачиваемого блока можно вставлять только текст';
+                        showNotification(msg, 'warning');
+                    }
+                    return;
+                }
+            }
+        }
+
         const items = clipboardData.items;
         let imageItem = null;
         if (items) {
@@ -481,7 +512,7 @@ function initEditorMediaDragDrop() {
         // Media is atomic: dropping over its upper/lower half inserts beside it,
         // never inside a caption, upload card or non-editable image wrapper.
         const hit = document.elementFromPoint(clientX, clientY);
-        const media = hit && hit.closest('.blog-image-align-wrap, [contenteditable="false"]');
+        const media = hit && hit.closest('.blog-image-align-wrap, .spoiler-block, [contenteditable="false"]');
         if (media && visualEditor.contains(media)) {
             const range = document.createRange();
             const rect = media.getBoundingClientRect();
@@ -2188,11 +2219,98 @@ function initGlobalMediaOverlayDOM() {
     });
 }
 
+var activeSpoilerOverlayTarget = null;
+
+function initGlobalSpoilerOverlayDOM() {
+    if (document.getElementById('editorGlobalSpoilerOverlay')) return;
+
+    var overlay = document.createElement('div');
+    overlay.id = 'editorGlobalSpoilerOverlay';
+    overlay.className = 'editor-global-spoiler-overlay';
+    overlay.style.cssText = 'display: none; position: absolute; pointer-events: none; z-index: 991;';
+
+    var deleteTitle = window.t ? window.t('common.delete', 'Удалить') : 'Удалить';
+    overlay.innerHTML =
+        '<div class="spoiler-overlay-outline"></div>' +
+        '<div class="image-toolbar spoiler-toolbar">' +
+        '    <button type="button" class="image-toolbar-btn" data-action="delete" title="' + deleteTitle + '" aria-label="' + deleteTitle + '">🗑</button>' +
+        '</div>';
+
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', function (e) {
+        var btn = e.target.closest('.image-toolbar-btn[data-action="delete"]');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        var target = activeSpoilerOverlayTarget;
+        if (!target || !target.parentNode) return;
+
+        var confirmMsg = window.t
+            ? window.t('notifications.spoiler_delete_confirm', 'Удалить сворачиваемый блок?')
+            : 'Удалить сворачиваемый блок?';
+        showConfirm(confirmMsg).then(function (result) {
+            if (!result) return;
+            if (target.parentNode) target.parentNode.removeChild(target);
+            hideGlobalSpoilerOverlay();
+
+            var ve = document.getElementById('contentVisual');
+            if (ve) {
+                if (window.VisualEngine && typeof window.VisualEngine.normalizeDOM === 'function') {
+                    window.VisualEngine.normalizeDOM(ve);
+                }
+                ve.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (typeof saveToHistory === 'function') saveToHistory();
+            if (typeof markEditorDirty === 'function') markEditorDirty();
+        });
+    });
+}
+
+function showGlobalSpoilerOverlay(spoilerEl) {
+    if (editorMode !== 'visual' || !spoilerEl) return;
+    initGlobalSpoilerOverlayDOM();
+    activeSpoilerOverlayTarget = spoilerEl;
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (!overlay) return;
+    overlay.style.display = 'block';
+    updateGlobalSpoilerOverlayPosition();
+}
+
+function hideGlobalSpoilerOverlay() {
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (overlay) overlay.style.display = 'none';
+    activeSpoilerOverlayTarget = null;
+}
+
+function updateGlobalSpoilerOverlayPosition() {
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (!overlay || overlay.style.display === 'none' || !activeSpoilerOverlayTarget) return;
+    if (!document.body.contains(activeSpoilerOverlayTarget)) {
+        hideGlobalSpoilerOverlay();
+        return;
+    }
+    var rect = activeSpoilerOverlayTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+        hideGlobalSpoilerOverlay();
+        return;
+    }
+    overlay.style.left = (rect.left + window.scrollX) + 'px';
+    overlay.style.top = (rect.top + window.scrollY) + 'px';
+    overlay.style.width = rect.width + 'px';
+    overlay.style.height = rect.height + 'px';
+}
+
+window.hideGlobalSpoilerOverlay = hideGlobalSpoilerOverlay;
+window.updateGlobalSpoilerOverlayPosition = updateGlobalSpoilerOverlayPosition;
+
 function initImageAlignmentHandlers() {
     var ve = document.getElementById('contentVisual');
     if (!ve) return;
 
     initGlobalMediaOverlayDOM();
+    initGlobalSpoilerOverlayDOM();
 
     ve.addEventListener('mouseover', function (e) {
         if (editorMode !== 'visual' || isResizingMedia) return;
@@ -2207,6 +2325,12 @@ function initImageAlignmentHandlers() {
         }
         if (mediaWrap) {
             showGlobalMediaOverlay(mediaWrap);
+            hideGlobalSpoilerOverlay();
+            return;
+        }
+        var spoilerBlock = e.target.closest && e.target.closest('.spoiler-block');
+        if (spoilerBlock && ve.contains(spoilerBlock)) {
+            showGlobalSpoilerOverlay(spoilerBlock);
         }
     });
 
@@ -2228,9 +2352,45 @@ function initImageAlignmentHandlers() {
         }
         if (mediaWrap) {
             showGlobalMediaOverlay(mediaWrap);
+            hideGlobalSpoilerOverlay();
+            return;
+        }
+        var spoilerBlock = e.target.closest && e.target.closest('.spoiler-block');
+        if (spoilerBlock && ve.contains(spoilerBlock)) {
+            showGlobalSpoilerOverlay(spoilerBlock);
         }
     });
+
+    ve.addEventListener('toggle', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('spoiler-block')) {
+            updateGlobalSpoilerOverlayPosition();
+        }
+    }, true);
 }
+
+document.addEventListener('mousemove', function (e) {
+    if (editorMode !== 'visual') {
+        hideGlobalSpoilerOverlay();
+        return;
+    }
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (!overlay || overlay.style.display === 'none') return;
+
+    var target = e.target;
+    var insideActive = activeSpoilerOverlayTarget && activeSpoilerOverlayTarget.contains(target);
+    var insideOverlay = overlay.contains(target);
+    if (!insideActive && !insideOverlay) {
+        var newSpoiler = target && target.closest ? target.closest('.spoiler-block') : null;
+        if (newSpoiler) {
+            showGlobalSpoilerOverlay(newSpoiler);
+        } else {
+            hideGlobalSpoilerOverlay();
+        }
+    }
+});
+
+window.addEventListener('scroll', updateGlobalSpoilerOverlayPosition, { capture: true, passive: true });
+window.addEventListener('resize', updateGlobalSpoilerOverlayPosition);
 
 document.addEventListener('mousemove', function (e) {
     if (isResizingMedia && activeTarget) {

@@ -331,6 +331,99 @@
     };
 
     /**
+     * Находит ближайший защищённый spoiler-блок вокруг узла.
+     * @param {Node|null} node
+     * @param {HTMLElement} [editor]
+     * @returns {HTMLElement|null}
+     */
+    function getSpoilerAncestor(node, editor) {
+        let el = node && node.nodeType === Node.ELEMENT_NODE ? node : (node ? node.parentElement : null);
+        const root = editor || DOM.getEditor();
+        while (el && el !== root) {
+            if (el.classList && el.classList.contains('spoiler-block')) return el;
+            el = el.parentElement;
+        }
+        return null;
+    }
+
+    /**
+     * Проверяет, затронет ли выделение structural-элементы сворачиваемого блока.
+     * Разрешает удаление/замену только внутри одного текстового региона спойлера.
+     * @param {Range} range
+     * @param {HTMLElement} editor
+     * @returns {boolean}
+     */
+    function rangeTouchesSpoilerStructure(range, editor) {
+        if (!range || !editor) return false;
+        const spoilers = editor.querySelectorAll('.spoiler-block');
+        if (!spoilers.length) return false;
+
+        let intersects = false;
+        for (let i = 0; i < spoilers.length; i++) {
+            try {
+                if (range.intersectsNode(spoilers[i])) {
+                    intersects = true;
+                    break;
+                }
+            } catch (e) { }
+        }
+        if (!intersects) return false;
+
+        const startSpoiler = getSpoilerAncestor(range.startContainer, editor);
+        const endSpoiler = getSpoilerAncestor(range.endContainer, editor);
+        if (!startSpoiler || startSpoiler !== endSpoiler) return true;
+
+        const startEl = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+        const endEl = range.endContainer.nodeType === Node.ELEMENT_NODE ? range.endContainer : range.endContainer.parentElement;
+        const startRegion = startEl && startEl.closest ? startEl.closest('.spoiler-title, .spoiler-content') : null;
+        const endRegion = endEl && endEl.closest ? endEl.closest('.spoiler-title, .spoiler-content') : null;
+        if (!startRegion || !endRegion || startRegion !== endRegion) return true;
+
+        let fragment;
+        try {
+            fragment = range.cloneContents();
+        } catch (e) {
+            return true;
+        }
+        if (fragment.querySelector && fragment.querySelector('.spoiler-block, .spoiler-title, .spoiler-content, summary')) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Проверяет, пытается ли удаление курсором выйти за пределы текста спойлера.
+     * @param {HTMLElement} editor
+     * @param {Range} range
+     * @param {boolean} isBackward
+     * @returns {boolean}
+     */
+    function isSpoilerBoundaryDeleteBlocked(editor, range, isBackward) {
+        const startEl = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+        const spoiler = startEl && startEl.closest ? startEl.closest('.spoiler-block') : null;
+        if (!spoiler || !DOM.isInside(spoiler, editor)) return false;
+
+        const summaryEl = spoiler.querySelector('.spoiler-title, summary');
+        const contentEl = spoiler.querySelector('.spoiler-content');
+        if (summaryEl && DOM.isInside(range.startContainer, summaryEl)) {
+            return isBackward
+                ? SelectionManager.isCaretAtStart(summaryEl, range)
+                : SelectionManager.isCaretAtEnd(summaryEl, range);
+        }
+        if (contentEl && DOM.isInside(range.startContainer, contentEl)) {
+            return isBackward
+                ? SelectionManager.isCaretAtStart(contentEl, range)
+                : SelectionManager.isCaretAtEnd(contentEl, range);
+        }
+        return true;
+    }
+
+    window.isRangeTouchingSpoilerStructure = function (range) {
+        const editor = DOM.getEditor();
+        return !!(range && editor && rangeTouchesSpoilerStructure(range, editor));
+    };
+
+    /**
      * =========================================================================
      * SELECTION & FOCUS MANAGER
      * =========================================================================
@@ -1259,6 +1352,14 @@
             if (!sel || !sel.rangeCount) return;
 
             const range = sel.getRangeAt(0);
+            const enterStartEl = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentNode;
+
+            // Spoiler title is a single-line protected heading
+            const enterSummary = enterStartEl && enterStartEl.closest ? enterStartEl.closest('summary, .spoiler-title') : null;
+            if (enterSummary && DOM.isInside(enterSummary, editor)) {
+                e.preventDefault();
+                return;
+            }
 
             // 1. Inside Table: insert <br> without breaking table
             const tableCell = (range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentNode).closest('td, th');
@@ -1412,7 +1513,7 @@
             let spoilerBlock = block ? block.closest('.spoiler-block') : null;
             if (spoilerBlock) {
                 const spoilerContent = spoilerBlock.querySelector('.spoiler-content');
-                if (spoilerContent && spoilerContent.contains(range.startContainer) && DOM.isEmpty(block)) {
+                if (spoilerContent && block !== spoilerContent && spoilerContent.contains(range.startContainer) && DOM.isEmpty(block)) {
                     e.preventDefault();
                     if (block.parentNode) block.parentNode.removeChild(block);
                     const newP = document.createElement('p');
@@ -1543,7 +1644,38 @@
             const block = DOM.getClosestBlock(range.startContainer, editor);
             if (!block || block === editor) return;
 
-            // 0. Protect Table Cells
+            // 0. Protect spoiler structure: only text inside summary/content may be edited
+            const startEl = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+            const spoilerAncestor = startEl && startEl.closest ? startEl.closest('.spoiler-block') : null;
+            if (spoilerAncestor && DOM.isInside(spoilerAncestor, editor)) {
+                const summaryEl = spoilerAncestor.querySelector('.spoiler-title, summary');
+                const contentEl = spoilerAncestor.querySelector('.spoiler-content');
+
+                if (summaryEl && DOM.isInside(range.startContainer, summaryEl)) {
+                    if ((isBackspace && SelectionManager.isCaretAtStart(summaryEl, range)) ||
+                        (!isBackspace && SelectionManager.isCaretAtEnd(summaryEl, range))) {
+                        e.preventDefault();
+                    }
+                    return;
+                }
+
+                if (contentEl && DOM.isInside(range.startContainer, contentEl)) {
+                    if (isBackspace && SelectionManager.isCaretAtStart(contentEl, range)) {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (!isBackspace && SelectionManager.isCaretAtEnd(contentEl, range)) {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (block === contentEl) return;
+                } else {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
+            // 0b. Protect Table Cells
             const tableCell = (range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentNode).closest('td, th');
             if (tableCell && DOM.isInside(tableCell, editor)) {
                 if (isBackspace && SelectionManager.isCaretAtStart(tableCell, range)) {
@@ -1563,6 +1695,11 @@
 
                 if (prevSibling) {
                     e.preventDefault();
+
+                    // Spoiler blocks can only be removed via their delete overlay
+                    if (prevSibling.classList && prevSibling.classList.contains('spoiler-block')) {
+                        return;
+                    }
 
                     // Table protection
                     if (prevSibling.tagName === 'TABLE') {
@@ -1670,6 +1807,11 @@
                 const nextSibling = block.nextElementSibling;
                 if (nextSibling) {
                     e.preventDefault();
+
+                    // Spoiler blocks can only be removed via their delete overlay
+                    if (nextSibling.classList && nextSibling.classList.contains('spoiler-block')) {
+                        return;
+                    }
 
                     if (nextSibling.classList.contains('blog-image-align-wrap') || nextSibling.tagName === 'TABLE' || nextSibling.tagName === 'HR') {
                         nextSibling.parentNode.removeChild(nextSibling);
@@ -2567,6 +2709,7 @@
             }
         } else {
             if (typeof hideGlobalMediaOverlay === 'function') hideGlobalMediaOverlay();
+            if (typeof hideGlobalSpoilerOverlay === 'function') hideGlobalSpoilerOverlay();
             ve.contentEditable = 'true';
             if (window.enableMarkdown) {
                 if (ve.style.display !== 'none') {
@@ -2623,6 +2766,45 @@
                 }
             }, true);
         });
+
+        // Hard isolation for spoiler blocks: block structural deletions/replacements
+        editor.addEventListener('beforeinput', function (e) {
+            if (typeof editorMode !== 'undefined' && editorMode !== 'visual') return;
+            const inputType = e.inputType || '';
+            const isDeletion = inputType.indexOf('delete') === 0;
+            const isInsertion = inputType.indexOf('insert') === 0;
+            if (!isDeletion && !isInsertion) return;
+
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return;
+            const range = sel.getRangeAt(0);
+            if (!range || !editor.contains(range.commonAncestorContainer)) return;
+
+            if (!range.collapsed) {
+                if (rangeTouchesSpoilerStructure(range, editor)) {
+                    e.preventDefault();
+                }
+                return;
+            }
+
+            if (isDeletion) {
+                const isBackward = /Backward|Backspace/i.test(inputType) || !/Forward|Delete/i.test(inputType);
+                if (isSpoilerBoundaryDeleteBlocked(editor, range, isBackward)) {
+                    e.preventDefault();
+                }
+            }
+        });
+
+        editor.addEventListener('cut', function (e) {
+            if (typeof editorMode !== 'undefined' && editorMode !== 'visual') return;
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return;
+            const range = sel.getRangeAt(0);
+            if (!range || !editor.contains(range.commonAncestorContainer)) return;
+            if (!range.collapsed && rangeTouchesSpoilerStructure(range, editor)) {
+                e.preventDefault();
+            }
+        }, true);
 
         // Input & Mutation
         editor.addEventListener('input', function () {

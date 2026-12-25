@@ -1258,6 +1258,8 @@
         "drag_drop_video_success": "Video \"{filename}\" successfully added",
         "drag_drop_audio_success": "Audio \"{filename}\" successfully added",
         "drag_drop_wait_uploads": "Please wait for file uploads to complete before saving",
+        "spoiler_delete_confirm": "Delete collapsible block?",
+        "spoiler_paste_text_only": "Only text can be pasted inside a collapsible block",
         "marker_select_text": "Select text to apply highlighter",
         "code_enter": "Please enter code",
         "post_load_error_param": "Error loading article: {error}",

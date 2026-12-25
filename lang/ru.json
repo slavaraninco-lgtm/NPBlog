@@ -1258,6 +1258,8 @@
         "drag_drop_video_success": "Видео \"{filename}\" успешно добавлено",
         "drag_drop_audio_success": "Аудио \"{filename}\" успешно добавлено",
         "drag_drop_wait_uploads": "Пожалуйста, дождитесь завершения загрузки файлов перед сохранением",
+        "spoiler_delete_confirm": "Удалить сворачиваемый блок?",
+        "spoiler_paste_text_only": "Внутри сворачиваемого блока можно вставлять только текст",
         "marker_select_text": "Выделите текст для применения маркера",
         "code_enter": "Пожалуйста, введите код",
         "post_load_error_param": "Ошибка при загрузке статьи: {error}",
