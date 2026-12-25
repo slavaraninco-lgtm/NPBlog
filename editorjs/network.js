@@ -79,7 +79,12 @@ function loadPosts() {
                     return `
                         <li class="post-item ${isPinned ? 'is-pinned' : ''}" data-post-id="${post.id}">
                             <div class="post-item-top-actions">
-                                <a class="post-preview-btn" href="${escapeHtml(previewUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(previewTitle)}" aria-label="${escapeHtml(previewTitle)}">${escapeHtml(btnPreview)}</a>
+                                <a class="post-preview-btn" href="${escapeHtml(previewUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(previewTitle)}" aria-label="${escapeHtml(btnPreview)}">
+                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </a>
                                 <button type="button" class="post-pin-btn ${isPinned ? 'pinned' : ''}"
                                     onclick="togglePinPost(${post.id}, event)"
                                     title="${escapeHtml(pinTitle)}"
