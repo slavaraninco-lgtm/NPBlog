@@ -229,6 +229,7 @@
     "headerTwoRows": false,
     "autosaveEnabled": false,
     "autosaveInterval": 60,
+    "autostart": false,
     "data_path": "/CHANGE/ME",
     "backup_path": "",
     "autosave_path": "",

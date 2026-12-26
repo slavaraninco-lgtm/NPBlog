@@ -38,6 +38,7 @@ type EditorSettings struct {
 	HeaderBottomPosition  bool              `json:"headerBottomPosition"`
 	EnableMarkdown        bool              `json:"enableMarkdown"`
 	EnableAPI             bool              `json:"enableApi"`
+	Autostart             bool              `json:"autostart"`
 	AutosaveEnabled       bool              `json:"autosaveEnabled"`
 	AutosaveInterval      int               `json:"autosaveInterval"`
 	TutorialCompleted     bool              `json:"tutorialCompleted"`

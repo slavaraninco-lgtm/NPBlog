@@ -33,6 +33,66 @@ func listenWithRetry(addr string, attempts int, delay time.Duration) (net.Listen
 	return nil, lastErr
 }
 
+// buildAutostartURL формирует локальный URL редактора для автоматического открытия в браузере.
+func buildAutostartURL(cfg *config.AppConfig) string {
+	host := strings.Trim(strings.TrimSpace(cfg.Host), "[]")
+	if host == "" || host == "0.0.0.0" || host == "::" || host == "0:0:0:0:0:0:0:0" {
+		host = "localhost"
+	}
+	port := strings.TrimSpace(cfg.Port)
+	if port == "" {
+		port = "80"
+	}
+
+	urlHost := host
+	if strings.Contains(host, ":") {
+		urlHost = "[" + host + "]"
+	}
+	if port != "80" {
+		urlHost += ":" + port
+	}
+	return "http://" + urlHost + "/"
+}
+
+// openBrowserURL открывает URL в браузере по умолчанию без блокировки основного процесса.
+func openBrowserURL(url string) error {
+	var candidates [][]string
+	switch runtime.GOOS {
+	case "windows":
+		candidates = [][]string{{"rundll32", "url.dll,FileProtocolHandler", url}}
+	case "darwin":
+		candidates = [][]string{{"open", url}}
+	default:
+		candidates = [][]string{
+			{"xdg-open", url},
+			{"gio", "open", url},
+			{"sensible-browser", url},
+		}
+	}
+
+	var lastErr error
+	for _, candidate := range candidates {
+		path, err := exec.LookPath(candidate[0])
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		cmd := exec.Command(path, candidate[1:]...)
+		if err := cmd.Start(); err != nil {
+			lastErr = err
+			continue
+		}
+		go func(c *exec.Cmd) {
+			_ = c.Wait()
+		}(cmd)
+		return nil
+	}
+	if lastErr == nil {
+		lastErr = errors.New("не найден обработчик для открытия браузера")
+	}
+	return lastErr
+}
+
 func spawnRestartProcess() error {
 	exePath, err := os.Executable()
 	if err != nil || exePath == "" {
@@ -40,6 +100,7 @@ func spawnRestartProcess() error {
 	}
 	newPath := exePath + ".new"
 	args := os.Args[1:]
+	restartEnv := append(os.Environ(), "NPBLOG_SKIP_AUTOSTART=1")
 
 	if _, statErr := os.Stat(newPath); statErr == nil {
 		if runtime.GOOS == "windows" {
@@ -51,6 +112,7 @@ func spawnRestartProcess() error {
 			script := fmt.Sprintf(`timeout /t 1 /nobreak >nul & move /y "%s" "%s" & "%s" %s`,
 				newPath, exePath, exePath, strings.Join(quotedArgs, " "))
 			cmd := exec.Command("cmd", "/c", script)
+			cmd.Env = restartEnv
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			return cmd.Start()
@@ -59,6 +121,7 @@ func spawnRestartProcess() error {
 	}
 
 	cmd := exec.Command(exePath, args...)
+	cmd.Env = restartEnv
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -119,6 +182,19 @@ func main() {
 			log.Fatalf("Критическая ошибка сервера: %v", err)
 		}
 	}()
+
+	if cfg.GetSettings().Autostart && os.Getenv("NPBLOG_SKIP_AUTOSTART") != "1" {
+		browserURL := buildAutostartURL(cfg)
+		go func() {
+			// Небольшая задержка гарантирует, что HTTP-сервер уже принимает соединения.
+			time.Sleep(350 * time.Millisecond)
+			if err := openBrowserURL(browserURL); err != nil {
+				log.Printf("⚠️ Не удалось автоматически открыть браузер (%s): %v", browserURL, err)
+				return
+			}
+			log.Printf("🌐 Автоматически открываю редактор в браузере: %s", browserURL)
+		}()
+	}
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
