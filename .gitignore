@@ -34,6 +34,7 @@ data/backgrounds/*
 !data/backgrounds/.gitkeep
 data/smiles/*
 !data/smiles/.gitkeep
+data/sessions.json
 
 # Generated blog articles & user runtime data
 data/blog/post-*.html
