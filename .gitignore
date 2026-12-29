@@ -81,3 +81,4 @@ release_private.key
 includes/
 data_*/
 !data_backup/
+editor_settings.json.bak
