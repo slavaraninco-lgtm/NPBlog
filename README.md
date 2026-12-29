@@ -22,6 +22,9 @@ sudo chmod -R 775 data autosave data_backup editor_backup includes
 ```
 4. **Запустите исполняемый файл редактора**  
 
+# Обновления
+Вставьте `http://nrt.run.place:8090` как сервер обновлений
+
 # Лицензия
 GPLv3. Подробнее в файле [LICENSE.txt](https://github.com/slavaraninco-lgtm/NPBlog/blob/main/LICENSE.txt)
 
