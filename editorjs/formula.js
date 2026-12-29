@@ -24,6 +24,21 @@
         window.MathfieldElement.soundsDirectory = null;
     }
 
+    // Скрываем экранную клавиатуру MathLive при любом способе закрытия окна формул
+    const formulaDialogEl = document.getElementById('formulaDialog');
+    if (formulaDialogEl) {
+        formulaDialogEl.addEventListener('modal:closed', function () {
+            if (window.mathVirtualKeyboard && window.mathVirtualKeyboard.visible) {
+                try {
+                    window.mathVirtualKeyboard.hide();
+                } catch (e) {
+                    console.warn('hide mathVirtualKeyboard error:', e);
+                }
+            }
+            editingFormulaTarget = null;
+        });
+    }
+
     /**
      * Получение или ленивая инициализация элемента <math-field>
      * @returns {HTMLElement|null}
@@ -246,6 +261,13 @@
      * Закрытие модального окна формул
      */
     window.closeFormulaDialog = function () {
+        if (window.mathVirtualKeyboard && window.mathVirtualKeyboard.visible) {
+            try {
+                window.mathVirtualKeyboard.hide();
+            } catch (e) {
+                console.warn('hide mathVirtualKeyboard error:', e);
+            }
+        }
         if (window.Modal && typeof window.Modal.close === 'function') {
             window.Modal.close('#formulaDialog');
         } else {
@@ -373,13 +395,22 @@
      */
     window.formulaActionToggleKeyboard = function () {
         const mf = getMathField();
-        if (mf) {
-            try {
+        if (!mf) return;
+
+        const mvk = window.mathVirtualKeyboard;
+        try {
+            if (mvk && typeof mvk.show === 'function' && typeof mvk.hide === 'function') {
+                if (mvk.visible) {
+                    mvk.hide();
+                } else {
+                    mvk.show();
+                }
+            } else {
                 mf.executeCommand('toggleMathVirtualKeyboard');
-                mf.focus();
-            } catch (e) {
-                console.warn('toggleMathVirtualKeyboard error:', e);
             }
+            mf.focus();
+        } catch (e) {
+            console.warn('toggleMathVirtualKeyboard error:', e);
         }
     };
 

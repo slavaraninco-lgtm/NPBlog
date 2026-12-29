@@ -1,0 +1,23 @@
+<h3>тест</h3>
+<p>жопа</p>
+<div class="blog-image-align-wrap align-left" style="text-align: left; display: block; margin: 14px 0px; width: 100%; clear: both; position: relative; float: none;" data-align="left">
+    <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b2591fd316631656334.jpg" style="width: 100%; max-width: 100%; height: auto; display: block; margin: 0; border-radius: 8px;" class="blog-image"></div>
+</div>
+<div class="blog-image-align-wrap align-left" style="text-align: left; display: block; margin: 14px 0px; width: 100%; clear: both; position: relative; float: none;" data-align="left">
+    <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b2592c0373465366463.jpg" style="width: 100%; max-width: 100%; height: auto; display: block; margin: 0; border-radius: 8px;" class="blog-image"></div>
+</div>
+<div class="grid-container grid-2x2" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+    <div class="blog-image-align-wrap" style="text-align:left; display: block; margin: 14px 0; width: 100%; clear: both; position: relative;">
+        <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b2592f3383035363130.jpg" style="width: 100%; height: auto; display: block; margin: 0; border-radius: 8px;" class="blog-image"></div>
+    </div>
+    <div class="blog-image-align-wrap" style="text-align:left; display: block; margin: 14px 0; width: 100%; clear: both; position: relative;">
+        <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b2592f3343662333235.png" style="width: 100%; height: auto; display: block; margin: 0; border-radius: 8px;" class="blog-image"></div>
+    </div>
+    <div class="blog-image-align-wrap" style="text-align:left; display: block; margin: 14px 0; width: 100%; clear: both; position: relative;">
+        <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b2592f3633637643735.jpg" style="width: 100%; height: auto; display: block; margin: 0; border-radius: 8px;" class="blog-image"></div>
+    </div>
+    <div class="blog-image-align-wrap" style="text-align:left; display: block; margin: 14px 0; width: 100%; clear: both; position: relative;">
+        <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b2592f3376334643139.jpg" style="width: 100%; height: auto; display: block; margin: 0; border-radius: 8px;" class="blog-image"></div>
+    </div>
+</div>
+<p>тест</p>

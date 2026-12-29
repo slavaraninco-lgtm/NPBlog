@@ -2,12 +2,26 @@
 let isUpdatingBtnFromRaw = false;
 let editingCustomBtnTarget = null;
 
+/**
+ * Убирает ведущие эмодзи из подписи кнопки, если они остались в старом переводе.
+ * Пример: "💾 Вставить кнопку" -> "Вставить кнопку".
+ * Regex (флаг u): ^\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+\s*
+ * @param {string} text
+ * @returns {string}
+ */
+function stripLeadingButtonEmoji(text) {
+    return String(text || '').replace(/^\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]+\s*/u, '');
+}
+
 function openInsertButtonDialog() {
     editingCustomBtnTarget = null;
     const dialogTitle = document.getElementById('customButtonDialogTitle');
     if (dialogTitle) dialogTitle.textContent = window.t ? window.t('modals.btn_title', 'Вставить кнопку со ссылкой') : 'Вставить кнопку со ссылкой';
     const submitBtn = document.getElementById('customButtonSubmitBtn');
-    if (submitBtn) submitBtn.innerHTML = '<span>💾</span> <span>' + (window.t ? window.t('modals.btn_submit', 'Вставить кнопку') : 'Вставить кнопку') + '</span>';
+    if (submitBtn) {
+        const submitLabel = window.t ? window.t('modals.btn_submit', 'Вставить кнопку') : 'Вставить кнопку';
+        submitBtn.textContent = stripLeadingButtonEmoji(submitLabel);
+    }
 
     const textInput = document.getElementById('btnTextInput');
     const urlInput = document.getElementById('btnUrlInput');
@@ -39,7 +53,10 @@ function openEditCustomButtonDialog(customBtn) {
     const dialogTitle = document.getElementById('customButtonDialogTitle');
     if (dialogTitle) dialogTitle.textContent = window.t ? window.t('modals.btn_edit_title', 'Редактировать кнопку') : 'Редактировать кнопку';
     const submitBtn = document.getElementById('customButtonSubmitBtn');
-    if (submitBtn) submitBtn.innerHTML = '<span>💾</span> <span>' + (window.t ? window.t('modals.btn_save_changes', 'Сохранить изменения') : 'Сохранить изменения') + '</span>';
+    if (submitBtn) {
+        const submitLabel = window.t ? window.t('modals.btn_save_changes', 'Сохранить изменения') : 'Сохранить изменения';
+        submitBtn.textContent = stripLeadingButtonEmoji(submitLabel);
+    }
 
     const text = customBtn.textContent.trim();
     const url = customBtn.getAttribute('href') || '';

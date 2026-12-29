@@ -1,8 +1,5 @@
 {
-    "title": "Мой новый блог",
     "crossBlogNav": [],
     "layout": "list",
-    "fontFamily": "",
-    "fontFile": "",
-    "fontFormat": ""
+    "title": "Мой новый блог"
 }

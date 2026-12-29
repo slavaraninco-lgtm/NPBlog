@@ -77,6 +77,22 @@ function insertLinkFromDialog() {
 let selectedImageFiles = [];
 let isImageDragDropInitialized = false;
 
+/**
+ * Возвращает обязательные заголовки для запросов изменения медиа.
+ *
+ * @return {Object<string, string>}
+ */
+function getMediaRequestHeaders() {
+    const headers = {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+    };
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = (meta && meta.getAttribute('content')) || window.CSRF_TOKEN || '';
+    if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+    return headers;
+}
+
 function initImageDragDrop() {
     if (isImageDragDropInitialized) return;
     const dropzone = document.getElementById('imageDropzone');
@@ -336,6 +352,37 @@ document.addEventListener('DOMContentLoaded', function () {
         const clipboardData = e.clipboardData || e.originalEvent?.clipboardData;
         if (!clipboardData) return;
 
+        // Inside spoilers allow plain text only; never replace or remove the spoiler structure
+        const visualEditorForPaste = document.getElementById('contentVisual');
+        const pasteSel = window.getSelection();
+        if (editorMode === 'visual' && visualEditorForPaste && pasteSel && pasteSel.rangeCount > 0) {
+            const pasteRange = pasteSel.getRangeAt(0);
+            if (pasteRange && pasteRange.commonAncestorContainer && visualEditorForPaste.contains(pasteRange.commonAncestorContainer)) {
+                const startNode = pasteRange.startContainer;
+                const startEl = startNode.nodeType === Node.ELEMENT_NODE ? startNode : startNode.parentElement;
+                const spoilerBlock = startEl && startEl.closest ? startEl.closest('.spoiler-block') : null;
+                const touchesStructure = !pasteRange.collapsed && typeof window.isRangeTouchingSpoilerStructure === 'function' && window.isRangeTouchingSpoilerStructure(pasteRange);
+                if ((spoilerBlock && visualEditorForPaste.contains(spoilerBlock)) || touchesStructure) {
+                    e.preventDefault();
+                    if (touchesStructure) return;
+                    const plainText = clipboardData.getData('text/plain');
+                    if (plainText) {
+                        try {
+                            document.execCommand('insertText', false, plainText);
+                        } catch (err) { }
+                        if (typeof markEditorDirty === 'function') markEditorDirty();
+                        if (typeof saveToHistory === 'function') saveToHistory();
+                    } else if (typeof showNotification === 'function') {
+                        const msg = window.t
+                            ? window.t('notifications.spoiler_paste_text_only', 'Внутри сворачиваемого блока можно вставлять только текст')
+                            : 'Внутри сворачиваемого блока можно вставлять только текст';
+                        showNotification(msg, 'warning');
+                    }
+                    return;
+                }
+            }
+        }
+
         const items = clipboardData.items;
         let imageItem = null;
         if (items) {
@@ -361,7 +408,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const extension = file.type === 'image/jpeg' || file.type === 'image/jpg' ? 'jpg' : 'png';
             formData.append('image', file, `clipboard-${Date.now()}.${extension}`);
 
-            fetch('upload_image.php', {
+            fetch('/upload_image.php', {
                 method: 'POST',
                 body: formData
             })
@@ -421,10 +468,10 @@ document.addEventListener('DOMContentLoaded', function () {
     initEditorMediaDragDrop();
 });
 
-// --- Drag and Drop Медиа (Фото и Видео) в поле статьи ---
+// --- Drag and Drop медиа и документов в поле статьи ---
 
 /**
- * Инициализирует возможность вставки фото и видео файлов в статью путем drag & drop
+ * Инициализирует вставку изображений, видео, аудио и документов в статью через drag & drop.
  */
 function initEditorMediaDragDrop() {
     const visualEditor = document.getElementById('contentVisual');
@@ -449,23 +496,59 @@ function initEditorMediaDragDrop() {
 
     function isVideoFile(file) {
         if (file.type && file.type.startsWith('video/')) return true;
+        if (file.type && file.type.startsWith('audio/')) return false;
         const ext = (file.name || '').split('.').pop().toLowerCase();
-        return ['mp4', 'webm', 'ogg', 'mov', 'mkv', 'avi'].indexOf(ext) !== -1;
+        return ['mp4', 'webm', 'mov', 'mkv', 'ogv', 'avi'].indexOf(ext) !== -1;
+    }
+
+    function isAudioFile(file) {
+        if (file.type && file.type.startsWith('audio/')) return true;
+        if (file.type && file.type.startsWith('video/')) return false;
+        const ext = (file.name || '').split('.').pop().toLowerCase();
+        return ['mp3', 'ogg', 'wav', 'm4a', 'aac', 'flac', 'opus', 'weba'].indexOf(ext) !== -1;
     }
 
     function getCaretRangeFromPoint(clientX, clientY) {
+        // Media is atomic: dropping over its upper/lower half inserts beside it,
+        // never inside a caption, upload card or non-editable image wrapper.
+        const hit = document.elementFromPoint(clientX, clientY);
+        const media = hit && hit.closest('.blog-image-align-wrap, .spoiler-block, [contenteditable="false"]');
+        if (media && visualEditor.contains(media)) {
+            const range = document.createRange();
+            const rect = media.getBoundingClientRect();
+            if (clientY < rect.top + rect.height / 2) range.setStartBefore(media);
+            else range.setStartAfter(media);
+            range.collapse(true);
+            return range;
+        }
+        let caret = null;
         if (document.caretRangeFromPoint) {
-            return document.caretRangeFromPoint(clientX, clientY);
+            caret = document.caretRangeFromPoint(clientX, clientY);
         } else if (document.caretPositionFromPoint) {
             const pos = document.caretPositionFromPoint(clientX, clientY);
             if (pos && pos.offsetNode) {
                 const range = document.createRange();
                 range.setStart(pos.offsetNode, pos.offset);
                 range.collapse(true);
-                return range;
+                caret = range;
             }
         }
-        return null;
+        if (caret && visualEditor.contains(caret.commonAncestorContainer)) return caret;
+
+        // Editor padding can have no browser caret. Use the pointer's vertical
+        // position instead of restoring an unrelated saved text selection.
+        const range = document.createRange();
+        range.selectNodeContents(visualEditor);
+        range.collapse(false);
+        for (const child of visualEditor.children) {
+            const rect = child.getBoundingClientRect();
+            if (clientY < rect.top + rect.height / 2) {
+                range.setStartBefore(child);
+                range.collapse(true);
+                break;
+            }
+        }
+        return range;
     }
 
     // Защита от случайного сброса файлов мимо редактора (браузер по умолчанию переходит по ссылке на файл)
@@ -485,9 +568,20 @@ function initEditorMediaDragDrop() {
 
     // 1. Визуальный редактор (#contentVisual)
     let visualDragCounter = 0;
+    let visualDropRange = null;
+    let visualCaretBeforeDrag = null;
     if (visualEditor) {
         visualEditor.addEventListener('dragenter', function (e) {
             if (!hasFiles(e)) return;
+            if (visualDragCounter === 0) {
+                const selection = window.getSelection();
+                const currentRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+                const editorHadFocus = document.activeElement === visualEditor || visualEditor.contains(document.activeElement);
+                visualCaretBeforeDrag = editorHadFocus && currentRange && visualEditor.contains(currentRange.commonAncestorContainer)
+                    ? currentRange.cloneRange()
+                    : null;
+                visualDropRange = null;
+            }
             visualDragCounter++;
             visualEditor.classList.add('drag-over-media');
         });
@@ -497,12 +591,12 @@ function initEditorMediaDragDrop() {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'copy';
 
-            // Живой курсор в месте вставки
+            // Сохраняем вычисленную браузером позицию, не изменяя настоящее
+            // выделение: его принудительное перемещение давало неверный range
+            // при повторном сбросе после изображения.
             const range = getCaretRangeFromPoint(e.clientX, e.clientY);
             if (range && visualEditor.contains(range.commonAncestorContainer)) {
-                const sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(range);
+                visualDropRange = range.cloneRange();
             }
         });
 
@@ -511,6 +605,8 @@ function initEditorMediaDragDrop() {
             visualDragCounter--;
             if (visualDragCounter <= 0) {
                 visualDragCounter = 0;
+                visualDropRange = null;
+                visualCaretBeforeDrag = null;
                 visualEditor.classList.remove('drag-over-media');
             }
         });
@@ -525,10 +621,14 @@ function initEditorMediaDragDrop() {
             const files = Array.from(e.dataTransfer.files || []);
             if (!files.length) return;
 
-            let dropRange = getCaretRangeFromPoint(e.clientX, e.clientY);
+            // Если пользователь начал перетаскивание сразу после набора текста,
+            // сохранённый текстовый курсор точнее координат внешнего drag-события.
+            let dropRange = visualCaretBeforeDrag || visualDropRange || getCaretRangeFromPoint(e.clientX, e.clientY);
             if (dropRange && !visualEditor.contains(dropRange.commonAncestorContainer)) {
                 dropRange = null;
             }
+            visualDropRange = null;
+            visualCaretBeforeDrag = null;
 
             handleDroppedMediaFiles(files, 'visual', dropRange);
         });
@@ -600,31 +700,21 @@ function initEditorMediaDragDrop() {
     }
 
     /**
-     * Обработка сброшенных медиа файлов
+     * Обработка сброшенных изображений, видео, аудио и документов.
      */
     function handleDroppedMediaFiles(files, mode, dropRange) {
-        const mediaFiles = [];
-        files.forEach(function (file) {
-            if (isImageFile(file) || isVideoFile(file)) {
-                mediaFiles.push(file);
-            } else {
-                const warnMsg = window.t
-                    ? window.t('notifications.drag_drop_unsupported_file', 'Формат файла "{filename}" не поддерживается (разрешены только фото и видео)', { filename: file.name })
-                    : 'Формат файла "' + file.name + '" не поддерживается (разрешены только фото и видео)';
-                showNotification(warnMsg, 'warning');
-            }
-        });
-
-        if (!mediaFiles.length) return;
+        if (!files.length) return;
 
         if (mode === 'visual') {
             const itemsToUpload = [];
-            let currentRange = dropRange;
+            const placeholders = [];
 
-            mediaFiles.forEach(function (file) {
+            files.forEach(function (file) {
                 const uploadId = 'media-upload-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
                 const isVid = isVideoFile(file);
-                const icon = isVid ? '🎬' : '🖼️';
+                const isAud = !isVid && isAudioFile(file);
+                const isDocument = !isVid && !isAud && !isImageFile(file);
+                const icon = isVid ? '🎬' : (isAud ? '🎵' : (isDocument ? '📄' : '🖼️'));
                 const safeName = typeof escapeHtml === 'function' ? escapeHtml(file.name) : file.name;
                 const placeholderHtml = '<div class="blog-image-align-wrap media-upload-placeholder" data-upload-id="' + uploadId + '" contenteditable="false" style="text-align: center; margin: 14px 0; width: 100%; clear: both;">' +
                     '<div class="media-upload-card">' +
@@ -636,58 +726,77 @@ function initEditorMediaDragDrop() {
                     '</div>' +
                 '</div>';
 
-                if (window.VisualEngine && typeof window.VisualEngine.insertBlockMedia === 'function') {
-                    window.VisualEngine.insertBlockMedia(placeholderHtml, currentRange);
-                    // После вставки первого плейсхолдера курсор уже стоит сразу за ним
-                    currentRange = null;
-                } else if (typeof insertImageBlockAtCaret === 'function') {
-                    insertImageBlockAtCaret(placeholderHtml);
-                } else if (visualEditor) {
-                    visualEditor.insertAdjacentHTML('beforeend', placeholderHtml);
-                }
+                placeholders.push(placeholderHtml);
 
-                itemsToUpload.push({ file: file, uploadId: uploadId, isVideo: isVid });
+                itemsToUpload.push({ file: file, uploadId: uploadId, isVideo: isVid, isAudio: isAud, isDocument: isDocument });
             });
+
+            // One insertion keeps the batch together even when the next block
+            // is another image; no subsequent file depends on saved selection.
+            const placeholderHtml = placeholders.join('');
+            if (window.VisualEngine && typeof window.VisualEngine.insertBlockMedia === 'function') {
+                window.VisualEngine.insertBlockMedia(placeholderHtml, dropRange);
+            } else if (typeof insertImageBlockAtCaret === 'function') {
+                insertImageBlockAtCaret(placeholderHtml);
+            } else if (visualEditor) {
+                visualEditor.insertAdjacentHTML('beforeend', placeholderHtml);
+            }
 
             // Запускаем загрузку каждого файла параллельно
             itemsToUpload.forEach(function (item) {
-                uploadDroppedMediaFile(item.file, 'visual', item.uploadId, item.isVideo);
+                uploadDroppedMediaFile(item.file, 'visual', item.uploadId, item.isVideo, item.isDocument, null, item.isAudio);
             });
         } else {
             // В режиме кода загружаем файлы последовательно, сохраняя порядок вставки
             (async function () {
-                for (const file of mediaFiles) {
-                    await uploadDroppedMediaFile(file, 'code', null, isVideoFile(file));
+                let insertPosition = codeEditor && typeof codeEditor.selectionStart === 'number' ? codeEditor.selectionStart : 0;
+                for (const file of files) {
+                    const isVid = isVideoFile(file);
+                    const isAud = !isVid && isAudioFile(file);
+                    const isDocument = !isVid && !isAud && !isImageFile(file);
+                    const insertedLength = await uploadDroppedMediaFile(file, 'code', null, isVid, isDocument, { start: insertPosition, end: insertPosition }, isAud);
+                    insertPosition += insertedLength || 0;
                 }
             })();
         }
     }
 
     /**
-     * Загрузка отдельного медиа файла (фото или видео) на сервер
+     * Загрузка отдельного файла и вставка соответствующего блока в статью.
      */
-    async function uploadDroppedMediaFile(file, mode, uploadId, isVideo) {
+    async function uploadDroppedMediaFile(file, mode, uploadId, isVideo, isDocument, codeRange, isAudio) {
         const MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100 MB
+        const MAX_AUDIO_SIZE = 50 * 1024 * 1024;  // 50 MB
         const MAX_IMG_SIZE = 25 * 1024 * 1024;    // 25 MB
 
-        if (isVideo && file.size > MAX_VIDEO_SIZE) {
+        if (!isDocument && isVideo && file.size > MAX_VIDEO_SIZE) {
             removeUploadPlaceholder(uploadId);
             const sizeMb = (file.size / 1024 / 1024).toFixed(1);
             const msg = window.t
                 ? window.t('notifications.video_too_big_param', 'Видео файл слишком большой ({size} МБ). Максимальный размер: 100 МБ.', { size: sizeMb })
                 : 'Видео файл слишком большой (' + sizeMb + ' МБ). Максимальный размер: 100 МБ.';
             showNotification(msg, 'error');
-            return;
+            return 0;
         }
 
-        if (!isVideo && file.size > MAX_IMG_SIZE) {
+        if (!isDocument && isAudio && file.size > MAX_AUDIO_SIZE) {
+            removeUploadPlaceholder(uploadId);
+            const sizeMb = (file.size / 1024 / 1024).toFixed(1);
+            const msg = window.t
+                ? window.t('notifications.audio_too_big_param', 'Аудио файл слишком большой ({size} МБ). Максимальный размер: 50 МБ.', { size: sizeMb })
+                : 'Аудио файл слишком большой (' + sizeMb + ' МБ). Максимальный размер: 50 МБ.';
+            showNotification(msg, 'error');
+            return 0;
+        }
+
+        if (!isDocument && !isVideo && !isAudio && file.size > MAX_IMG_SIZE) {
             removeUploadPlaceholder(uploadId);
             const sizeMb = (file.size / 1024 / 1024).toFixed(1);
             const msg = window.t
                 ? window.t('notifications.file_too_big_param', 'Файл "{filename}" слишком большой ({size} МБ). Максимум 25 МБ.', { filename: file.name, size: sizeMb })
                 : 'Файл "' + file.name + '" слишком большой (' + sizeMb + ' МБ). Максимум 25 МБ.';
             showNotification(msg, 'error');
-            return;
+            return 0;
         }
 
         window.activeMediaUploadsCount = (window.activeMediaUploadsCount || 0) + 1;
@@ -699,58 +808,88 @@ function initEditorMediaDragDrop() {
             showNotification(startMsg, 'info');
         }
 
-        const formData = new FormData();
-        const endpoint = isVideo ? 'upload_video.php' : 'upload_image.php';
-        if (isVideo) {
-            formData.append('video', file);
-        } else {
-            formData.append('image', file);
-        }
-
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || (window.CSRF_TOKEN || '');
-        const headers = {
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        };
-        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
-
         try {
-            const response = await fetch(endpoint, {
-                method: 'POST',
-                headers: headers,
-                body: formData
-            });
-
-            const text = await response.text();
             let data;
-            try {
-                data = JSON.parse(text);
-            } catch (jsonErr) {
-                const clean = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-                throw new Error(clean || ('HTTP ' + response.status));
+            if (isDocument) {
+                data = await uploadDocumentFile(file);
+            } else {
+                const formData = new FormData();
+                const endpoint = isVideo ? '/upload_video.php' : (isAudio ? '/upload_audio.php' : '/upload_image.php');
+                if (isVideo) {
+                    formData.append('video', file);
+                } else if (isAudio) {
+                    formData.append('audio', file);
+                } else {
+                    formData.append('image', file);
+                }
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: getMediaRequestHeaders(),
+                    body: formData
+                });
+
+                const text = await response.text();
+                try {
+                    data = JSON.parse(text);
+                } catch (jsonErr) {
+                    const clean = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                    throw new Error(clean || ('HTTP ' + response.status));
+                }
+
+                if (!data.success) {
+                    throw new Error(data.error || (isVideo ? 'Не удалось загрузить видео' : (isAudio ? 'Не удалось загрузить аудио' : 'Не удалось загрузить изображение')));
+                }
             }
 
-            if (!data.success) {
-                throw new Error(data.error || (isVideo ? 'Не удалось загрузить видео' : 'Не удалось загрузить изображение'));
+            if (isDocument) {
+                const insertedLength = insertFileButton(file.name, data.url || data.path, file.size, {
+                    mode: mode,
+                    uploadId: uploadId,
+                    codeRange: codeRange,
+                    insertAsHyperlink: false,
+                    closeDialog: false,
+                    notify: false
+                });
+                const successMsg = window.t
+                    ? window.t('notifications.file_added', 'Файл добавлен в статью')
+                    : 'Файл добавлен в статью';
+                showNotification(successMsg, 'success');
+                if (typeof loadDocumentsList === 'function') loadDocumentsList();
+                return insertedLength;
             }
 
             if (isVideo) {
                 const videoPath = data.path || ('data/files/videos/' + (data.filename || file.name));
                 const fileName = data.filename || file.name;
-                insertUploadedMediaContent(videoPath, fileName, 'video', mode, uploadId);
+                const insertedLength = insertUploadedMediaContent(videoPath, fileName, 'video', mode, uploadId);
                 const successMsg = window.t
                     ? window.t('notifications.drag_drop_video_success', 'Видео "{filename}" успешно добавлено', { filename: file.name })
                     : 'Видео "' + file.name + '" успешно добавлено';
                 showNotification(successMsg, 'success');
                 if (typeof loadVideoFilesList === 'function') loadVideoFilesList();
-            } else {
-                const imgUrl = data.url;
-                insertUploadedMediaContent(imgUrl, file.name, 'image', mode, uploadId);
-                const successMsg = window.t
-                    ? window.t('notifications.drag_drop_image_success', 'Изображение "{filename}" успешно добавлено', { filename: file.name })
-                    : 'Изображение "' + file.name + '" успешно добавлено';
-                showNotification(successMsg, 'success');
+                return insertedLength;
             }
+
+            if (isAudio) {
+                const audioPath = data.path || data.url || ('data/files/audio/' + (data.filename || file.name));
+                const fileName = data.filename || file.name;
+                const insertedLength = insertUploadedMediaContent(audioPath, fileName, 'audio', mode, uploadId);
+                const successMsg = window.t
+                    ? window.t('notifications.drag_drop_audio_success', 'Аудио "{filename}" успешно добавлено', { filename: file.name })
+                    : 'Аудио "' + file.name + '" успешно добавлено';
+                showNotification(successMsg, 'success');
+                if (typeof loadAudioFilesList === 'function') loadAudioFilesList();
+                return insertedLength;
+            }
+
+            const imgUrl = data.url;
+            const insertedLength = insertUploadedMediaContent(imgUrl, file.name, 'image', mode, uploadId);
+            const successMsg = window.t
+                ? window.t('notifications.drag_drop_image_success', 'Изображение "{filename}" успешно добавлено', { filename: file.name })
+                : 'Изображение "' + file.name + '" успешно добавлено';
+            showNotification(successMsg, 'success');
+            return insertedLength;
         } catch (err) {
             console.error('Drag & Drop media upload error:', err);
             removeUploadPlaceholder(uploadId);
@@ -758,6 +897,7 @@ function initEditorMediaDragDrop() {
                 ? window.t('notifications.error_with_param', 'Ошибка: {error}', { error: err.message || 'Ошибка сети' })
                 : 'Ошибка: ' + (err.message || 'Ошибка сети');
             showNotification(errMsg, 'error');
+            return 0;
         } finally {
             window.activeMediaUploadsCount = Math.max(0, (window.activeMediaUploadsCount || 1) - 1);
         }
@@ -774,9 +914,11 @@ function initEditorMediaDragDrop() {
      */
     function insertUploadedMediaContent(url, fileName, type, mode, uploadId) {
         const isVid = (type === 'video');
+        const isAud = (type === 'audio');
         const noBorderRadius = localStorage.getItem('noBorderRadius') === 'true';
 
         let videoElement = '';
+        let audioElement = '';
         let mediaHtml = '';
 
         if (isVid) {
@@ -789,6 +931,17 @@ function initEditorMediaDragDrop() {
 
             videoElement = '<video controls playsinline preload="metadata" style="width: 100%; min-width: 280px; max-width: 800px; height: auto; display: block; margin: 10px auto; border-radius: 8px;"><source src="' + url + '" type="' + mimeType + '">Ваш браузер не поддерживает видео элемент.</video>';
             mediaHtml = wrapMediaWithControls(videoElement, 'video');
+        } else if (isAud) {
+            let mimeType = 'audio/mpeg';
+            const ext = (url || fileName).split(/[#?]/)[0].split('.').pop().toLowerCase();
+            if (ext === 'ogg') mimeType = 'audio/ogg';
+            else if (ext === 'wav') mimeType = 'audio/wav';
+            else if (ext === 'aac') mimeType = 'audio/aac';
+            else if (ext === 'm4a') mimeType = 'audio/mp4';
+            else if (ext === 'flac') mimeType = 'audio/flac';
+
+            audioElement = '<audio controls preload="metadata" style="width: 100%; min-width: 280px; max-width: 600px; display: block; margin: 10px auto;"><source src="' + url + '" type="' + mimeType + '">Ваш браузер не поддерживает аудио элемент.</audio>';
+            mediaHtml = wrapMediaWithControls(audioElement, 'audio');
         } else {
             const radiusStyle = noBorderRadius ? 'border-radius: 0px !important;' : 'border-radius: 8px;';
             const imgStyle = 'width: 100%; max-width: 100%; height: auto; display: block; margin: 0; ' + radiusStyle;
@@ -806,6 +959,10 @@ function initEditorMediaDragDrop() {
             if (placeholder && placeholder.parentNode) {
                 placeholder.insertAdjacentHTML('beforebegin', mediaHtml);
                 placeholder.parentNode.removeChild(placeholder);
+            } else if (uploadId) {
+                // Deleted/undone uploads must not reappear at the current caret
+                // or in a different article after an asynchronous response.
+                return;
             } else {
                 if (window.VisualEngine && typeof window.VisualEngine.insertBlockMedia === 'function') {
                     window.VisualEngine.insertBlockMedia(mediaHtml);
@@ -827,11 +984,14 @@ function initEditorMediaDragDrop() {
                 if (window.enableMarkdown) {
                     if (isVid) {
                         codeSnippet = '\n' + videoElement + '\n';
+                    } else if (isAud) {
+                        codeSnippet = '\n' + audioElement + '\n';
                     } else {
                         codeSnippet = '\n![' + (fileName || 'Изображение') + '](' + url + ')\n';
                     }
                 } else {
-                    codeSnippet = '\n' + (isVid ? videoElement : mediaHtml) + '\n';
+                    const rawElement = isVid ? videoElement : (isAud ? audioElement : mediaHtml);
+                    codeSnippet = '\n' + rawElement + '\n';
                 }
 
                 const cursorPos = (typeof ta.selectionStart === 'number') ? ta.selectionStart : ta.value.length;
@@ -840,8 +1000,10 @@ function initEditorMediaDragDrop() {
 
                 if (typeof markEditorDirty === 'function') markEditorDirty();
                 if (typeof saveToHistory === 'function') saveToHistory();
+                return codeSnippet.length;
             }
         }
+        return 0;
     }
 }
 
@@ -1035,8 +1197,7 @@ function processImage() {
         return;
     }
 
-    let hasFiles = false;
-    const formData = new FormData();
+    const files = [];
 
     if (gridLayout) {
         // Использование интерактивных плиток визуальной сетки!
@@ -1044,54 +1205,63 @@ function processImage() {
         const totalTiles = cols * rows;
         for (let i = 0; i < totalTiles; i++) {
             if (gridTileFiles[i]) {
-                formData.append('image[]', gridTileFiles[i]);
-                hasFiles = true;
+                files.push(gridTileFiles[i]);
             }
         }
     } else {
         // Стандартная одиночная или множественная загрузка файлов
         if (selectedImageFiles.length) {
             selectedImageFiles.forEach(file => {
-                formData.append('image[]', file);
+                files.push(file);
             });
-            hasFiles = true;
         }
     }
 
-    if (!hasFiles) {
+    if (!files.length) {
         showNotification('Выберите хотя бы одно изображение для загрузки', 'warning');
         return;
     }
 
-    formData.append('width', width);
-    formData.append('widthUnit', widthUnit);
-    formData.append('gridLayout', gridLayout);
-
-    fetch('upload_images_grid.php', {
-        method: 'POST',
-        body: formData
-    })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success && data.urls) {
-                if (data.urls.length === 1 && !data.gridLayout) {
-                    insertImage(data.urls[0], width, '', widthUnit, '', caption, noBorderRadius);
-                } else {
-                    if (insertGallery && data.urls.length > 1) {
-                        insertImagesAsGallery(data.urls, caption, width, widthUnit, noBorderRadius);
-                    } else {
-                        insertImagesInGrid(data.urls, data.gridLayout, caption, width, widthUnit, noBorderRadius);
-                    }
-                }
-            } else {
-                showNotification('Ошибка при загрузке изображений: ' + data.error, 'error');
-            }
+    // Одиночный endpoint имеет стабильный контракт { success, url } и принимает
+    // тот же формат, что drag & drop. Promise.all сохраняет порядок файлов.
+    Promise.all(files.map(function (file) {
+        const formData = new FormData();
+        formData.append('image', file);
+        return fetch('/upload_image.php', {
+            method: 'POST',
+            headers: getMediaRequestHeaders(),
+            body: formData
         })
-        .catch(() => {
-            showNotification('Ошибка сети при загрузке изображений', 'error');
+            .then(function (response) {
+                return response.text().then(function (body) {
+                    let data;
+                    try {
+                        data = JSON.parse(body);
+                    } catch (error) {
+                        throw new Error('HTTP ' + response.status);
+                    }
+                    if (!response.ok || !data.success || !data.url) {
+                        throw new Error(data.error || data.message || ('HTTP ' + response.status));
+                    }
+                    return data.url;
+                });
+            });
+    }))
+        .then(function (urls) {
+            if (urls.length === 1 && !gridLayout) {
+                insertImage(urls[0], width, '', widthUnit, '', caption, noBorderRadius);
+            } else {
+                if (insertGallery && urls.length > 1) {
+                    insertImagesAsGallery(urls, caption, width, widthUnit, noBorderRadius);
+                } else {
+                    insertImagesInGrid(urls, gridLayout, caption, width, widthUnit, noBorderRadius);
+                }
+            }
+            closeImageDialog();
+        })
+        .catch(function (error) {
+            showNotification('Ошибка при загрузке изображений: ' + error.message, 'error');
         });
-
-    closeImageDialog();
 }
 
 function insertImagesInGrid(urls, layout, caption = '', width = '', widthUnit = 'px', noBorderRadius = false) {
@@ -1175,8 +1345,9 @@ function uploadImage(file, width, height, widthUnit, heightUnit, caption) {
     formData.append('heightUnit', heightUnit || '');
     formData.append('caption', caption || '');
 
-    fetch('upload_image.php', {
+    fetch('/upload_image.php', {
         method: 'POST',
+        headers: getMediaRequestHeaders(),
         body: formData
     })
         .then(response => response.json())
@@ -2048,11 +2219,98 @@ function initGlobalMediaOverlayDOM() {
     });
 }
 
+var activeSpoilerOverlayTarget = null;
+
+function initGlobalSpoilerOverlayDOM() {
+    if (document.getElementById('editorGlobalSpoilerOverlay')) return;
+
+    var overlay = document.createElement('div');
+    overlay.id = 'editorGlobalSpoilerOverlay';
+    overlay.className = 'editor-global-spoiler-overlay';
+    overlay.style.cssText = 'display: none; position: absolute; pointer-events: none; z-index: 991;';
+
+    var deleteTitle = window.t ? window.t('common.delete', 'Удалить') : 'Удалить';
+    overlay.innerHTML =
+        '<div class="spoiler-overlay-outline"></div>' +
+        '<div class="image-toolbar spoiler-toolbar">' +
+        '    <button type="button" class="image-toolbar-btn" data-action="delete" title="' + deleteTitle + '" aria-label="' + deleteTitle + '">🗑</button>' +
+        '</div>';
+
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', function (e) {
+        var btn = e.target.closest('.image-toolbar-btn[data-action="delete"]');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        var target = activeSpoilerOverlayTarget;
+        if (!target || !target.parentNode) return;
+
+        var confirmMsg = window.t
+            ? window.t('notifications.spoiler_delete_confirm', 'Удалить сворачиваемый блок?')
+            : 'Удалить сворачиваемый блок?';
+        showConfirm(confirmMsg).then(function (result) {
+            if (!result) return;
+            if (target.parentNode) target.parentNode.removeChild(target);
+            hideGlobalSpoilerOverlay();
+
+            var ve = document.getElementById('contentVisual');
+            if (ve) {
+                if (window.VisualEngine && typeof window.VisualEngine.normalizeDOM === 'function') {
+                    window.VisualEngine.normalizeDOM(ve);
+                }
+                ve.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            if (typeof saveToHistory === 'function') saveToHistory();
+            if (typeof markEditorDirty === 'function') markEditorDirty();
+        });
+    });
+}
+
+function showGlobalSpoilerOverlay(spoilerEl) {
+    if (editorMode !== 'visual' || !spoilerEl) return;
+    initGlobalSpoilerOverlayDOM();
+    activeSpoilerOverlayTarget = spoilerEl;
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (!overlay) return;
+    overlay.style.display = 'block';
+    updateGlobalSpoilerOverlayPosition();
+}
+
+function hideGlobalSpoilerOverlay() {
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (overlay) overlay.style.display = 'none';
+    activeSpoilerOverlayTarget = null;
+}
+
+function updateGlobalSpoilerOverlayPosition() {
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (!overlay || overlay.style.display === 'none' || !activeSpoilerOverlayTarget) return;
+    if (!document.body.contains(activeSpoilerOverlayTarget)) {
+        hideGlobalSpoilerOverlay();
+        return;
+    }
+    var rect = activeSpoilerOverlayTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+        hideGlobalSpoilerOverlay();
+        return;
+    }
+    overlay.style.left = (rect.left + window.scrollX) + 'px';
+    overlay.style.top = (rect.top + window.scrollY) + 'px';
+    overlay.style.width = rect.width + 'px';
+    overlay.style.height = rect.height + 'px';
+}
+
+window.hideGlobalSpoilerOverlay = hideGlobalSpoilerOverlay;
+window.updateGlobalSpoilerOverlayPosition = updateGlobalSpoilerOverlayPosition;
+
 function initImageAlignmentHandlers() {
     var ve = document.getElementById('contentVisual');
     if (!ve) return;
 
     initGlobalMediaOverlayDOM();
+    initGlobalSpoilerOverlayDOM();
 
     ve.addEventListener('mouseover', function (e) {
         if (editorMode !== 'visual' || isResizingMedia) return;
@@ -2067,6 +2325,12 @@ function initImageAlignmentHandlers() {
         }
         if (mediaWrap) {
             showGlobalMediaOverlay(mediaWrap);
+            hideGlobalSpoilerOverlay();
+            return;
+        }
+        var spoilerBlock = e.target.closest && e.target.closest('.spoiler-block');
+        if (spoilerBlock && ve.contains(spoilerBlock)) {
+            showGlobalSpoilerOverlay(spoilerBlock);
         }
     });
 
@@ -2088,9 +2352,45 @@ function initImageAlignmentHandlers() {
         }
         if (mediaWrap) {
             showGlobalMediaOverlay(mediaWrap);
+            hideGlobalSpoilerOverlay();
+            return;
+        }
+        var spoilerBlock = e.target.closest && e.target.closest('.spoiler-block');
+        if (spoilerBlock && ve.contains(spoilerBlock)) {
+            showGlobalSpoilerOverlay(spoilerBlock);
         }
     });
+
+    ve.addEventListener('toggle', function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains('spoiler-block')) {
+            updateGlobalSpoilerOverlayPosition();
+        }
+    }, true);
 }
+
+document.addEventListener('mousemove', function (e) {
+    if (editorMode !== 'visual') {
+        hideGlobalSpoilerOverlay();
+        return;
+    }
+    var overlay = document.getElementById('editorGlobalSpoilerOverlay');
+    if (!overlay || overlay.style.display === 'none') return;
+
+    var target = e.target;
+    var insideActive = activeSpoilerOverlayTarget && activeSpoilerOverlayTarget.contains(target);
+    var insideOverlay = overlay.contains(target);
+    if (!insideActive && !insideOverlay) {
+        var newSpoiler = target && target.closest ? target.closest('.spoiler-block') : null;
+        if (newSpoiler) {
+            showGlobalSpoilerOverlay(newSpoiler);
+        } else {
+            hideGlobalSpoilerOverlay();
+        }
+    }
+});
+
+window.addEventListener('scroll', updateGlobalSpoilerOverlayPosition, { capture: true, passive: true });
+window.addEventListener('resize', updateGlobalSpoilerOverlayPosition);
 
 document.addEventListener('mousemove', function (e) {
     if (isResizingMedia && activeTarget) {
@@ -2440,74 +2740,6 @@ initImageAlignmentHandlers();
         contentTa.addEventListener('keydown', onUndoRedoShortcut);
     }
 
-    // Позволяет кликнуть по пустому пространству редактора ниже последнего блока или сбоку от обтекаемого элемента для продолжения ввода
-    contentVisual.addEventListener('click', function (e) {
-        if (e.target !== contentVisual) return;
-        const lastEl = contentVisual.lastElementChild;
-        if (!lastEl) return;
-        const rect = lastEl.getBoundingClientRect();
-        const isFloated = lastEl.classList.contains('align-float-left') || lastEl.classList.contains('align-float-right');
-        const clickedBelow = e.clientY > rect.bottom;
-        const clickedBeside = isFloated && (e.clientY >= rect.top && e.clientY <= rect.bottom);
-
-        if (clickedBelow || clickedBeside) {
-            if (lastEl.tagName === 'P' && typeof VisualEngine !== 'undefined' && VisualEngine.isEmpty(lastEl)) {
-                VisualEngine.setCursorToEnd(lastEl);
-                VisualEngine.saveSelection();
-            } else {
-                const emptyP = document.createElement('p');
-                emptyP.innerHTML = '<br>';
-                contentVisual.appendChild(emptyP);
-                if (typeof VisualEngine !== 'undefined') {
-                    VisualEngine.setCursorToStart(emptyP);
-                    VisualEngine.saveSelection();
-                }
-                contentVisual.dispatchEvent(new Event('input', { bubbles: true }));
-            }
-        }
-    });
-
-    // Обработчик клавиши Enter внутри spoiler-content:
-    // Позволяет делать переносы строк внутри спойлера, а при повторном Enter на пустой строке в конце — выйти из спойлера
-    contentVisual.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || e.shiftKey) return;
-        const sel = window.getSelection();
-        if (!sel || sel.rangeCount === 0) return;
-        const range = sel.getRangeAt(0);
-
-        let node = range.startContainer;
-        while (node && node !== contentVisual) {
-            if (node.classList && node.classList.contains('spoiler-block')) {
-                const spoilerContent = node.querySelector('.spoiler-content');
-                if (spoilerContent && spoilerContent.contains(range.startContainer)) {
-                    const block = (typeof VisualEngine !== 'undefined' && VisualEngine.getClosestBlock)
-                        ? VisualEngine.getClosestBlock(range.startContainer)
-                        : null;
-
-                    // Если текущий блок внутри spoiler пустой — выходим из спойлера
-                    if (block && spoilerContent.contains(block) && typeof VisualEngine !== 'undefined' && VisualEngine.isEmpty(block)) {
-                        e.preventDefault();
-                        if (block.parentNode) {
-                            block.parentNode.removeChild(block);
-                        }
-                        if (node.nextElementSibling) {
-                            VisualEngine.setCursorToStart(node.nextElementSibling);
-                        } else {
-                            const emptyP = document.createElement('p');
-                            emptyP.innerHTML = '<br>';
-                            node.parentNode.insertBefore(emptyP, node.nextSibling);
-                            VisualEngine.setCursorToStart(emptyP);
-                            contentVisual.dispatchEvent(new Event('input', { bubbles: true }));
-                        }
-                        VisualEngine.saveSelection();
-                        return;
-                    }
-                }
-                break;
-            }
-            node = node.parentNode;
-        }
-    });
 
     menu.addEventListener('click', function (e) {
         var item = e.target.closest('.editor-context-item');
@@ -2789,7 +3021,7 @@ function uploadVideoFileDirect(file) {
     };
     if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
-    fetch('upload_video.php', {
+    fetch('/upload_video.php', {
         method: 'POST',
         headers: headers,
         body: formData
@@ -2853,7 +3085,7 @@ function uploadAudioFileDirect(file) {
     };
     if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
-    fetch('upload_audio.php', {
+    fetch('/upload_audio.php', {
         method: 'POST',
         headers: headers,
         body: formData
@@ -3124,8 +3356,11 @@ function uploadAudioFile() {
 }
 
 function loadAudioFilesList() {
-    fetch('get_audio_files.php')
-        .then(response => response.json())
+    const fetchAudios = (window.api && window.api.media)
+        ? window.api.media.listAudio().then(files => ({ success: true, files }))
+        : fetch('/get_audio_files.php').then(r => r.json());
+
+    fetchAudios
         .then(data => {
             const list = document.getElementById('audioFilesList');
             if (!list) return;
@@ -3212,7 +3447,7 @@ function deleteAudioFile(fileName) {
         };
         if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
-        fetch('delete_audio.php', {
+        fetch('/delete_audio.php', {
             method: 'POST',
             headers: headers,
             body: JSON.stringify({ filename: fileName })
@@ -3248,8 +3483,11 @@ function uploadVideoFile() {
 }
 
 function loadVideoFilesList() {
-    fetch('get_video_files.php')
-        .then(response => response.json())
+    const fetchVideos = (window.api && window.api.media)
+        ? window.api.media.listVideo().then(files => ({ success: true, files }))
+        : fetch('/get_video_files.php').then(r => r.json());
+
+    fetchVideos
         .then(data => {
             const list = document.getElementById('videoFilesList');
             if (!list) return;
@@ -3336,7 +3574,7 @@ function deleteVideoFile(fileName) {
         };
         if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
-        fetch('delete_video.php', {
+        fetch('/delete_video.php', {
             method: 'POST',
             headers: headers,
             body: JSON.stringify({ filename: fileName })
@@ -3389,25 +3627,167 @@ function extractVimeoId(url) {
 // Переменная для хранения выделенного текста для spoiler
 let savedSpoilerText = '';
 let savedSpoilerRange = null;
+let savedSpoilerCodeRange = null;
+let isSpoilerDialogActive = false;
+
+/**
+ * Находит ближайший spoiler-блок вокруг узла (для защиты от вложенных спойлеров).
+ * @param {Node|null} node
+ * @param {HTMLElement} editor
+ * @returns {HTMLElement|null}
+ */
+function getEnclosingSpoilerBlock(node, editor) {
+    let el = node && node.nodeType === Node.ELEMENT_NODE ? node : (node ? node.parentElement : null);
+    while (el && el !== editor) {
+        if (el.classList && el.classList.contains('spoiler-block')) {
+            return el;
+        }
+        el = el.parentElement;
+    }
+    return null;
+}
+
+/**
+ * Убирает вложенные spoiler-блоки из HTML-фрагмента, чтобы не создавать двойные спойлеры.
+ * @param {string} html
+ * @returns {DocumentFragment}
+ */
+function buildSpoilerContentFragment(html) {
+    const temp = document.createElement('div');
+    temp.innerHTML = html || 'Содержимое блока';
+
+    // Разворачиваем любые вложенные details.spoiler-block в их содержимое.
+    Array.from(temp.querySelectorAll('.spoiler-block')).forEach(function (nested) {
+        const fragment = document.createDocumentFragment();
+        const nestedSummary = nested.querySelector('summary');
+        if (nestedSummary && nestedSummary.textContent.trim()) {
+            const titleLine = document.createElement('p');
+            titleLine.textContent = nestedSummary.textContent.trim();
+            fragment.appendChild(titleLine);
+        }
+        const nestedContent = nested.querySelector('.spoiler-content');
+        if (nestedContent) {
+            while (nestedContent.firstChild) fragment.appendChild(nestedContent.firstChild);
+        } else {
+            while (nested.firstChild) fragment.appendChild(nested.firstChild);
+        }
+        nested.parentNode.replaceChild(fragment, nested);
+    });
+
+    // Убираем одиночные summary/spoiler-content, попавшие в выделение частично.
+    Array.from(temp.querySelectorAll('summary')).forEach(function (summary) {
+        const titleLine = document.createElement('p');
+        titleLine.textContent = summary.textContent.trim();
+        summary.parentNode.replaceChild(titleLine, summary);
+    });
+    Array.from(temp.querySelectorAll('.spoiler-content')).forEach(function (contentNode) {
+        const fragment = document.createDocumentFragment();
+        while (contentNode.firstChild) fragment.appendChild(contentNode.firstChild);
+        contentNode.parentNode.replaceChild(fragment, contentNode);
+    });
+
+    const fragment = document.createDocumentFragment();
+    while (temp.firstChild) fragment.appendChild(temp.firstChild);
+    return fragment;
+}
+
+/**
+ * Вставляет spoiler-блок в визуальном редакторе в позицию курсора/выделения.
+ * @param {HTMLElement} editor
+ * @param {Range} range
+ * @param {HTMLElement} detailsEl
+ */
+function insertSpoilerVisual(editor, range, detailsEl) {
+    const hasVisualEngine = typeof VisualEngine !== 'undefined';
+    const block = hasVisualEngine && VisualEngine.getClosestBlock
+        ? VisualEngine.getClosestBlock(range.startContainer, editor)
+        : null;
+
+    if (!block || block === editor) {
+        range.insertNode(detailsEl);
+        return;
+    }
+
+    const isMediaBlock = !!block.querySelector('img, video, audio, iframe, table, hr');
+    if (hasVisualEngine && VisualEngine.isEmpty(block) && !isMediaBlock) {
+        block.parentNode.replaceChild(detailsEl, block);
+        return;
+    }
+
+    if (hasVisualEngine && VisualEngine.isCaretAtStartOfBlock(block, range)) {
+        block.parentNode.insertBefore(detailsEl, block);
+        return;
+    }
+
+    if (hasVisualEngine && VisualEngine.isCaretAtEndOfBlock(block, range)) {
+        block.parentNode.insertBefore(detailsEl, block.nextSibling);
+        return;
+    }
+
+    // Курсор в середине строки: делим блок на до/после и вставляем спойлер между ними.
+    const afterRange = document.createRange();
+    afterRange.setStart(range.endContainer, range.endOffset);
+    afterRange.setEndAfter(block.lastChild || block);
+    const afterContent = afterRange.extractContents();
+
+    const newBlock = block.cloneNode(false);
+    newBlock.removeAttribute('id');
+    if (block.className) newBlock.className = block.className;
+    if (block.style.cssText) newBlock.style.cssText = block.style.cssText;
+    newBlock.appendChild(afterContent);
+    if (hasVisualEngine && VisualEngine.isEmpty(newBlock) && !newBlock.querySelector('img, video, audio, iframe, table, hr')) {
+        newBlock.innerHTML = '<br>';
+    }
+
+    const parent = block.parentNode;
+    const next = block.nextSibling;
+    parent.insertBefore(detailsEl, next);
+    parent.insertBefore(newBlock, next);
+}
 
 function openSpoilerDialog() {
     savedSpoilerText = '';
     savedSpoilerRange = null;
+    savedSpoilerCodeRange = null;
+    isSpoilerDialogActive = true;
 
     if (editorMode === 'visual') {
+        const editor = document.getElementById('contentVisual');
         const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-            const range = sel.getRangeAt(0);
-            savedSpoilerRange = range.cloneRange();
+        let range = null;
+
+        if (editor && sel && sel.rangeCount > 0) {
+            const currentRange = sel.getRangeAt(0);
+            if (currentRange.commonAncestorContainer && editor.contains(currentRange.commonAncestorContainer)) {
+                range = currentRange.cloneRange();
+            }
+        }
+
+        // Если фокус уже перешёл на кнопку панели, используем последнюю сохранённую позицию курсора.
+        if (!range && editor) {
+            const saved = (typeof window.getSavedRange === 'function' ? window.getSavedRange() : null) || window.savedRange;
+            if (saved && saved.commonAncestorContainer && editor.contains(saved.commonAncestorContainer)) {
+                range = saved.cloneRange();
+            }
+        }
+
+        if (range) {
+            savedSpoilerRange = range;
             const container = document.createElement('div');
             container.appendChild(range.cloneContents());
             savedSpoilerText = container.innerHTML;
+            if (typeof VisualEngine !== 'undefined' && VisualEngine.saveSelection) {
+                VisualEngine.saveSelection(range);
+            }
         }
     } else if (editorMode === 'code') {
         const ta = document.getElementById('content');
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        savedSpoilerText = ta.value.substring(start, end);
+        if (ta) {
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            savedSpoilerCodeRange = { start: start, end: end };
+            savedSpoilerText = ta.value.substring(start, end);
+        }
     }
 
     if (window.Modal) {
@@ -3424,6 +3804,7 @@ function openSpoilerDialog() {
 }
 
 function closeSpoilerDialog() {
+    isSpoilerDialogActive = false;
     if (window.Modal) {
         Modal.close('#spoilerDialog');
     } else {
@@ -3432,82 +3813,96 @@ function closeSpoilerDialog() {
     }
     savedSpoilerText = '';
     savedSpoilerRange = null;
+    savedSpoilerCodeRange = null;
 }
 
 function insertSpoiler() {
+    // Защита от повторного срабатывания (Enter + повторное нажатие/двойной клик).
+    if (!isSpoilerDialogActive) return;
+    isSpoilerDialogActive = false;
+
     const title = document.getElementById('spoilerTitle').value.trim() || 'Подробности';
+    const selectedText = savedSpoilerText || 'Содержимое блока';
+    const selectedRange = savedSpoilerRange ? savedSpoilerRange.cloneRange() : null;
+    const codeRange = savedSpoilerCodeRange ? { start: savedSpoilerCodeRange.start, end: savedSpoilerCodeRange.end } : null;
 
-    let selectedText = savedSpoilerText || 'Содержимое блока';
+    savedSpoilerText = '';
+    savedSpoilerRange = null;
+    savedSpoilerCodeRange = null;
 
-    const spoilerHtml = `<details class="spoiler-block"><summary class="spoiler-title">${title}</summary><div class="spoiler-content">${selectedText}</div></details>`;
+    const detailsEl = document.createElement('details');
+    detailsEl.className = 'spoiler-block';
+
+    const summaryEl = document.createElement('summary');
+    summaryEl.className = 'spoiler-title';
+    summaryEl.textContent = title;
+
+    const contentEl = document.createElement('div');
+    contentEl.className = 'spoiler-content';
+    const contentFragment = buildSpoilerContentFragment(selectedText);
+    const blockTagNames = ['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'PRE', 'TABLE', 'DETAILS', 'HR', 'SECTION', 'ARTICLE', 'HEADER', 'FOOTER'];
+    const hasBlockChild = Array.from(contentFragment.childNodes).some(function (node) {
+        return node.nodeType === Node.ELEMENT_NODE && blockTagNames.indexOf(node.tagName) !== -1;
+    });
+    if (hasBlockChild) {
+        contentEl.appendChild(contentFragment);
+    } else {
+        const paragraph = document.createElement('p');
+        paragraph.appendChild(contentFragment);
+        contentEl.appendChild(paragraph);
+    }
+
+    detailsEl.appendChild(summaryEl);
+    detailsEl.appendChild(contentEl);
 
     if (editorMode === 'code') {
         const ta = document.getElementById('content');
-        const start = ta.selectionStart;
-        const end = ta.selectionEnd;
-        const before = ta.value.substring(0, start);
-        const after = ta.value.substring(end);
-        ta.value = before + spoilerHtml + after;
-        const newPos = start + spoilerHtml.length;
-        ta.setSelectionRange(newPos, newPos);
-        ta.focus();
+        if (ta) {
+            const start = codeRange ? codeRange.start : ta.selectionStart;
+            const end = codeRange ? codeRange.end : ta.selectionEnd;
+            const before = ta.value.substring(0, start);
+            const after = ta.value.substring(end);
+            const spoilerHtml = detailsEl.outerHTML;
+            ta.value = before + spoilerHtml + after;
+            const newPos = start + spoilerHtml.length;
+            ta.setSelectionRange(newPos, newPos);
+            ta.focus();
+        }
     } else {
         const editor = document.getElementById('contentVisual');
-        if (!editor) return;
-
-        const sel = window.getSelection();
-        let range = savedSpoilerRange || (sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null);
-
-        if (savedSpoilerRange) {
-            if (sel) {
-                sel.removeAllRanges();
-                sel.addRange(savedSpoilerRange);
-            }
-            savedSpoilerRange.deleteContents();
-            range = savedSpoilerRange;
+        if (!editor) {
+            closeSpoilerDialog();
+            return;
         }
 
-        const temp = document.createElement('div');
-        temp.innerHTML = spoilerHtml;
-        const detailsEl = temp.firstElementChild;
-
-        if (!range || !range.commonAncestorContainer || (typeof VisualEngine !== 'undefined' && VisualEngine.isInsideEditor ? !VisualEngine.isInsideEditor(range.commonAncestorContainer) : !editor.contains(range.commonAncestorContainer))) {
-            editor.appendChild(detailsEl);
-        } else {
-            let block = (typeof VisualEngine !== 'undefined' && VisualEngine.getClosestBlock)
-                ? VisualEngine.getClosestBlock(range.startContainer)
-                : null;
-
-            if (!block || block === editor) {
-                range.insertNode(detailsEl);
-            } else if (typeof VisualEngine !== 'undefined' && VisualEngine.isEmpty(block) && !block.querySelector('img, video, audio, iframe, table, hr')) {
-                block.parentNode.replaceChild(detailsEl, block);
-            } else if (typeof VisualEngine !== 'undefined' && VisualEngine.isCaretAtStartOfBlock(block, range)) {
-                block.parentNode.insertBefore(detailsEl, block);
-            } else if (typeof VisualEngine !== 'undefined' && VisualEngine.isCaretAtEndOfBlock(block, range)) {
-                block.parentNode.insertBefore(detailsEl, block.nextSibling);
+        let range = selectedRange;
+        if (!range || !range.commonAncestorContainer || !editor.contains(range.commonAncestorContainer)) {
+            const sel = window.getSelection();
+            const currentRange = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+            if (currentRange && currentRange.commonAncestorContainer && editor.contains(currentRange.commonAncestorContainer)) {
+                range = currentRange.cloneRange();
             } else {
-                const afterRange = document.createRange();
-                afterRange.setStart(range.endContainer, range.endOffset);
-                afterRange.setEndAfter(block.lastChild || block);
-                const afterContent = afterRange.extractContents();
-
-                const newBlock = document.createElement(block.tagName === 'DIV' ? 'div' : 'p');
-                if (block.className) newBlock.className = block.className;
-                if (block.style.cssText) newBlock.style.cssText = block.style.cssText;
-                newBlock.appendChild(afterContent);
-
-                const parent = block.parentNode;
-                const next = block.nextSibling;
-
-                parent.insertBefore(detailsEl, next);
-                parent.insertBefore(newBlock, next);
+                range = null;
             }
         }
 
-        const spoilerContent = detailsEl.querySelector('.spoiler-content');
-        if (spoilerContent && typeof VisualEngine !== 'undefined') {
-            VisualEngine.setCursorToEnd(spoilerContent);
+        if (range) {
+            const enclosingSpoiler = getEnclosingSpoilerBlock(range.startContainer, editor);
+            if (enclosingSpoiler) {
+                if (!range.collapsed) range.deleteContents();
+                // Не вкладываем спойлер в существующий — ставим следующим блоком.
+                enclosingSpoiler.parentNode.insertBefore(detailsEl, enclosingSpoiler.nextSibling);
+            } else {
+                if (!range.collapsed) range.deleteContents();
+                range.collapse(true);
+                insertSpoilerVisual(editor, range, detailsEl);
+            }
+        } else {
+            editor.appendChild(detailsEl);
+        }
+
+        if (typeof VisualEngine !== 'undefined') {
+            VisualEngine.setCursorToEnd(contentEl.lastElementChild || contentEl);
             VisualEngine.saveSelection();
         }
         editor.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3826,7 +4221,9 @@ function insertImageGrid(layout) {
                 placeholder.style.display = 'block';
                 formatBar.classList.add('is-floating');
                 if (floatingSaveBtn && submitButton) {
-                    floatingSaveBtn.textContent = submitButton.textContent;
+                    floatingSaveBtn.innerHTML = submitButton.innerHTML;
+                    floatingSaveBtn.className = submitButton.className;
+                    floatingSaveBtn.disabled = submitButton.disabled;
                     floatingSaveBtn.style.display = 'block';
                 }
             }

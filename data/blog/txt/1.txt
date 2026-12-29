@@ -1,0 +1,48 @@
+<h3>Тестовая статья NPBlog</h3>
+<p>Проверка совместимости с блоговым движком W10host.</p>
+<p>лялялялялял</p>
+<p>ыыыыыыыы</p>
+<div class="blog-image-align-wrap align-left" style="text-align: left; display: block; margin: 14px 0px; width: 100%; clear: both; position: relative; float: none;" data-align="left">
+    <div class="blog-image-wrap" style="position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: center;"><img src="/data/uploads/6b202022666663646433.png" style="width: 640px; max-width: 100%; height: auto; display: block; margin: 0px; border-radius: 8px;" class="blog-image"></div>
+</div>
+<p><br>
+</p>
+<table>
+    <thead>
+        <tr>
+            <th style="width: 33.3333%;">Заголовок 1</th>
+            <th style="width: 33.3333%;">Заголовок 2</th>
+            <th style="width: 33.3333%;">Заголовок 3</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>тест</td>
+            <td>тест</td>
+            <td>тест</td>
+        </tr>
+        <tr>
+            <td>тест</td>
+            <td>тест</td>
+            <td>тест</td>
+        </tr>
+        <tr>
+            <td>тест</td>
+            <td>тест</td>
+            <td>тест</td>
+        </tr>
+    </tbody>
+</table>
+<p><br>
+</p>
+<details class="spoiler-block">
+    <summary class="spoiler-title">тест</summary>
+    <div class="spoiler-content">тест</div>
+    <div class="spoiler-content"><br>
+    </div>
+</details>
+<hr>
+<p><a href="https://ftod.narod.ws">Мой сайт</a><br>
+</p>
+<p><br>
+</p>

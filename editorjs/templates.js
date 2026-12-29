@@ -5,8 +5,14 @@ let currentTemplateName = null;
 let postTemplatesMeta = {};
 let defaultTemplateName = 'main';
 
+function getTemplateRequestHeaders() {
+    const headers = typeof getMediaRequestHeaders === 'function' ? getMediaRequestHeaders() : {};
+    headers['Content-Type'] = 'application/json';
+    return headers;
+}
+
 function openTemplateManager() {
-    fetch('get_templates.php')
+    return fetch('/get_templates.php?details=1')
         .then(res => res.json())
         .then(data => {
             if (data.success) {
@@ -25,6 +31,7 @@ function openTemplateManager() {
             }
         })
         .catch(err => {
+            console.error('Template manager:', err);
             showNotification('Ошибка загрузки шаблонов', 'error');
         });
 }
@@ -206,11 +213,19 @@ function getTemplatePreviewHtml(templateCode, isThumbnail = false) {
     </style>`;
     }
 
-    // Inject base tag and head styles/scripts
-    if (!preview.includes('<base ') && preview.includes('<head>')) {
-        preview = preview.replace('<head>', '<head>\n    <base href="data/blog/">' + headInject);
-    } else if (!preview.includes('<base ')) {
-        preview = '<base href="data/blog/">' + headInject + preview;
+    // Inject absolute base URL so about:srcdoc preview iframes resolve blog/assets/* cleanly
+    const rawPrefix = (typeof DATA_URL_PREFIX === 'string' && DATA_URL_PREFIX)
+        ? DATA_URL_PREFIX
+        : ((window.DATA_URL_PREFIX || '/data/'));
+    const relBlogHref = rawPrefix.replace(/\/+$/, '') + '/blog/';
+    let baseBlogHref = relBlogHref.startsWith('/') ? relBlogHref : '/' + relBlogHref;
+    try {
+        baseBlogHref = new URL(baseBlogHref, window.location.href).href;
+    } catch (e) {}
+    if (!/<base[\s>]/i.test(preview) && preview.includes('<head>')) {
+        preview = preview.replace('<head>', `<head>\n    <base href="${escapeHtml(baseBlogHref)}">` + headInject);
+    } else if (!/<base[\s>]/i.test(preview)) {
+        preview = `<base href="${escapeHtml(baseBlogHref)}">` + headInject + preview;
     } else if (preview.includes('</head>')) {
         preview = preview.replace('</head>', headInject + '\n</head>');
     } else {
@@ -247,8 +262,9 @@ async function handleTemplateUpload(input) {
         formData.append('template_file', file);
 
         try {
-            const res = await fetch('upload_template.php', {
+            const res = await fetch('/upload_template.php', {
                 method: 'POST',
+                headers: typeof getMediaRequestHeaders === 'function' ? getMediaRequestHeaders() : {},
                 body: formData
             });
             const data = await res.json();
@@ -354,9 +370,9 @@ function saveTemplateData() {
         return Promise.reject('Empty title');
     }
 
-    return fetch('save_template.php', {
+    return fetch('/save_template.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getTemplateRequestHeaders(),
         body: JSON.stringify({
             name: currentTemplateName,
             title: title,
@@ -382,9 +398,9 @@ function saveTemplateData() {
 function saveAndApplyTemplateToAll() {
     saveTemplateData()
         .then(() => {
-            return fetch('apply_template.php', {
+            return fetch('/apply_template.php', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: getTemplateRequestHeaders(),
                 body: JSON.stringify({
                     template_name: currentTemplateName,
                     mode: 'default'
@@ -480,9 +496,9 @@ function filterTemplatePosts() {
 }
 
 function applyTemplateToPost(postId) {
-    fetch('apply_template.php', {
+    fetch('/apply_template.php', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getTemplateRequestHeaders(),
         body: JSON.stringify({
             template_name: currentTemplateName,
             mode: 'post',
@@ -509,9 +525,9 @@ function deleteCurrentTemplate() {
     showConfirm('Вы действительно хотите удалить этот шаблон?').then(confirmed => {
         if (!confirmed) return;
 
-        fetch('delete_template.php', {
+        fetch('/delete_template.php', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getTemplateRequestHeaders(),
             body: JSON.stringify({
                 name: currentTemplateName
             })
