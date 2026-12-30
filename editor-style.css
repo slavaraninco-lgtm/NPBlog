@@ -5056,6 +5056,170 @@ button:hover {
     transform: translateY(-1px);
 }
 
+/* ——— Кнопка сохранения с выпадающим меню формата ——— */
+.save-menu-wrap {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.save-menu-wrap.is-open #submitButton {
+    transform: scale(0.96);
+}
+
+.save-menu-dropdown {
+    visibility: hidden;
+    pointer-events: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    padding: 6px;
+    z-index: 1001;
+    background: var(--bg-color);
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 28px;
+    box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
+        0 6px 16px -2px rgba(0, 0, 0, 0.06),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+    box-sizing: border-box;
+
+    /* Точка происхождения — в центре кнопки «Сохранить»: меню вырастает из неё */
+    transform-origin: calc(100% - 50px) -22px;
+    transform: scale(0.14, 0.06) translateY(-22px);
+    opacity: 0;
+    transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+        visibility 0.26s;
+    will-change: transform, opacity;
+}
+
+[data-theme="dark"] .save-menu-dropdown {
+    background: var(--bg-color);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 22px 54px -6px rgba(0, 0, 0, 0.75),
+        0 8px 20px -2px rgba(0, 0, 0, 0.5),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"][data-amoled="true"] .save-menu-dropdown {
+    background: #000000 !important;
+    border: 1px solid #282828 !important;
+    box-shadow: 0 24px 60px -8px rgba(0, 0, 0, 0.95),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+
+.save-menu-wrap.is-open .save-menu-dropdown {
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+    border-radius: 16px;
+    transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
+        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0.40s;
+}
+
+.save-menu-wrap.is-closing .save-menu-dropdown {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.14, 0.06) translateY(-22px);
+    border-radius: 28px;
+}
+
+.save-menu-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-color);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: background-color var(--anim-dur-fast) var(--anim-ease-out),
+        opacity 0.2s var(--anim-ease-out),
+        transform 0.24s var(--anim-ease-out);
+}
+
+.save-menu-wrap.is-open .save-menu-item {
+    opacity: 1;
+    transform: none;
+}
+
+.save-menu-wrap.is-open .save-menu-item:nth-child(1) {
+    transition-delay: 0.04s;
+}
+
+.save-menu-wrap.is-open .save-menu-item:nth-child(2) {
+    transition-delay: 0.08s;
+}
+
+.save-menu-item:hover {
+    background: rgba(0, 0, 0, 0.07);
+}
+
+.save-menu-item:active {
+    transform: scale(0.98);
+}
+
+.save-menu-item:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: -2px;
+}
+
+[data-theme="dark"] .save-menu-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"][data-amoled="true"] .save-menu-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.save-menu-item-icon {
+    font-size: 20px;
+    line-height: 1.25;
+    flex-shrink: 0;
+}
+
+.save-menu-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.save-menu-item-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.save-menu-item-desc {
+    font-size: 12px;
+    line-height: 1.4;
+    opacity: 0.75;
+}
+
+@media (max-width: 600px) {
+    .save-menu-dropdown {
+        right: -46px;
+        width: min(300px, calc(100vw - 24px));
+    }
+}
+
 #blogForm {
     gap: 12px;
 }

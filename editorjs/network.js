@@ -583,29 +583,61 @@ function handleSubmit(e) {
         return;
     }
 
-    const modal = document.getElementById('savePostFormatModal');
-    if (window.Modal) {
-        Modal.open('#savePostFormatModal');
-    } else if (modal) {
-        modal.style.display = 'flex';
-        setTimeout(() => modal.classList.add('show'), 10);
+    toggleSaveFormatMenu();
+}
+
+let saveFormatMenuCloseTimer = null;
+
+/**
+ * Открывает выпадающее меню выбора формата сохранения прямо из кнопки «Сохранить».
+ */
+function openSaveFormatMenu() {
+    const wrap = document.getElementById('saveMenuWrap');
+    const btn = document.getElementById('submitButton');
+    if (!wrap) return;
+    if (saveFormatMenuCloseTimer) {
+        clearTimeout(saveFormatMenuCloseTimer);
+        saveFormatMenuCloseTimer = null;
+    }
+    wrap.classList.remove('is-closing');
+    wrap.classList.add('is-open');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+
+/**
+ * Закрывает меню выбора формата с обратной анимацией сворачивания в кнопку.
+ */
+function closeSaveFormatMenu() {
+    const wrap = document.getElementById('saveMenuWrap');
+    const btn = document.getElementById('submitButton');
+    if (!wrap || !wrap.classList.contains('is-open')) return;
+    wrap.classList.remove('is-open');
+    wrap.classList.add('is-closing');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (saveFormatMenuCloseTimer) clearTimeout(saveFormatMenuCloseTimer);
+    saveFormatMenuCloseTimer = setTimeout(() => {
+        wrap.classList.remove('is-closing');
+        saveFormatMenuCloseTimer = null;
+    }, 300);
+}
+
+function toggleSaveFormatMenu() {
+    const wrap = document.getElementById('saveMenuWrap');
+    if (!wrap) return;
+    if (wrap.classList.contains('is-open')) {
+        closeSaveFormatMenu();
+    } else {
+        openSaveFormatMenu();
     }
 }
 
+// Сохраняем прежнее имя для совместимости с внешними вызовами.
 function closeSaveFormatModal() {
-    if (window.Modal) {
-        Modal.close('#savePostFormatModal');
-    } else {
-        const modal = document.getElementById('savePostFormatModal');
-        if (modal) {
-            modal.classList.remove('show');
-            modal.style.display = 'none';
-        }
-    }
+    closeSaveFormatMenu();
 }
 
 function chooseSavePostFormat(format) {
-    closeSaveFormatModal();
+    closeSaveFormatMenu();
     saveArticleWithFormat(format === 'txt' ? 'txt' : 'post');
 }
 
@@ -829,6 +861,24 @@ function saveArticleWithFormat(format) {
 document.getElementById('blogForm').addEventListener('submit', handleSubmit);
 document.getElementById('submitButton').addEventListener('click', handleSubmit);
 
+// Закрытие меню формата сохранения по клику вне его и по Escape.
+document.addEventListener('click', function (e) {
+    const wrap = document.getElementById('saveMenuWrap');
+    if (wrap && wrap.classList.contains('is-open') && !wrap.contains(e.target)) {
+        closeSaveFormatMenu();
+    }
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+        const wrap = document.getElementById('saveMenuWrap');
+        if (wrap && wrap.classList.contains('is-open')) {
+            closeSaveFormatMenu();
+            const btn = document.getElementById('submitButton');
+            if (btn) btn.focus();
+        }
+    }
+});
+
 // Обработчики изменения размера
 document.getElementById('imageSize').addEventListener('change', function (e) {
     const customInputs = document.getElementById('customSizeInputs');
@@ -1000,4 +1050,4 @@ if (fontSizeCustomMainInput) {
         checkNow: checkHealth
     };
 })(window);
-
+

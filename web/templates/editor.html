@@ -176,7 +176,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799012000">
+    <link rel="stylesheet" href="editor-style.css?v=1799013000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -818,46 +818,6 @@ window.addEventListener('load', function() {
     </div>
 </div>
 
-    <!-- Диалог выбора формата сохранения статьи -->
-    <div id="savePostFormatModal" class="modal-overlay" data-size="sm">
-        <div class="modal-dialog modal-sm">
-            <div class="modal-header">
-                <div class="modal-header-start">
-                    <div class="modal-titles">
-                        <h3 class="modal-title" data-i18n="modals.save_format_title">Сохранить статью</h3>
-                        <p class="modal-subtitle" data-i18n="modals.save_format_subtitle">Выберите, в каком виде сохранить статью</p>
-                    </div>
-                </div>
-                <div class="modal-header-actions">
-                    <button type="button" class="modal-close-btn" onclick="closeSaveFormatModal()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
-                </div>
-            </div>
-
-            <div class="modal-body">
-                <div style="display: flex; flex-direction: column; gap: 10px;">
-                    <button type="button" class="modal-btn modal-btn-primary" onclick="chooseSavePostFormat('post')" style="width: 100%; height: auto; padding: 12px 16px; justify-content: flex-start; align-items: flex-start; gap: 12px; white-space: normal;">
-                        <span style="font-size: 20px; line-height: 1.2; flex-shrink: 0;">📄</span>
-                        <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; flex: 1; min-width: 0;">
-                            <span style="font-size: 14px; font-weight: 600;" data-i18n="modals.save_format_post_title">Обычная статья</span>
-                            <span style="font-size: 12px; font-weight: 400; opacity: 0.8;" data-i18n="modals.save_format_post_desc">Сохранить как статью блога (post-N.html)</span>
-                        </span>
-                    </button>
-                    <button type="button" class="modal-btn modal-btn-secondary" onclick="chooseSavePostFormat('txt')" style="width: 100%; height: auto; padding: 12px 16px; justify-content: flex-start; align-items: flex-start; gap: 12px; white-space: normal;">
-                        <span style="font-size: 20px; line-height: 1.2; flex-shrink: 0;">📝</span>
-                        <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; flex: 1; min-width: 0;">
-                            <span style="font-size: 14px; font-weight: 600;" data-i18n="modals.save_format_txt_title">TXT-файл</span>
-                            <span style="font-size: 12px; font-weight: 400; opacity: 0.8;" data-i18n="modals.save_format_txt_desc">Сохранить в blog/txt как N.txt: заголовок в &lt;h3&gt; в первой строке</span>
-                        </span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button type="button" class="modal-btn modal-btn-ghost" onclick="closeSaveFormatModal()" data-modal-close data-i18n="common.cancel">Отмена</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Диалог сохранения в includes -->
     <div id="saveIncludeOverlay" class="modal-overlay" data-size="sm">
     <div class="modal-dialog modal-sm">
@@ -1177,8 +1137,26 @@ window.addEventListener('load', function() {
         </div>
         
         <div class="header-right">
-            <!-- Кнопка сохранения -->
-            <button type="submit" id="submitButton" form="blogForm" data-i18n="header.btn_save">Сохранить</button>
+            <!-- Кнопка сохранения с выпадающим выбором формата -->
+            <div class="save-menu-wrap" id="saveMenuWrap">
+                <button type="submit" id="submitButton" form="blogForm" aria-haspopup="menu" aria-expanded="false" data-i18n="header.btn_save">Сохранить</button>
+                <div class="save-menu-dropdown" id="saveFormatDropdown" role="menu" aria-label="Формат сохранения">
+                    <button type="button" class="save-menu-item" role="menuitem" onclick="chooseSavePostFormat('post')">
+                        <span class="save-menu-item-icon" aria-hidden="true">📄</span>
+                        <span class="save-menu-item-text">
+                            <span class="save-menu-item-title" data-i18n="modals.save_format_post_title">Обычная статья</span>
+                            <span class="save-menu-item-desc" data-i18n="modals.save_format_post_desc">Сохранить как статью блога (post-N.html)</span>
+                        </span>
+                    </button>
+                    <button type="button" class="save-menu-item" role="menuitem" onclick="chooseSavePostFormat('txt')">
+                        <span class="save-menu-item-icon" aria-hidden="true">📝</span>
+                        <span class="save-menu-item-text">
+                            <span class="save-menu-item-title" data-i18n="modals.save_format_txt_title">TXT-файл</span>
+                            <span class="save-menu-item-desc" data-i18n="modals.save_format_txt_desc">Сохранить в blog/txt как N.txt: заголовок в &lt;h3&gt; в первой строке</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
             
             <!-- Главное меню -->
             <div class="editor-menu-wrap" id="editorMenuWrap">
