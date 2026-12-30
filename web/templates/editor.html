@@ -4,7 +4,7 @@
     <title data-i18n="header.editor_title">Редактор</title>
     <meta charset="utf-8">
     <meta name="csrf-token" content="{{CSRF_TOKEN}}">
-    <script src="lang/i18n.js?v=1792233826"></script>
+    <script src="lang/i18n.js?v=1799011000"></script>
     <script>
         window.NPBLOG_AVAILABLE_LANGUAGES = {{AVAILABLE_LANGUAGES}};
         window.NPBLOG_LANG = '{{CURRENT_LANGUAGE}}';
@@ -176,7 +176,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799010000">
+    <link rel="stylesheet" href="editor-style.css?v=1799011000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -4177,6 +4177,7 @@ window.addEventListener('load', function() {
 <script src="editorjs/tables.js?v=1788448476"></script>
 <script src="editorjs/media.js?v=1799010000"></script>
 <script src="editorjs/network.js?v=1799000100"></script>
+<script src="editorjs/language-editor.js?v=1799011000"></script>
 <script src="editorjs/ui.js?v=1795813000"></script>
 <script src="editorjs/integrity.js?v=1788254967"></script>
 <script src="editorjs/backups.js?v=1795712000"></script>
@@ -5259,6 +5260,14 @@ window.addEventListener('load', function() {
                 <!-- Секция 11: Язык -->
                 <div id="globalSection-language" class="global-section" style="display: none;">
                     <p style="color: var(--text-color); margin-bottom: 20px; opacity: 0.8; font-size: 13px;" data-i18n="settings.lang_desc">Выберите язык интерфейса редактора NPBlog.</p>
+
+                    <div class="lang-contrib-banner">
+                        <div class="lang-contrib-text">
+                            <strong class="lang-contrib-title" data-i18n="settings.lang_contrib_title">Хотите помочь с переводом редактора?</strong>
+                            <span class="lang-contrib-desc" data-i18n="settings.lang_contrib_desc">Редактируйте существующие переводы или создайте новый язык на основе русского.</span>
+                        </div>
+                        <button type="button" class="modal-btn modal-btn-primary" onclick="openLanguageEditorModal()" data-i18n="settings.lang_contrib_btn">Открыть редактор языков</button>
+                    </div>
                     
                     <div class="lang-search-wrap">
                         <svg class="lang-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -5480,6 +5489,86 @@ window.addEventListener('load', function() {
                 <button type="button" id="blogBackgroundUploadBtn" onclick="uploadBlogBackground()" class="modal-btn modal-btn-primary" data-i18n="settings.bg_upload_btn" style="display: none;">Загрузить фон</button>
                 <button type="button" onclick="closeGlobalSettings()" class="modal-btn modal-btn-ghost" data-modal-close data-i18n="common.close">Закрыть</button>
                 <button type="button" id="globalSettingsSaveBtn" onclick="saveCurrentGlobalSection()" class="modal-btn modal-btn-primary" data-i18n="common.save">Сохранить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно редактора языков -->
+<div id="languageEditorModal" class="modal-overlay" data-size="xl">
+    <div class="modal-dialog modal-xl language-editor-dialog">
+        <div class="modal-header">
+            <div class="modal-header-start">
+                <div class="modal-titles">
+                    <h3 class="modal-title" data-i18n="lang_editor.title">Редактор языков</h3>
+                    <p class="modal-subtitle" data-i18n="lang_editor.subtitle">Редактирование слов и фраз интерфейса и создание новых языков</p>
+                </div>
+            </div>
+            <div class="modal-header-actions">
+                <button type="button" class="modal-close-btn" onclick="closeLanguageEditorModal()" data-i18n-title="common.close" title="Закрыть">×</button>
+            </div>
+        </div>
+
+        <div class="modal-body language-editor-body">
+            <aside class="lang-editor-sidebar">
+                <button type="button" id="langEditorNewBtn" class="modal-btn modal-btn-primary lang-editor-new-btn" onclick="startCreateLanguage()" data-i18n="lang_editor.new_lang_btn">+ Новый язык</button>
+                <div id="languageEditorList" class="lang-editor-list"></div>
+            </aside>
+
+            <section class="lang-editor-main">
+                <div id="languageEditorEmpty" class="lang-editor-empty">
+                    <span data-i18n="lang_editor.empty_list">Выберите язык слева или создайте новый</span>
+                </div>
+
+                <div id="languageEditorForm" class="lang-editor-form" style="display: none;">
+                    <div class="lang-editor-meta">
+                        <div class="lang-editor-field">
+                            <label class="modal-label" for="langEditorCode" data-i18n="lang_editor.code_label">Код языка</label>
+                            <input type="text" id="langEditorCode" class="modal-input" maxlength="16" placeholder="de" data-i18n-placeholder="lang_editor.code_ph" autocomplete="off" spellcheck="false" oninput="markLanguageEditorDirty()">
+                        </div>
+                        <div class="lang-editor-field">
+                            <label class="modal-label" for="langEditorName" data-i18n="lang_editor.name_label">Название языка</label>
+                            <input type="text" id="langEditorName" class="modal-input" maxlength="80" placeholder="Deutsch" data-i18n-placeholder="lang_editor.name_ph" autocomplete="off" oninput="markLanguageEditorDirty()">
+                        </div>
+                        <div class="lang-editor-field lang-editor-field-smile">
+                            <label class="modal-label" for="langEditorSmile" data-i18n="lang_editor.smile_label">Флаг или эмодзи</label>
+                            <input type="text" id="langEditorSmile" class="modal-input" maxlength="16" placeholder="🌐" data-i18n-placeholder="lang_editor.smile_ph" autocomplete="off" oninput="markLanguageEditorDirty()">
+                        </div>
+                    </div>
+                    <div id="langEditorCodeHint" class="modal-help-text lang-editor-code-hint" data-i18n="lang_editor.code_hint">
+                        2–8 латинских букв или код вида pt-br. После создания код изменить нельзя.
+                    </div>
+                    <div id="langEditorNewNote" class="lang-editor-note" style="display: none;" data-i18n="lang_editor.base_lang_note">
+                        Новый язык создаётся на основе русского. Отредактируйте переводы и нажмите «Создать язык».
+                    </div>
+
+                    <div class="lang-editor-toolbar">
+                        <div class="lang-search-wrap lang-editor-search-wrap">
+                            <svg class="lang-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input type="text" id="langEditorSearch" class="lang-search-input" placeholder="Поиск по ключу или тексту..." data-i18n-placeholder="lang_editor.search_ph" oninput="filterLanguageEditorEntries()" autocomplete="off">
+                        </div>
+                        <span id="langEditorCount" class="lang-editor-count"></span>
+                    </div>
+
+                    <div class="lang-editor-table-head">
+                        <span data-i18n="lang_editor.key_col">Ключ</span>
+                        <span data-i18n="lang_editor.source_col">Русский текст</span>
+                        <span data-i18n="lang_editor.translation_col">Перевод</span>
+                    </div>
+                    <div id="languageEditorRows" class="lang-editor-rows"></div>
+                    <div id="languageEditorNoResults" class="lang-editor-no-results" style="display: none;" data-i18n="lang_editor.no_results">Ничего не найдено</div>
+                </div>
+            </section>
+        </div>
+
+        <div class="modal-footer language-editor-footer">
+            <span id="languageEditorDirty" class="lang-editor-dirty" style="display: none;" data-i18n="lang_editor.unsaved_badge">Есть несохранённые изменения</span>
+            <div class="lang-editor-footer-actions">
+                <button type="button" class="modal-btn modal-btn-ghost" onclick="closeLanguageEditorModal()" data-i18n="common.close">Закрыть</button>
+                <button type="button" id="languageEditorSaveBtn" class="modal-btn modal-btn-primary" onclick="saveLanguageEditorCurrent()" style="display: none;" data-i18n="lang_editor.save_btn">Сохранить язык</button>
             </div>
         </div>
     </div>

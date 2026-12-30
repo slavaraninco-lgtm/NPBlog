@@ -196,6 +196,8 @@ func NewServer(cfg *config.AppConfig, enableLogger bool) *ServerComponents {
 
 	// Навигация, настройки и языки
 	r.Get("/get_languages.php", legacyHandler.HandleGetLanguages)
+	r.Get("/get_language_dictionary.php", legacyHandler.HandleGetLanguageDictionary)
+	r.Post("/save_language.php", legacyHandler.HandleSaveLanguage)
 	r.Post("/save_blog_nav.php", legacyHandler.HandleSaveBlogNav)
 	r.Post("/save_overlay_settings.php", legacyHandler.HandleSaveOverlaySettings)
 

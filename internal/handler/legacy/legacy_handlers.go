@@ -6,6 +6,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 	"html"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
@@ -26,6 +27,7 @@ import (
 
 type LegacyHandler struct {
 	settingsMu sync.Mutex
+	languageMu sync.Mutex
 	cfg        *config.AppConfig
 	auth       *service.AuthService
 	storage    *service.StorageService
@@ -2246,13 +2248,253 @@ func (l *LegacyHandler) HandleRemoveBackground(w http.ResponseWriter, r *http.Re
 
 // --- Навигация и Языки ---
 
+var (
+	languageCodePattern = regexp.MustCompile(`^[a-z]{2,8}(?:-[a-z0-9]{2,8})?$`)
+	languageFilePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*\.json$`)
+)
+
+// loadLanguageEntries читает languages.json из рабочей папки или встроенных ресурсов.
+func (l *LegacyHandler) loadLanguageEntries() ([]map[string]interface{}, error) {
+	localPath := filepath.Join(l.cfg.BaseDir, "lang", "languages.json")
+	if data, err := os.ReadFile(localPath); err == nil {
+		var entries []map[string]interface{}
+		if err := json.Unmarshal(data, &entries); err != nil || entries == nil {
+			return nil, fmt.Errorf("файл languages.json повреждён")
+		}
+		return entries, nil
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+
+	raw, err := fs.ReadFile(npblog.EmbeddedAssets, "lang/languages.json")
+	if err != nil {
+		return nil, err
+	}
+	var entries []map[string]interface{}
+	if err := json.Unmarshal(raw, &entries); err != nil || entries == nil {
+		return nil, fmt.Errorf("встроенный languages.json повреждён")
+	}
+	return entries, nil
+}
+
+func findLanguageEntry(entries []map[string]interface{}, code string) (int, map[string]interface{}) {
+	for i, entry := range entries {
+		if entry == nil {
+			continue
+		}
+		if entryCode, _ := entry["code"].(string); strings.EqualFold(strings.TrimSpace(entryCode), code) {
+			return i, entry
+		}
+	}
+	return -1, nil
+}
+
+func languageEntryFile(entry map[string]interface{}, code string) (string, error) {
+	file := ""
+	if entry != nil {
+		file, _ = entry["file"].(string)
+	}
+	file = strings.TrimSpace(file)
+	if file == "" {
+		file = code + ".json"
+	}
+	if filepath.Base(file) != file || !languageFilePattern.MatchString(file) {
+		return "", fmt.Errorf("некорректное имя файла языка")
+	}
+	return file, nil
+}
+
+func (l *LegacyHandler) readLanguageDictionary(file string) (map[string]interface{}, error) {
+	localPath := filepath.Join(l.cfg.BaseDir, "lang", file)
+	if data, err := os.ReadFile(localPath); err == nil {
+		var dict map[string]interface{}
+		if err := json.Unmarshal(data, &dict); err != nil || dict == nil {
+			return nil, fmt.Errorf("файл языка повреждён")
+		}
+		return dict, nil
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+
+	raw, err := fs.ReadFile(npblog.EmbeddedAssets, "lang/"+file)
+	if err != nil {
+		return nil, err
+	}
+	var dict map[string]interface{}
+	if err := json.Unmarshal(raw, &dict); err != nil || dict == nil {
+		return nil, fmt.Errorf("встроенный файл языка повреждён")
+	}
+	return dict, nil
+}
+
 func (l *LegacyHandler) HandleGetLanguages(w http.ResponseWriter, r *http.Request) {
-	langFile := filepath.Join(l.cfg.BaseDir, "lang", "languages.json")
-	var langs []interface{}
-	_ = l.storage.SafeReadJSON(langFile, &langs)
+	langs, err := l.loadLanguageEntries()
+	if err != nil {
+		l.errorResponse(w, "Не удалось загрузить список языков")
+		return
+	}
 	l.jsonResponse(w, map[string]interface{}{
 		"success":   true,
 		"languages": langs,
+	})
+}
+
+func (l *LegacyHandler) HandleGetLanguageDictionary(w http.ResponseWriter, r *http.Request) {
+	code := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("code")))
+	if !languageCodePattern.MatchString(code) {
+		l.errorResponse(w, "Некорректный код языка")
+		return
+	}
+
+	entries, err := l.loadLanguageEntries()
+	if err != nil {
+		l.errorResponse(w, "Не удалось загрузить список языков")
+		return
+	}
+	idx, entry := findLanguageEntry(entries, code)
+	if idx < 0 || entry == nil {
+		l.errorResponse(w, "Язык не найден")
+		return
+	}
+	file, err := languageEntryFile(entry, code)
+	if err != nil {
+		l.errorResponse(w, err.Error())
+		return
+	}
+	dict, err := l.readLanguageDictionary(file)
+	if err != nil {
+		l.errorResponse(w, "Не удалось прочитать файл языка")
+		return
+	}
+
+	l.jsonResponse(w, map[string]interface{}{
+		"success":    true,
+		"code":       code,
+		"language":   entry,
+		"dictionary": dict,
+	})
+}
+
+func (l *LegacyHandler) HandleSaveLanguage(w http.ResponseWriter, r *http.Request) {
+	l.languageMu.Lock()
+	defer l.languageMu.Unlock()
+
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<20)
+	var body struct {
+		Code       string                 `json:"code"`
+		Name       string                 `json:"name"`
+		Smile      string                 `json:"smile"`
+		Create     bool                   `json:"create"`
+		Dictionary map[string]interface{} `json:"dictionary"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		l.errorResponse(w, "Некорректный JSON")
+		return
+	}
+
+	code := strings.ToLower(strings.TrimSpace(body.Code))
+	if !languageCodePattern.MatchString(code) {
+		l.errorResponse(w, "Код языка должен содержать 2–8 латинских букв (например, de или pt-br)")
+		return
+	}
+	name := strings.TrimSpace(body.Name)
+	if name == "" {
+		l.errorResponse(w, "Укажите название языка")
+		return
+	}
+	if len([]rune(name)) > 80 {
+		l.errorResponse(w, "Название языка слишком длинное")
+		return
+	}
+	smile := strings.TrimSpace(body.Smile)
+	if smile == "" {
+		smile = "🌐"
+	}
+	if len([]rune(smile)) > 16 {
+		l.errorResponse(w, "Слишком длинный эмодзи для языка")
+		return
+	}
+	if len(body.Dictionary) == 0 {
+		l.errorResponse(w, "Словарь языка пуст")
+		return
+	}
+	body.Dictionary["lang_code"] = code
+	body.Dictionary["lang_name"] = name
+
+	entries, err := l.loadLanguageEntries()
+	if err != nil {
+		l.errorResponse(w, "Не удалось загрузить список языков")
+		return
+	}
+	idx, existing := findLanguageEntry(entries, code)
+	langDir := filepath.Join(l.cfg.BaseDir, "lang")
+
+	var file string
+	var resultEntry map[string]interface{}
+	if body.Create {
+		if idx >= 0 {
+			l.errorResponse(w, "Язык с таким кодом уже существует")
+			return
+		}
+		file = code + ".json"
+		targetPath, err := l.storage.ValidateSafePath(langDir, file)
+		if err != nil {
+			l.errorResponse(w, "Недопустимый путь файла языка")
+			return
+		}
+		if _, err := os.Stat(targetPath); err == nil {
+			l.errorResponse(w, "Файл языка уже существует")
+			return
+		}
+		resultEntry = map[string]interface{}{
+			"code":  code,
+			"name":  name,
+			"file":  file,
+			"smile": smile,
+		}
+		entries = append(entries, resultEntry)
+	} else {
+		if idx < 0 || existing == nil {
+			l.errorResponse(w, "Язык не найден")
+			return
+		}
+		file, err = languageEntryFile(existing, code)
+		if err != nil {
+			l.errorResponse(w, err.Error())
+			return
+		}
+		existing["code"] = code
+		existing["name"] = name
+		existing["file"] = file
+		existing["smile"] = smile
+		entries[idx] = existing
+		resultEntry = existing
+	}
+
+	targetPath, err := l.storage.ValidateSafePath(langDir, file)
+	if err != nil {
+		l.errorResponse(w, "Недопустимый путь файла языка")
+		return
+	}
+	if err := os.MkdirAll(langDir, 0755); err != nil {
+		l.errorResponse(w, "Не удалось подготовить папку языков")
+		return
+	}
+	if err := l.storage.SafeWriteJSON(targetPath, body.Dictionary); err != nil {
+		l.errorResponse(w, "Ошибка сохранения файла языка")
+		return
+	}
+	langFile := filepath.Join(langDir, "languages.json")
+	if err := l.storage.SafeWriteJSON(langFile, entries); err != nil {
+		l.errorResponse(w, "Ошибка сохранения списка языков")
+		return
+	}
+
+	l.jsonResponse(w, map[string]interface{}{
+		"success":   true,
+		"code":      code,
+		"language":  resultEntry,
+		"languages": entries,
 	})
 }
 

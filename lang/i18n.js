@@ -537,6 +537,17 @@
         },
 
         /**
+         * Refresh the list of available languages (after saving in the language editor)
+         */
+        updateAvailableLanguages: function(rawList) {
+            setAvailableLanguages(rawList);
+            var container = document.getElementById('languageCardsContainer');
+            if (container) {
+                this.renderLanguageCards(container, currentLang);
+            }
+        },
+
+        /**
          * Get active language code
          */
         getLanguage: function() {

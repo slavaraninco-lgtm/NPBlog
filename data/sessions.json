@@ -1,1 +1,16 @@
-{}
+{
+    "c83b189ffc57cdf9603a9119d65e89ee3bd39a237f9547f9f1be152894296715": {
+        "id": "c83b189ffc57cdf9603a9119d65e89ee3bd39a237f9547f9f1be152894296715",
+        "authenticated": true,
+        "auth_time": 1798665575,
+        "csrf_token": "1ecadd146486675146e18ab9fd6d9b9b82525a60a7605516ffb172a18ae37045",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
+        "device": "Linux",
+        "browser": "Firefox 162",
+        "created_at": 1798665575,
+        "last_activity": 1798666183
+    }
+}
