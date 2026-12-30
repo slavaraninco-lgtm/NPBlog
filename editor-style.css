@@ -3385,7 +3385,7 @@ button:hover {
 
 .lang-editor-meta {
     display: grid;
-    grid-template-columns: minmax(110px, 140px) minmax(0, 1fr) 90px;
+    grid-template-columns: minmax(110px, 140px) minmax(0, 1fr) minmax(120px, 140px);
     gap: 12px;
     align-items: start;
 }

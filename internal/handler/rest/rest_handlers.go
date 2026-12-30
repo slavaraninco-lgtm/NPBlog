@@ -596,6 +596,9 @@ func (h *RestHandler) HandleGetEditorSettings(w http.ResponseWriter, r *http.Req
 	if _, ok := settings["server_domain"]; !ok {
 		settings["server_domain"] = ""
 	}
+	if rawURL, ok := settings["update_server_url"].(string); !ok || strings.TrimSpace(rawURL) == "" {
+		settings["update_server_url"] = config.DefaultUpdateServerURL
+	}
 
 	effectiveActive := h.storage.EffectiveActiveBlog(h.cfg.GetSettings())
 	settings["active_blog_path"] = effectiveActive

@@ -970,6 +970,9 @@ func (l *LegacyHandler) HandleGetEditorSettings(w http.ResponseWriter, r *http.R
 	if _, ok := settingsMap["server_domain"]; !ok {
 		settingsMap["server_domain"] = ""
 	}
+	if rawURL, ok := settingsMap["update_server_url"].(string); !ok || strings.TrimSpace(rawURL) == "" {
+		settingsMap["update_server_url"] = config.DefaultUpdateServerURL
+	}
 
 	effectiveActive := l.storage.EffectiveActiveBlog(l.cfg.GetSettings())
 	settingsMap["active_blog_path"] = effectiveActive

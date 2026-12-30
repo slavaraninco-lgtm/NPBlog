@@ -248,7 +248,7 @@
     "headerBottomPosition": false,
     "contentWidth": 920,
     "auto_update_check": true,
-    "update_server_url": "",
+    "update_server_url": "http://nrt.run.place:8090",
     "update_public_key": "",
     "update_require_signature": false,
     "server_port": 0,

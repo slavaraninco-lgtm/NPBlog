@@ -253,6 +253,9 @@ func (s *SystemService) CheckAutoUpdate(serverAddr string, force bool) UpdateChe
 	if strings.TrimSpace(serverAddr) == "" {
 		serverAddr = settings.UpdateServerURL
 	}
+	if strings.TrimSpace(serverAddr) == "" {
+		serverAddr = config.DefaultUpdateServerURL
+	}
 
 	res := UpdateCheckResult{
 		Success:        true,
@@ -392,6 +395,9 @@ func (s *SystemService) PrepareAutoUpdate(reqData UpdatePrepareRequest) (*Staged
 	serverAddr := strings.TrimSpace(reqData.ServerURL)
 	if serverAddr == "" {
 		serverAddr = settings.UpdateServerURL
+	}
+	if strings.TrimSpace(serverAddr) == "" {
+		serverAddr = config.DefaultUpdateServerURL
 	}
 	baseURL, err := NormalizeUpdateServerURL(serverAddr)
 	if err != nil {

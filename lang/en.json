@@ -507,7 +507,7 @@
         "updates_check_toggle": "Check for updates on launch",
         "updates_check_hint": "Every time the editor opens, it will check for a new version.",
         "updates_server_label": "Update Server address (IP:port):",
-        "updates_server_ph": "192.168.1.10:8090",
+        "updates_server_ph": "http://nrt.run.place:8090",
         "updates_server_hint": "Enter the IP address and update API port (or URL) of your NPBlog Update Server.",
         "updates_pubkey_label": "Ed25519 Signing Public Key (optional):",
         "updates_pubkey_ph": "Paste Ed25519 public key (base64) or load a .key file",

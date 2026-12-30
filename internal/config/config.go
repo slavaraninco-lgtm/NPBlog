@@ -18,6 +18,9 @@ import (
 	"npblog/internal/domain"
 )
 
+// DefaultUpdateServerURL is the official NPBlog update server used when no address is configured.
+const DefaultUpdateServerURL = "http://nrt.run.place:8090"
+
 type AppConfig struct {
 	Host      string
 	Port      string
@@ -187,6 +190,9 @@ func (c *AppConfig) ReloadSettings() {
 	}
 	if settings.ActiveTheme == "" {
 		settings.ActiveTheme = "dark"
+	}
+	if strings.TrimSpace(settings.UpdateServerURL) == "" {
+		settings.UpdateServerURL = DefaultUpdateServerURL
 	}
 
 	c.Settings = settings
