@@ -176,7 +176,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799013000">
+    <link rel="stylesheet" href="editor-style.css?v=1799015000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -1142,14 +1142,12 @@ window.addEventListener('load', function() {
                 <button type="submit" id="submitButton" form="blogForm" aria-haspopup="menu" aria-expanded="false" data-i18n="header.btn_save">Сохранить</button>
                 <div class="save-menu-dropdown" id="saveFormatDropdown" role="menu" aria-label="Формат сохранения">
                     <button type="button" class="save-menu-item" role="menuitem" onclick="chooseSavePostFormat('post')">
-                        <span class="save-menu-item-icon" aria-hidden="true">📄</span>
                         <span class="save-menu-item-text">
                             <span class="save-menu-item-title" data-i18n="modals.save_format_post_title">Обычная статья</span>
                             <span class="save-menu-item-desc" data-i18n="modals.save_format_post_desc">Сохранить как статью блога (post-N.html)</span>
                         </span>
                     </button>
                     <button type="button" class="save-menu-item" role="menuitem" onclick="chooseSavePostFormat('txt')">
-                        <span class="save-menu-item-icon" aria-hidden="true">📝</span>
                         <span class="save-menu-item-text">
                             <span class="save-menu-item-title" data-i18n="modals.save_format_txt_title">TXT-файл</span>
                             <span class="save-menu-item-desc" data-i18n="modals.save_format_txt_desc">Сохранить в blog/txt как N.txt: заголовок в &lt;h3&gt; в первой строке</span>
@@ -13795,112 +13793,157 @@ window.openChangelogModalFromNotice = openChangelogModalFromNotice;
 
 <!-- Модальное окно Редактора изображений -->
 <div id="imageEditorModal" class="modal-overlay" data-size="xl">
-    <div class="modal-dialog modal-xl" style="max-width: 95vw; width: 1200px; height: 90vh; max-height: 90vh; display: flex; flex-direction: column;">
-        <!-- Заголовок -->
-        <div class="modal-header">
+    <div class="modal-dialog modal-xl img-editor-dialog">
+        <div class="modal-header img-editor-header">
             <div class="modal-header-start">
                 <div class="modal-titles">
-                    <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-                        <span>🎨</span> <span data-i18n="modals.img_editor_title">Редактор изображений</span>
-                    </h3>
+                    <h3 class="modal-title" data-i18n="modals.img_editor_title">Редактор изображений</h3>
                     <p class="modal-subtitle" data-i18n="modals.img_editor_subtitle">Рисование, аннотации, стрелки и обрезка</p>
                 </div>
             </div>
-            <div class="modal-header-actions" style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" id="imgEditorUndoBtn" onclick="undoImgEditorState()" class="modal-btn modal-btn-ghost" style="padding: 6px 14px; font-size: 13px; display: flex; align-items: center; gap: 6px;" title="Отменить последнее действие (Ctrl+Z)" data-i18n-title="modals.img_editor_undo_title">
-                    <svg class="modal-btn-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 7v6h6" />
-                        <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+            <div class="modal-header-actions img-editor-header-actions">
+                <button type="button" id="imgEditorUndoBtn" onclick="undoImgEditorState()" class="modal-btn modal-btn-ghost img-editor-header-btn" title="Отменить последнее действие (Ctrl+Z)" data-i18n-title="modals.img_editor_undo_title">
+                    <svg class="modal-btn-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 7v6h6"/>
+                        <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
                     </svg>
                     <span class="btn-text" data-i18n="modals.ascii_undo">Отменить</span>
                 </button>
-                <button type="button" onclick="saveImgEditorChanges()" class="modal-btn modal-btn-primary" style="padding: 6px 18px; font-size: 13px; display: flex; align-items: center; gap: 6px;">
-                    <svg class="modal-btn-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
-                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
-                        <polyline points="7 3 7 8 15 8"></polyline>
+                <button type="button" id="imgEditorRedoBtn" onclick="redoImgEditorState()" class="modal-btn modal-btn-ghost img-editor-header-btn" title="Повторить действие (Ctrl+Shift+Z)" data-i18n-title="modals.img_editor_redo_title">
+                    <svg class="modal-btn-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 7v6h-6"/>
+                        <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>
+                    </svg>
+                    <span class="btn-text" data-i18n="modals.img_editor_redo">Повторить</span>
+                </button>
+                <button type="button" id="imgEditorSaveBtn" onclick="saveImgEditorChanges()" class="modal-btn modal-btn-primary img-editor-header-btn">
+                    <svg class="modal-btn-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                        <polyline points="17 21 17 13 7 13 7 21"/>
+                        <polyline points="7 3 7 8 15 8"/>
                     </svg>
                     <span class="btn-text" data-i18n="common.save">Сохранить</span>
                 </button>
                 <button type="button" class="modal-close-btn" onclick="closeImgEditorModal()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
             </div>
         </div>
-        
-        <!-- Основная область -->
-        <div class="modal-body" style="padding: 0; flex: 1; display: flex; overflow: hidden;">
-            <!-- Левая панель инструментов -->
-            <div style="width: 260px; border-right: 1px solid var(--border-color); background: var(--modal-bg); display: flex; flex-direction: column; gap: 20px; padding: 20px; overflow-y: auto; box-sizing: border-box;">
-                
-                <!-- Инструменты -->
-                <div>
-                    <h4 style="margin: 0 0 12px 0; color: var(--modal-text); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7;" data-i18n="modals.img_editor_tools">Инструменты</h4>
-                    <div style="display: flex; flex-direction: column; gap: 8px;" id="imgEditorToolsContainer">
-                        <button type="button" class="img-editor-tool-btn active" data-tool="pencil" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); text-align: left; cursor: pointer; font-weight: 500; width: 100%;">
-                            <span style="font-size: 16px;">✏️</span> <span data-i18n="modals.img_editor_tool_pencil">Карандаш</span>
-                        </button>
-                        <button type="button" class="img-editor-tool-btn" data-tool="line" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); text-align: left; cursor: pointer; font-weight: 500; width: 100%;">
-                            <span style="font-size: 16px;">📏</span> <span data-i18n="modals.img_editor_tool_line">Линия</span>
-                        </button>
-                        <button type="button" class="img-editor-tool-btn" data-tool="arrow" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); text-align: left; cursor: pointer; font-weight: 500; width: 100%;">
-                            <span style="font-size: 16px;">↗️</span> <span data-i18n="modals.img_editor_tool_arrow">Стрелка</span>
-                        </button>
-                        <button type="button" class="img-editor-tool-btn" data-tool="pixelate" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); text-align: left; cursor: pointer; font-weight: 500; width: 100%;">
-                            <span style="font-size: 16px;">▦</span> <span data-i18n="modals.img_editor_tool_pixelate">Пиксели</span>
-                        </button>
-                        <button type="button" class="img-editor-tool-btn" data-tool="text" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); text-align: left; cursor: pointer; font-weight: 500; width: 100%;">
-                            <span style="font-size: 16px;">🔤</span> <span data-i18n="modals.img_editor_tool_text">Текст</span>
-                        </button>
-                    </div>
-                </div>
-                
-                <!-- Цвет -->
-                <div id="imgEditorColorSection">
-                    <h4 style="margin: 0 0 12px 0; color: var(--modal-text); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7;" data-i18n="modals.img_editor_color">Цвет</h4>
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                        <input type="color" id="imgEditorColorPicker" value="#ff0000" style="width: 100%; height: 40px; border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; cursor: pointer; background: transparent;">
-                        <!-- Пресеты -->
-                        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;">
-                            <div class="color-preset active" data-color="#ff0000" style="background: #ff0000;"></div>
-                            <div class="color-preset" data-color="#00ff00" style="background: #00ff00;"></div>
-                            <div class="color-preset" data-color="#0000ff" style="background: #0000ff;"></div>
-                            <div class="color-preset" data-color="#ffff00" style="background: #ffff00;"></div>
-                            <div class="color-preset" data-color="#00ffff" style="background: #00ffff;"></div>
-                            <div class="color-preset" data-color="#ff00ff" style="background: #ff00ff;"></div>
-                            <div class="color-preset" data-color="#ffffff" style="background: #ffffff; border: 1px solid #ddd;"></div>
-                            <div class="color-preset" data-color="#000000" style="background: #000000;"></div>
-                            <div class="color-preset" data-color="#ff9800" style="background: #ff9800;"></div>
-                            <div class="color-preset" data-color="#9c27b0" style="background: #9c27b0;"></div>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Толщина -->
-                <div id="imgEditorSizeSection">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                        <h4 style="margin: 0; color: var(--modal-text); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7;" id="imgEditorSizeLabel" data-i18n="modals.img_editor_brush_thickness">Толщина кисти</h4>
-                        <span id="imgEditorSizeValue" style="color: var(--modal-text); font-weight: bold; font-size: 12px;">5 px</span>
-                    </div>
-                    <input type="range" id="imgEditorSizeSlider" min="1" max="50" value="5" style="width: 100%; cursor: pointer;">
-                </div>
 
-                <!-- Размер шрифта -->
-                <div id="imgEditorFontSizeSection" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-                        <h4 style="margin: 0; color: var(--modal-text); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.7;" data-i18n="modals.img_editor_font_size">Размер текста</h4>
-                        <span id="imgEditorFontSizeValue" style="color: var(--modal-text); font-weight: bold; font-size: 12px;">30 px</span>
+        <div class="modal-body img-editor-body">
+            <aside class="img-editor-sidebar">
+                <section class="img-editor-section">
+                    <h4 class="img-editor-section-title" data-i18n="modals.img_editor_tools">Инструменты</h4>
+                    <div class="img-editor-tools-grid" id="imgEditorToolsContainer">
+                        <button type="button" class="img-editor-tool-btn active" data-tool="pencil" aria-pressed="true">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            <span data-i18n="modals.img_editor_tool_pencil">Карандаш</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="line" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/></svg>
+                            <span data-i18n="modals.img_editor_tool_line">Линия</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="arrow" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5"/><polyline points="12 5 19 5 19 12"/></svg>
+                            <span data-i18n="modals.img_editor_tool_arrow">Стрелка</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="rect" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+                            <span data-i18n="modals.img_editor_tool_rect">Прямоугольник</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="circle" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+                            <span data-i18n="modals.img_editor_tool_circle">Круг</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="text" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14"/><path d="M12 6v12"/><path d="M9 18h6"/></svg>
+                            <span data-i18n="modals.img_editor_tool_text">Текст</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="eraser" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4-4 11-11 4 4-8 8"/><path d="M11 21h9"/></svg>
+                            <span data-i18n="modals.img_editor_tool_eraser">Ластик</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="blur" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10"/><path d="M7 12h13"/><path d="M4 17h9"/></svg>
+                            <span data-i18n="modals.img_editor_tool_blur">Размытие</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="pixelate" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>
+                            <span data-i18n="modals.img_editor_tool_pixelate">Пиксели</span>
+                        </button>
+                        <button type="button" class="img-editor-tool-btn" data-tool="crop" aria-pressed="false">
+                            <svg class="img-editor-tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/></svg>
+                            <span data-i18n="modals.img_editor_tool_crop">Обрезать</span>
+                        </button>
                     </div>
-                    <input type="range" id="imgEditorFontSizeSlider" min="10" max="100" value="30" style="width: 100%; cursor: pointer;">
-                </div>
-                
-                <div style="margin-top: auto; padding: 12px; border-radius: 8px; background: rgba(128,128,128,0.06); font-size: 12px; color: var(--modal-text); opacity: 0.8; border: 1px solid var(--border-color);">
-                    <strong data-i18n="modals.img_editor_tip">💡 Подсказка:</strong><br>
+                </section>
+
+                <section class="img-editor-section" id="imgEditorColorSection">
+                    <h4 class="img-editor-section-title" data-i18n="modals.img_editor_color">Цвет</h4>
+                    <div class="img-editor-color-row">
+                        <input type="color" id="imgEditorColorPicker" class="img-editor-color-picker" value="#ef4444" aria-label="Цвет">
+                        <span class="img-editor-color-value" id="imgEditorColorValue">#ef4444</span>
+                    </div>
+                    <div class="img-editor-color-presets">
+                        <button type="button" class="img-editor-color-preset active" data-color="#ef4444" style="background-color:#ef4444" aria-label="#ef4444"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#f97316" style="background-color:#f97316" aria-label="#f97316"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#eab308" style="background-color:#eab308" aria-label="#eab308"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#22c55e" style="background-color:#22c55e" aria-label="#22c55e"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#06b6d4" style="background-color:#06b6d4" aria-label="#06b6d4"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#3b82f6" style="background-color:#3b82f6" aria-label="#3b82f6"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#a855f7" style="background-color:#a855f7" aria-label="#a855f7"></button>
+                        <button type="button" class="img-editor-color-preset img-editor-color-preset-light" data-color="#ffffff" style="background-color:#ffffff" aria-label="#ffffff"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#6b7280" style="background-color:#6b7280" aria-label="#6b7280"></button>
+                        <button type="button" class="img-editor-color-preset" data-color="#000000" style="background-color:#000000" aria-label="#000000"></button>
+                    </div>
+                </section>
+
+                <section class="img-editor-section" id="imgEditorSizeSection">
+                    <div class="img-editor-range-head">
+                        <h4 class="img-editor-section-title" id="imgEditorSizeLabel" data-i18n="modals.img_editor_brush_thickness">Толщина кисти</h4>
+                        <span class="img-editor-range-value" id="imgEditorSizeValue">5 px</span>
+                    </div>
+                    <input type="range" id="imgEditorSizeSlider" class="img-editor-range" min="1" max="50" value="5">
+                    <label class="img-editor-checkbox" id="imgEditorFillOption" hidden>
+                        <input type="checkbox" id="imgEditorFillShape">
+                        <span data-i18n="modals.img_editor_fill_shape">Заливать фигуру</span>
+                    </label>
+                </section>
+
+                <section class="img-editor-section" id="imgEditorFontSizeSection" hidden>
+                    <div class="img-editor-range-head">
+                        <h4 class="img-editor-section-title" data-i18n="modals.img_editor_font_size">Размер текста</h4>
+                        <span class="img-editor-range-value" id="imgEditorFontSizeValue">30 px</span>
+                    </div>
+                    <input type="range" id="imgEditorFontSizeSlider" class="img-editor-range" min="10" max="100" value="30">
+                </section>
+
+                <section class="img-editor-section" id="imgEditorCropSection" hidden>
+                    <h4 class="img-editor-section-title" data-i18n="modals.img_editor_tool_crop">Обрезать</h4>
+                    <p class="img-editor-crop-info" id="imgEditorCropInfo" data-i18n="modals.img_editor_crop_hint">Выделите область на изображении</p>
+                    <div class="img-editor-crop-actions">
+                        <button type="button" id="imgEditorCropApplyBtn" onclick="applyImgEditorCrop()" class="modal-btn modal-btn-primary img-editor-crop-btn" disabled data-i18n="modals.img_editor_crop_apply">Применить обрезку</button>
+                        <button type="button" id="imgEditorCropCancelBtn" onclick="cancelImgEditorCrop()" class="modal-btn modal-btn-secondary img-editor-crop-btn" disabled data-i18n="modals.img_editor_crop_cancel">Отменить обрезку</button>
+                    </div>
+                </section>
+
+                <div class="img-editor-tip">
+                    <strong data-i18n="modals.img_editor_tip">Подсказка</strong>
                     <span id="imgEditorHelpText" data-i18n="modals.img_editor_help_pencil">Рисуйте мышкой на изображении зажав левую кнопку.</span>
                 </div>
-            </div>
-            
-            <!-- Центральная область холста -->
-            <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: auto; position: relative;" id="imgEditorCanvasContainer">
-                <canvas id="imgEditorCanvas" style="box-shadow: 0 4px 30px rgba(0,0,0,0.15); max-width: 100%; max-height: 100%; object-fit: contain; cursor: crosshair; background-image: radial-gradient(var(--border-color) 15%, transparent 16%), radial-gradient(var(--border-color) 15%, transparent 16%); background-size: 16px 16px; background-position: 0 0, 8px 8px; background-color: var(--bg-color); border: 1px dashed var(--border-color);"></canvas>
+            </aside>
+
+            <div class="img-editor-stage">
+                <div class="img-editor-canvas-area" id="imgEditorCanvasContainer">
+                    <canvas id="imgEditorCanvas" class="img-editor-canvas"></canvas>
+                </div>
+                <div class="img-editor-footer">
+                    <span class="img-editor-dimensions" id="imgEditorDimensions">0 × 0 px</span>
+                    <div class="img-editor-zoom-controls">
+                        <button type="button" class="img-editor-zoom-btn" onclick="stepImgEditorZoom(-0.1)" title="Уменьшить" data-i18n-title="modals.img_editor_zoom_out" aria-label="Уменьшить">−</button>
+                        <span class="img-editor-zoom-value" id="imgEditorZoomValue">100%</span>
+                        <button type="button" class="img-editor-zoom-btn" onclick="stepImgEditorZoom(0.1)" title="Увеличить" data-i18n-title="modals.img_editor_zoom_in" aria-label="Увеличить">+</button>
+                        <button type="button" class="img-editor-zoom-fit" onclick="fitImgEditorZoom()" title="Вписать изображение в область" data-i18n-title="modals.img_editor_zoom_fit_title" data-i18n="modals.img_editor_zoom_fit">Вписать</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -14019,14 +14062,26 @@ let imgEditorTargetImg = null;
 let imgEditorCanvas = null;
 let imgEditorCtx = null;
 let imgEditorHistory = [];
+let imgEditorHistoryIndex = -1;
 let imgEditorIsDrawing = false;
 let imgEditorCurrentTool = 'pencil';
-let imgEditorCurrentColor = '#ff0000';
+let imgEditorCurrentColor = '#ef4444';
 let imgEditorCurrentSize = 5;
 let imgEditorCurrentFontSize = 30;
+let imgEditorShapeFill = false;
 let imgEditorDragBaseState = null;
 let imgEditorStartX = 0;
 let imgEditorStartY = 0;
+let imgEditorLastStampX = 0;
+let imgEditorLastStampY = 0;
+let imgEditorCropBaseState = null;
+let imgEditorCropRect = null;
+let imgEditorZoom = 1;
+let imgEditorFitMode = true;
+
+function imgEditorT(key, fallback, params) {
+    return window.t ? window.t(key, fallback, params) : fallback;
+}
 
 function openImageEditorModal(imgElement) {
     if (!imgElement) return;
@@ -14034,7 +14089,7 @@ function openImageEditorModal(imgElement) {
     imgEditorCanvas = document.getElementById('imgEditorCanvas');
     if (!imgEditorCanvas) return;
     imgEditorCtx = imgEditorCanvas.getContext('2d');
-    
+
     if (window.Modal) {
         Modal.open('#imageEditorModal', { trigger: imgElement });
     } else {
@@ -14045,31 +14100,44 @@ function openImageEditorModal(imgElement) {
             modal.classList.add('show');
         }
     }
-    
+
+    imgEditorHistory = [];
+    imgEditorHistoryIndex = -1;
+    imgEditorCropBaseState = null;
+    imgEditorCropRect = null;
+    imgEditorDragBaseState = null;
+    imgEditorIsDrawing = false;
+    imgEditorFitMode = true;
+
     const cleanSrc = (imgElement.src || '').replace(/[?&]t=\d+/, '');
-    
+
     function loadIntoCanvas(source) {
         if (!source || !imgEditorCanvas || !imgEditorCtx) return;
         const w = source.naturalWidth || source.width || 800;
         const h = source.naturalHeight || source.height || 600;
         imgEditorCanvas.width = w;
         imgEditorCanvas.height = h;
-        
+
+        imgEditorCtx = imgEditorCanvas.getContext('2d');
         imgEditorCtx.clearRect(0, 0, w, h);
         imgEditorCtx.drawImage(source, 0, 0);
-        
-        try {
-            imgEditorHistory = [imgEditorCtx.getImageData(0, 0, w, h)];
-        } catch (e) {
-            console.warn('Canvas getImageData tainted or failed:', e);
-            imgEditorHistory = [];
+
+        imgEditorHistory = [];
+        imgEditorHistoryIndex = -1;
+        const initialState = getImgEditorImageData();
+        if (initialState) {
+            imgEditorHistory.push(initialState);
+            imgEditorHistoryIndex = 0;
         }
-        updateImgEditorUndoBtnState();
+        updateImgEditorHistoryButtons();
+        updateImgEditorDimensions();
+        updateImgEditorCropUI();
         setImgEditorTool('pencil');
+        setTimeout(fitImgEditorZoom, 80);
     }
-    
+
     const tempImg = new Image();
-    tempImg.crossOrigin = 'anonymous'; 
+    tempImg.crossOrigin = 'anonymous';
     tempImg.onload = function() {
         loadIntoCanvas(tempImg);
     };
@@ -14103,192 +14171,407 @@ function closeImgEditorModal() {
     imgEditorTargetImg = null;
 }
 
-function updateImgEditorUndoBtnState() {
-    const undoBtn = document.getElementById('imgEditorUndoBtn');
-    if (imgEditorHistory.length > 1) {
-        undoBtn.disabled = false;
-        undoBtn.style.opacity = '1';
-        undoBtn.style.cursor = 'pointer';
-    } else {
-        undoBtn.disabled = true;
-        undoBtn.style.opacity = '0.5';
-        undoBtn.style.cursor = 'not-allowed';
+function getImgEditorImageData() {
+    if (!imgEditorCanvas || !imgEditorCtx) return null;
+    try {
+        return imgEditorCtx.getImageData(0, 0, imgEditorCanvas.width, imgEditorCanvas.height);
+    } catch (e) {
+        console.warn('Canvas getImageData failed:', e);
+        return null;
     }
+}
+
+function updateImgEditorHistoryButtons() {
+    const undoBtn = document.getElementById('imgEditorUndoBtn');
+    const redoBtn = document.getElementById('imgEditorRedoBtn');
+    const canUndo = imgEditorHistoryIndex > 0;
+    const canRedo = imgEditorHistoryIndex >= 0 && imgEditorHistoryIndex < imgEditorHistory.length - 1;
+    if (undoBtn) undoBtn.disabled = !canUndo;
+    if (redoBtn) redoBtn.disabled = !canRedo;
 }
 
 function saveImgEditorState() {
-    if (imgEditorHistory.length >= 30) {
+    const state = getImgEditorImageData();
+    if (!state) return;
+    if (imgEditorHistoryIndex < imgEditorHistory.length - 1) {
+        imgEditorHistory = imgEditorHistory.slice(0, imgEditorHistoryIndex + 1);
+    }
+    imgEditorHistory.push(state);
+    if (imgEditorHistory.length > 30) {
         imgEditorHistory.shift();
     }
-    imgEditorHistory.push(imgEditorCtx.getImageData(0, 0, imgEditorCanvas.width, imgEditorCanvas.height));
-    updateImgEditorUndoBtnState();
+    imgEditorHistoryIndex = imgEditorHistory.length - 1;
+    updateImgEditorHistoryButtons();
+}
+
+function restoreImgEditorHistoryAt(index) {
+    const state = imgEditorHistory[index];
+    if (!state || !imgEditorCanvas || !imgEditorCtx) return;
+    imgEditorCropBaseState = null;
+    imgEditorCropRect = null;
+    updateImgEditorCropUI();
+
+    const resized = imgEditorCanvas.width !== state.width || imgEditorCanvas.height !== state.height;
+    if (resized) {
+        imgEditorCanvas.width = state.width;
+        imgEditorCanvas.height = state.height;
+        imgEditorCtx = imgEditorCanvas.getContext('2d');
+    }
+    imgEditorCtx.putImageData(state, 0, 0);
+    imgEditorHistoryIndex = index;
+    updateImgEditorHistoryButtons();
+    updateImgEditorDimensions();
+    if (resized) {
+        if (imgEditorFitMode) {
+            fitImgEditorZoom();
+        } else {
+            updateImgEditorZoom();
+        }
+    }
 }
 
 function undoImgEditorState() {
-    if (imgEditorHistory.length > 1) {
-        imgEditorHistory.pop();
-        const prevState = imgEditorHistory[imgEditorHistory.length - 1];
-        imgEditorCtx.putImageData(prevState, 0, 0);
-        updateImgEditorUndoBtnState();
+    if (imgEditorCropBaseState) {
+        cancelImgEditorCrop();
+    }
+    if (imgEditorHistoryIndex > 0) {
+        restoreImgEditorHistoryAt(imgEditorHistoryIndex - 1);
+    }
+}
+
+function redoImgEditorState() {
+    if (imgEditorCropBaseState) {
+        cancelImgEditorCrop();
+    }
+    if (imgEditorHistoryIndex >= 0 && imgEditorHistoryIndex < imgEditorHistory.length - 1) {
+        restoreImgEditorHistoryAt(imgEditorHistoryIndex + 1);
     }
 }
 
 function setImgEditorTool(tool) {
+    if (imgEditorCurrentTool === 'crop' && tool !== 'crop' && imgEditorCropBaseState) {
+        cancelImgEditorCrop();
+    }
     imgEditorCurrentTool = tool;
-    
+
     document.querySelectorAll('.img-editor-tool-btn').forEach(btn => {
-        if (btn.getAttribute('data-tool') === tool) {
-            btn.classList.add('active');
-        } else {
-            btn.classList.remove('active');
-        }
+        const isActive = btn.getAttribute('data-tool') === tool;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
-    
+
     const sizeLabel = document.getElementById('imgEditorSizeLabel');
     const colorSection = document.getElementById('imgEditorColorSection');
     const sizeSection = document.getElementById('imgEditorSizeSection');
     const fontSizeSection = document.getElementById('imgEditorFontSizeSection');
+    const cropSection = document.getElementById('imgEditorCropSection');
+    const fillOption = document.getElementById('imgEditorFillOption');
     const helpText = document.getElementById('imgEditorHelpText');
-    
+    const canvas = document.getElementById('imgEditorCanvas');
+
+    const setSection = (el, visible) => { if (el) el.hidden = !visible; };
+    const setSizeLabel = (key, fallback) => {
+        if (!sizeLabel) return;
+        sizeLabel.setAttribute('data-i18n', key);
+        sizeLabel.textContent = imgEditorT(key, fallback);
+    };
+    const setHelp = (key, fallback) => {
+        if (!helpText) return;
+        helpText.setAttribute('data-i18n', key);
+        helpText.textContent = imgEditorT(key, fallback);
+    };
+
+    colorSection.hidden = false;
+    sizeSection.hidden = false;
+    fontSizeSection.hidden = true;
+    cropSection.hidden = true;
+    fillOption.hidden = true;
+
     if (tool === 'text') {
-        colorSection.style.display = 'block';
-        sizeSection.style.display = 'none';
-        fontSizeSection.style.display = 'block';
-        helpText.textContent = window.t ? window.t('modals.img_editor_help_text', 'Кликните на изображение, чтобы добавить текст в эту точку.') : 'Кликните на изображение, чтобы добавить текст в эту точку.';
+        sizeSection.hidden = true;
+        fontSizeSection.hidden = false;
+        setHelp('modals.img_editor_help_text', 'Кликните на изображение, чтобы добавить текст в эту точку.');
+    } else if (tool === 'crop') {
+        colorSection.hidden = true;
+        sizeSection.hidden = true;
+        cropSection.hidden = false;
+        setHelp('modals.img_editor_help_crop', 'Зажмите кнопку мыши и выделите область, которую нужно оставить.');
+        updateImgEditorCropUI();
     } else if (tool === 'pixelate') {
-        colorSection.style.display = 'none';
-        sizeSection.style.display = 'block';
-        fontSizeSection.style.display = 'none';
-        sizeLabel.textContent = window.t ? window.t('modals.img_editor_blur_size', 'Размер кисти размытия') : 'Размер кисти размытия';
-        helpText.textContent = window.t ? window.t('modals.img_editor_help_pixelate', 'Зажмите кнопку мыши и водите по областям, которые хотите размыть пикселями.') : 'Зажмите кнопку мыши и водите по областям, которые хотите размыть пикселями.';
+        colorSection.hidden = true;
+        setSizeLabel('modals.img_editor_area_size', 'Размер области');
+        setHelp('modals.img_editor_help_pixelate', 'Зажмите кнопку мыши и водите по областям, которые хотите размыть пикселями.');
+    } else if (tool === 'blur') {
+        colorSection.hidden = true;
+        setSizeLabel('modals.img_editor_blur_radius', 'Радиус размытия');
+        setHelp('modals.img_editor_help_blur', 'Зажмите кнопку мыши и проведите по области, которую нужно размыть.');
+    } else if (tool === 'eraser') {
+        colorSection.hidden = true;
+        setSizeLabel('modals.img_editor_eraser_size', 'Толщина ластика');
+        setHelp('modals.img_editor_help_eraser', 'Зажмите кнопку мыши и стирайте участки изображения до прозрачности.');
+    } else if (tool === 'rect' || tool === 'circle') {
+        fillOption.hidden = false;
+        setSizeLabel('modals.img_editor_thickness', 'Толщина линии');
+        setHelp('modals.img_editor_help_shapes', 'Зажмите кнопку мыши и растяните фигуру. Удерживайте Shift для ровной формы.');
+    } else if (tool === 'line' || tool === 'arrow') {
+        setSizeLabel('modals.img_editor_thickness', 'Толщина линии');
+        setHelp('modals.img_editor_help_line', 'Зажмите кнопку мыши и проведите линию или стрелку. Удерживайте Shift для ровного угла.');
     } else {
-        colorSection.style.display = 'block';
-        sizeSection.style.display = 'block';
-        fontSizeSection.style.display = 'none';
-        sizeLabel.textContent = window.t ? window.t('modals.img_editor_brush_thickness', 'Толщина кисти') : 'Толщина кисти';
-        helpText.textContent = window.t ? window.t('modals.img_editor_help_draw', 'Зажмите кнопку мыши и рисуйте на изображении.') : 'Зажмите кнопку мыши и рисуйте на изображении.';
+        setSizeLabel('modals.img_editor_brush_thickness', 'Толщина кисти');
+        setHelp('modals.img_editor_help_pencil', 'Рисуйте мышкой на изображении зажав левую кнопку.');
     }
+
+    if (canvas) {
+        canvas.style.cursor = tool === 'text' ? 'text' : 'crosshair';
+    }
+    updateImgEditorCropUI();
+}
+
+function clampImgEditorValue(value, min, max) {
+    return Math.max(min, Math.min(max, value));
 }
 
 function getImgEditorCoordinates(e) {
     const rect = imgEditorCanvas.getBoundingClientRect();
-    const scaleX = imgEditorCanvas.width / rect.width;
-    const scaleY = imgEditorCanvas.height / rect.height;
-    
+    const scaleX = imgEditorCanvas.width / Math.max(1, rect.width);
+    const scaleY = imgEditorCanvas.height / Math.max(1, rect.height);
+
     let clientX = e.clientX;
     let clientY = e.clientY;
-    
+
     if (e.touches && e.touches.length > 0) {
         clientX = e.touches[0].clientX;
         clientY = e.touches[0].clientY;
     }
-    
+
     return {
         x: (clientX - rect.left) * scaleX,
         y: (clientY - rect.top) * scaleY
     };
 }
 
+function applyImgEditorStrokeStyle() {
+    imgEditorCtx.strokeStyle = imgEditorCurrentColor;
+    imgEditorCtx.lineWidth = imgEditorCurrentSize;
+    imgEditorCtx.lineCap = 'round';
+    imgEditorCtx.lineJoin = 'round';
+}
+
 function startImgEditorDrawing(e) {
+    if (!imgEditorCanvas || !imgEditorCtx) return;
+    if (e.type === 'mousedown' && e.button !== 0) return;
     imgEditorIsDrawing = true;
     const coords = getImgEditorCoordinates(e);
     imgEditorStartX = coords.x;
     imgEditorStartY = coords.y;
-    
-    if (imgEditorCurrentTool === 'pencil') {
+    imgEditorLastStampX = coords.x;
+    imgEditorLastStampY = coords.y;
+
+    if (imgEditorCurrentTool === 'pencil' || imgEditorCurrentTool === 'eraser') {
+        imgEditorCtx.save();
+        imgEditorCtx.globalCompositeOperation = imgEditorCurrentTool === 'eraser' ? 'destination-out' : 'source-over';
+        applyImgEditorStrokeStyle();
         imgEditorCtx.beginPath();
         imgEditorCtx.moveTo(imgEditorStartX, imgEditorStartY);
-    } else if (imgEditorCurrentTool === 'line' || imgEditorCurrentTool === 'arrow') {
-        imgEditorDragBaseState = imgEditorCtx.getImageData(0, 0, imgEditorCanvas.width, imgEditorCanvas.height);
+        imgEditorCtx.lineTo(imgEditorStartX + 0.01, imgEditorStartY + 0.01);
+        imgEditorCtx.stroke();
+    } else if (imgEditorCurrentTool === 'line' || imgEditorCurrentTool === 'arrow' ||
+        imgEditorCurrentTool === 'rect' || imgEditorCurrentTool === 'circle') {
+        imgEditorDragBaseState = getImgEditorImageData();
     } else if (imgEditorCurrentTool === 'pixelate') {
         pixelateRegionAt(imgEditorStartX, imgEditorStartY);
+    } else if (imgEditorCurrentTool === 'blur') {
+        blurRegionAt(imgEditorStartX, imgEditorStartY);
     } else if (imgEditorCurrentTool === 'text') {
         imgEditorIsDrawing = false;
         addTextAt(imgEditorStartX, imgEditorStartY);
+    } else if (imgEditorCurrentTool === 'crop') {
+        if (!imgEditorCropBaseState) {
+            imgEditorCropBaseState = getImgEditorImageData();
+        }
+        imgEditorCropRect = null;
+        updateImgEditorCropUI();
     }
 }
 
 function drawImgEditor(e) {
-    if (!imgEditorIsDrawing) return;
+    if (!imgEditorIsDrawing || !imgEditorCanvas || !imgEditorCtx) return;
     const coords = getImgEditorCoordinates(e);
     const currX = coords.x;
     const currY = coords.y;
-    
-    if (imgEditorCurrentTool === 'pencil') {
+
+    if (imgEditorCurrentTool === 'pencil' || imgEditorCurrentTool === 'eraser') {
         imgEditorCtx.lineTo(currX, currY);
-        imgEditorCtx.strokeStyle = imgEditorCurrentColor;
-        imgEditorCtx.lineWidth = imgEditorCurrentSize;
-        imgEditorCtx.lineCap = 'round';
-        imgEditorCtx.lineJoin = 'round';
         imgEditorCtx.stroke();
-    } else if (imgEditorCurrentTool === 'line') {
-        imgEditorCtx.putImageData(imgEditorDragBaseState, 0, 0);
-        imgEditorCtx.beginPath();
-        imgEditorCtx.moveTo(imgEditorStartX, imgEditorStartY);
-        imgEditorCtx.lineTo(currX, currY);
-        imgEditorCtx.strokeStyle = imgEditorCurrentColor;
-        imgEditorCtx.lineWidth = imgEditorCurrentSize;
-        imgEditorCtx.lineCap = 'round';
-        imgEditorCtx.stroke();
-    } else if (imgEditorCurrentTool === 'arrow') {
-        imgEditorCtx.putImageData(imgEditorDragBaseState, 0, 0);
-        
-        imgEditorCtx.beginPath();
-        imgEditorCtx.moveTo(imgEditorStartX, imgEditorStartY);
-        imgEditorCtx.lineTo(currX, currY);
-        imgEditorCtx.strokeStyle = imgEditorCurrentColor;
-        imgEditorCtx.lineWidth = imgEditorCurrentSize;
-        imgEditorCtx.lineCap = 'round';
-        imgEditorCtx.stroke();
-        
-        drawArrowheadHead(imgEditorStartX, imgEditorStartY, currX, currY);
+    } else if (imgEditorCurrentTool === 'line' || imgEditorCurrentTool === 'arrow' ||
+        imgEditorCurrentTool === 'rect' || imgEditorCurrentTool === 'circle') {
+        drawImgEditorShapePreview(currX, currY, e.shiftKey);
     } else if (imgEditorCurrentTool === 'pixelate') {
-        pixelateRegionAt(currX, currY);
+        stampImgEditorAlongPath(imgEditorLastStampX, imgEditorLastStampY, currX, currY, Math.max(6, imgEditorCurrentSize), pixelateRegionAt);
+        imgEditorLastStampX = currX;
+        imgEditorLastStampY = currY;
+    } else if (imgEditorCurrentTool === 'blur') {
+        stampImgEditorAlongPath(imgEditorLastStampX, imgEditorLastStampY, currX, currY, Math.max(8, imgEditorCurrentSize * 0.8), blurRegionAt);
+        imgEditorLastStampX = currX;
+        imgEditorLastStampY = currY;
+    } else if (imgEditorCurrentTool === 'crop') {
+        const W = imgEditorCanvas.width;
+        const H = imgEditorCanvas.height;
+        const x1 = clampImgEditorValue(imgEditorStartX, 0, W);
+        const y1 = clampImgEditorValue(imgEditorStartY, 0, H);
+        const x2 = clampImgEditorValue(currX, 0, W);
+        const y2 = clampImgEditorValue(currY, 0, H);
+        imgEditorCropRect = {
+            x: Math.round(Math.min(x1, x2)),
+            y: Math.round(Math.min(y1, y2)),
+            w: Math.round(Math.abs(x2 - x1)),
+            h: Math.round(Math.abs(y2 - y1))
+        };
+        drawImgEditorCropPreview();
+        updateImgEditorCropUI();
     }
 }
 
 function stopImgEditorDrawing() {
-    if (imgEditorIsDrawing) {
-        imgEditorIsDrawing = false;
+    if (!imgEditorIsDrawing) return;
+    imgEditorIsDrawing = false;
+
+    if (imgEditorCurrentTool === 'pencil' || imgEditorCurrentTool === 'eraser') {
+        imgEditorCtx.restore();
         saveImgEditorState();
+    } else if (imgEditorCurrentTool === 'line' || imgEditorCurrentTool === 'arrow' ||
+        imgEditorCurrentTool === 'rect' || imgEditorCurrentTool === 'circle') {
+        imgEditorDragBaseState = null;
+        saveImgEditorState();
+    } else if (imgEditorCurrentTool === 'pixelate' || imgEditorCurrentTool === 'blur') {
+        saveImgEditorState();
+    } else if (imgEditorCurrentTool === 'crop') {
+        if (!imgEditorCropRect || imgEditorCropRect.w < 2 || imgEditorCropRect.h < 2) {
+            if (imgEditorCropBaseState && imgEditorCtx) {
+                imgEditorCtx.putImageData(imgEditorCropBaseState, 0, 0);
+            }
+            imgEditorCropBaseState = null;
+            imgEditorCropRect = null;
+        } else {
+            drawImgEditorCropPreview();
+        }
+        updateImgEditorCropUI();
+    }
+}
+
+function drawImgEditorShapePreview(currX, currY, constrain) {
+    if (!imgEditorDragBaseState || !imgEditorCtx) return;
+    imgEditorCtx.putImageData(imgEditorDragBaseState, 0, 0);
+
+    const tool = imgEditorCurrentTool;
+    let endX = currX;
+    let endY = currY;
+
+    if (tool === 'line' || tool === 'arrow') {
+        if (constrain) {
+            const dx = endX - imgEditorStartX;
+            const dy = endY - imgEditorStartY;
+            const angle = Math.atan2(dy, dx);
+            const snapped = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+            const length = Math.hypot(dx, dy);
+            endX = imgEditorStartX + Math.cos(snapped) * length;
+            endY = imgEditorStartY + Math.sin(snapped) * length;
+        }
+        applyImgEditorStrokeStyle();
+        imgEditorCtx.beginPath();
+        imgEditorCtx.moveTo(imgEditorStartX, imgEditorStartY);
+        imgEditorCtx.lineTo(endX, endY);
+        imgEditorCtx.stroke();
+        if (tool === 'arrow') {
+            drawArrowheadHead(imgEditorStartX, imgEditorStartY, endX, endY);
+        }
+    } else if (tool === 'rect') {
+        let width = endX - imgEditorStartX;
+        let height = endY - imgEditorStartY;
+        if (constrain) {
+            const size = Math.max(Math.abs(width), Math.abs(height));
+            width = (width < 0 ? -1 : 1) * size;
+            height = (height < 0 ? -1 : 1) * size;
+            endX = imgEditorStartX + width;
+            endY = imgEditorStartY + height;
+        }
+        applyImgEditorStrokeStyle();
+        imgEditorCtx.beginPath();
+        imgEditorCtx.rect(Math.min(imgEditorStartX, endX), Math.min(imgEditorStartY, endY), Math.abs(width), Math.abs(height));
+        if (imgEditorShapeFill) {
+            imgEditorCtx.fillStyle = imgEditorCurrentColor;
+            imgEditorCtx.fill();
+        }
+        imgEditorCtx.stroke();
+    } else if (tool === 'circle') {
+        let dx = endX - imgEditorStartX;
+        let dy = endY - imgEditorStartY;
+        if (constrain) {
+            const size = Math.max(Math.abs(dx), Math.abs(dy));
+            dx = (dx < 0 ? -1 : 1) * size;
+            dy = (dy < 0 ? -1 : 1) * size;
+            endX = imgEditorStartX + dx;
+            endY = imgEditorStartY + dy;
+        }
+        const cx = (imgEditorStartX + endX) / 2;
+        const cy = (imgEditorStartY + endY) / 2;
+        const rx = Math.abs(dx) / 2;
+        const ry = Math.abs(dy) / 2;
+        applyImgEditorStrokeStyle();
+        imgEditorCtx.beginPath();
+        imgEditorCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        if (imgEditorShapeFill) {
+            imgEditorCtx.fillStyle = imgEditorCurrentColor;
+            imgEditorCtx.fill();
+        }
+        imgEditorCtx.stroke();
+    }
+}
+
+function stampImgEditorAlongPath(fromX, fromY, toX, toY, spacing, stampFn) {
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 0.5) return;
+    const step = Math.max(4, spacing);
+    const steps = Math.max(1, Math.ceil(distance / step));
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        stampFn(fromX + dx * t, fromY + dy * t);
     }
 }
 
 function drawArrowheadHead(fromX, fromY, toX, toY) {
     const headLength = imgEditorCurrentSize * 3 + 12;
     const angle = Math.atan2(toY - fromY, toX - fromX);
-    
+
     imgEditorCtx.beginPath();
     imgEditorCtx.moveTo(toX, toY);
     imgEditorCtx.lineTo(toX - headLength * Math.cos(angle - Math.PI / 6), toY - headLength * Math.sin(angle - Math.PI / 6));
     imgEditorCtx.moveTo(toX, toY);
     imgEditorCtx.lineTo(toX - headLength * Math.cos(angle + Math.PI / 6), toY - headLength * Math.sin(angle + Math.PI / 6));
-    
-    imgEditorCtx.strokeStyle = imgEditorCurrentColor;
-    imgEditorCtx.lineWidth = imgEditorCurrentSize;
-    imgEditorCtx.lineCap = 'round';
-    imgEditorCtx.lineJoin = 'round';
+    applyImgEditorStrokeStyle();
     imgEditorCtx.stroke();
 }
 
 function pixelateRegionAt(x, y) {
     const radius = imgEditorCurrentSize * 2 + 10;
     const pixelSize = Math.max(4, Math.round(imgEditorCurrentSize / 1.5) + 6);
-    
-    const startX = Math.max(0, Math.round(x - radius));
-    const startY = Math.max(0, Math.round(y - radius));
+
+    const startX = clampImgEditorValue(Math.round(x - radius), 0, Math.max(0, imgEditorCanvas.width - 1));
+    const startY = clampImgEditorValue(Math.round(y - radius), 0, Math.max(0, imgEditorCanvas.height - 1));
     const width = Math.min(imgEditorCanvas.width - startX, radius * 2);
     const height = Math.min(imgEditorCanvas.height - startY, radius * 2);
-    
+
     if (width <= 0 || height <= 0) return;
-    
+
     const imgData = imgEditorCtx.getImageData(startX, startY, width, height);
     const data = imgData.data;
-    
+
     for (let i = 0; i < height; i += pixelSize) {
         for (let j = 0; j < width; j += pixelSize) {
             let r = 0, g = 0, b = 0, a = 0, count = 0;
-            
+
             for (let dy = 0; dy < pixelSize && (i + dy) < height; dy++) {
                 for (let dx = 0; dx < pixelSize && (j + dx) < width; dx++) {
                     const idx = ((i + dy) * width + (j + dx)) * 4;
@@ -14299,12 +14582,12 @@ function pixelateRegionAt(x, y) {
                     count++;
                 }
             }
-            
+
             r = Math.round(r / count);
             g = Math.round(g / count);
             b = Math.round(b / count);
             a = Math.round(a / count);
-            
+
             for (let dy = 0; dy < pixelSize && (i + dy) < height; dy++) {
                 for (let dx = 0; dx < pixelSize && (j + dx) < width; dx++) {
                     const idx = ((i + dy) * width + (j + dx)) * 4;
@@ -14316,40 +14599,292 @@ function pixelateRegionAt(x, y) {
             }
         }
     }
-    
+
     imgEditorCtx.putImageData(imgData, startX, startY);
 }
 
+function boxBlurImageData(imageData, radius) {
+    const width = imageData.width;
+    const height = imageData.height;
+    const data = imageData.data;
+    const temp = new Uint8ClampedArray(data.length);
+    const r = Math.max(1, Math.min(radius, Math.max(width, height)));
+
+    // Горизонтальный проход скользящим окном.
+    for (let y = 0; y < height; y++) {
+        for (let c = 0; c < 4; c++) {
+            let sum = 0;
+            let count = 0;
+            for (let k = 0; k <= r && k < width; k++) {
+                sum += data[(y * width + k) * 4 + c];
+                count++;
+            }
+            for (let x = 0; x < width; x++) {
+                temp[(y * width + x) * 4 + c] = count > 0 ? Math.round(sum / count) : 0;
+                const addX = x + r + 1;
+                if (addX < width) {
+                    sum += data[(y * width + addX) * 4 + c];
+                    count++;
+                }
+                const removeX = x - r;
+                if (removeX >= 0) {
+                    sum -= data[(y * width + removeX) * 4 + c];
+                    count--;
+                }
+            }
+        }
+    }
+
+    // Вертикальный проход по результату горизонтального.
+    for (let x = 0; x < width; x++) {
+        for (let c = 0; c < 4; c++) {
+            let sum = 0;
+            let count = 0;
+            for (let k = 0; k <= r && k < height; k++) {
+                sum += temp[(k * width + x) * 4 + c];
+                count++;
+            }
+            for (let y = 0; y < height; y++) {
+                data[(y * width + x) * 4 + c] = count > 0 ? Math.round(sum / count) : 0;
+                const addY = y + r + 1;
+                if (addY < height) {
+                    sum += temp[(addY * width + x) * 4 + c];
+                    count++;
+                }
+                const removeY = y - r;
+                if (removeY >= 0) {
+                    sum -= temp[(removeY * width + x) * 4 + c];
+                    count--;
+                }
+            }
+        }
+    }
+}
+
+function blurRegionAt(x, y) {
+    const radius = imgEditorCurrentSize * 2 + 10;
+    const blurStrength = Math.max(1, Math.round(imgEditorCurrentSize / 5) + 1);
+
+    const startX = clampImgEditorValue(Math.round(x - radius), 0, Math.max(0, imgEditorCanvas.width - 1));
+    const startY = clampImgEditorValue(Math.round(y - radius), 0, Math.max(0, imgEditorCanvas.height - 1));
+    const width = Math.min(imgEditorCanvas.width - startX, radius * 2);
+    const height = Math.min(imgEditorCanvas.height - startY, radius * 2);
+
+    if (width <= 0 || height <= 0) return;
+
+    const imgData = imgEditorCtx.getImageData(startX, startY, width, height);
+    boxBlurImageData(imgData, blurStrength);
+    imgEditorCtx.putImageData(imgData, startX, startY);
+}
+
+function isDarkImgEditorColor(hex) {
+    const match = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!match) return false;
+    const value = parseInt(match[1], 16);
+    const r = (value >> 16) & 255;
+    const g = (value >> 8) & 255;
+    const b = value & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+}
+
 async function addTextAt(x, y) {
-    const text = await showPrompt("Введите текст для нанесения на изображение:", "", "Текст на изображении");
+    const text = await showPrompt(
+        imgEditorT('modals.img_editor_text_prompt', 'Введите текст:'),
+        '',
+        imgEditorT('modals.img_editor_tool_text', 'Текст')
+    );
     if (!text || text.trim() === '') return;
-    
+
     imgEditorCtx.font = `bold ${imgEditorCurrentFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
     imgEditorCtx.textBaseline = 'middle';
-    
-    imgEditorCtx.strokeStyle = imgEditorCurrentColor === '#000000' ? '#ffffff' : '#000000';
+
+    imgEditorCtx.strokeStyle = isDarkImgEditorColor(imgEditorCurrentColor) ? '#ffffff' : '#000000';
     imgEditorCtx.lineWidth = Math.max(3, imgEditorCurrentFontSize / 8);
     imgEditorCtx.strokeText(text, x, y);
-    
+
     imgEditorCtx.fillStyle = imgEditorCurrentColor;
     imgEditorCtx.fillText(text, x, y);
-    
+
     saveImgEditorState();
 }
 
+function drawImgEditorCropPreview() {
+    if (!imgEditorCropBaseState || !imgEditorCtx) return;
+    imgEditorCtx.putImageData(imgEditorCropBaseState, 0, 0);
+    const rect = imgEditorCropRect;
+    if (!rect || rect.w < 1 || rect.h < 1) return;
+
+    const W = imgEditorCanvas.width;
+    const H = imgEditorCanvas.height;
+    const right = rect.x + rect.w;
+    const bottom = rect.y + rect.h;
+
+    imgEditorCtx.save();
+    imgEditorCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    imgEditorCtx.fillRect(0, 0, W, rect.y);
+    imgEditorCtx.fillRect(0, bottom, W, H - bottom);
+    imgEditorCtx.fillRect(0, rect.y, rect.x, rect.h);
+    imgEditorCtx.fillRect(right, rect.y, W - right, rect.h);
+
+    imgEditorCtx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    imgEditorCtx.lineWidth = Math.max(1, 2 / Math.max(0.2, imgEditorZoom));
+    imgEditorCtx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+
+    // Вспомогательная сетка по правилу третей.
+    imgEditorCtx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    imgEditorCtx.lineWidth = Math.max(0.5, 1 / Math.max(0.2, imgEditorZoom));
+    for (let i = 1; i <= 2; i++) {
+        const gx = rect.x + (rect.w * i) / 3;
+        const gy = rect.y + (rect.h * i) / 3;
+        imgEditorCtx.beginPath();
+        imgEditorCtx.moveTo(gx, rect.y);
+        imgEditorCtx.lineTo(gx, bottom);
+        imgEditorCtx.stroke();
+        imgEditorCtx.beginPath();
+        imgEditorCtx.moveTo(rect.x, gy);
+        imgEditorCtx.lineTo(right, gy);
+        imgEditorCtx.stroke();
+    }
+    imgEditorCtx.restore();
+}
+
+function updateImgEditorCropUI() {
+    const applyBtn = document.getElementById('imgEditorCropApplyBtn');
+    const cancelBtn = document.getElementById('imgEditorCropCancelBtn');
+    const info = document.getElementById('imgEditorCropInfo');
+    const hasSelection = !!(imgEditorCropBaseState && imgEditorCropRect && imgEditorCropRect.w >= 2 && imgEditorCropRect.h >= 2);
+    if (applyBtn) applyBtn.disabled = !hasSelection;
+    if (cancelBtn) cancelBtn.disabled = !imgEditorCropBaseState;
+    if (info) {
+        if (hasSelection) {
+            info.textContent = imgEditorCropRect.w + ' × ' + imgEditorCropRect.h + ' px';
+        } else {
+            const key = 'modals.img_editor_crop_hint';
+            const fallback = 'Выделите область на изображении';
+            info.setAttribute('data-i18n', key);
+            info.textContent = imgEditorT(key, fallback);
+        }
+    }
+}
+
+function applyImgEditorCrop() {
+    if (!imgEditorCanvas || !imgEditorCtx || !imgEditorCropBaseState || !imgEditorCropRect) return;
+    const rect = imgEditorCropRect;
+    if (rect.w < 2 || rect.h < 2) return;
+
+    const sourceWidth = imgEditorCropBaseState.width;
+    const sourceHeight = imgEditorCropBaseState.height;
+    const x = clampImgEditorValue(Math.round(rect.x), 0, sourceWidth - 1);
+    const y = clampImgEditorValue(Math.round(rect.y), 0, sourceHeight - 1);
+    const w = clampImgEditorValue(Math.round(rect.w), 1, sourceWidth - x);
+    const h = clampImgEditorValue(Math.round(rect.h), 1, sourceHeight - y);
+
+    const sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = sourceWidth;
+    sourceCanvas.height = sourceHeight;
+    sourceCanvas.getContext('2d').putImageData(imgEditorCropBaseState, 0, 0);
+
+    const croppedCanvas = document.createElement('canvas');
+    croppedCanvas.width = w;
+    croppedCanvas.height = h;
+    croppedCanvas.getContext('2d').drawImage(sourceCanvas, x, y, w, h, 0, 0, w, h);
+
+    imgEditorCropBaseState = null;
+    imgEditorCropRect = null;
+    imgEditorCanvas.width = w;
+    imgEditorCanvas.height = h;
+    imgEditorCtx = imgEditorCanvas.getContext('2d');
+    imgEditorCtx.drawImage(croppedCanvas, 0, 0);
+
+    updateImgEditorCropUI();
+    updateImgEditorDimensions();
+    saveImgEditorState();
+    fitImgEditorZoom();
+}
+
+function cancelImgEditorCrop() {
+    if (imgEditorCropBaseState && imgEditorCanvas && imgEditorCtx &&
+        imgEditorCropBaseState.width === imgEditorCanvas.width &&
+        imgEditorCropBaseState.height === imgEditorCanvas.height) {
+        imgEditorCtx.putImageData(imgEditorCropBaseState, 0, 0);
+    }
+    imgEditorCropBaseState = null;
+    imgEditorCropRect = null;
+    updateImgEditorCropUI();
+}
+
+function updateImgEditorDimensions() {
+    const dims = document.getElementById('imgEditorDimensions');
+    if (dims && imgEditorCanvas) {
+        dims.textContent = imgEditorCanvas.width + ' × ' + imgEditorCanvas.height + ' px';
+    }
+}
+
+function updateImgEditorZoom() {
+    if (!imgEditorCanvas) return;
+    const width = Math.max(1, Math.round(imgEditorCanvas.width * imgEditorZoom));
+    const height = Math.max(1, Math.round(imgEditorCanvas.height * imgEditorZoom));
+    imgEditorCanvas.style.width = width + 'px';
+    imgEditorCanvas.style.height = height + 'px';
+    const zoomValue = document.getElementById('imgEditorZoomValue');
+    if (zoomValue) zoomValue.textContent = Math.round(imgEditorZoom * 100) + '%';
+}
+
+function fitImgEditorZoom() {
+    if (!imgEditorCanvas) return;
+    const area = document.getElementById('imgEditorCanvasContainer');
+    if (!area) return;
+    const styles = getComputedStyle(area);
+    const padX = parseFloat(styles.paddingLeft || '0') + parseFloat(styles.paddingRight || '0');
+    const padY = parseFloat(styles.paddingTop || '0') + parseFloat(styles.paddingBottom || '0');
+    const availW = Math.max(20, area.clientWidth - padX - 4);
+    const availH = Math.max(20, area.clientHeight - padY - 4);
+    const scale = Math.min(availW / Math.max(1, imgEditorCanvas.width), availH / Math.max(1, imgEditorCanvas.height), 1);
+    imgEditorZoom = clampImgEditorValue(scale, 0.05, 1);
+    imgEditorFitMode = true;
+    updateImgEditorZoom();
+}
+
+function setImgEditorZoom(value) {
+    imgEditorZoom = clampImgEditorValue(value, 0.05, 4);
+    imgEditorFitMode = false;
+    updateImgEditorZoom();
+}
+
+function stepImgEditorZoom(delta) {
+    setImgEditorZoom(Math.round((imgEditorZoom + delta) * 100) / 100);
+}
+
 function saveImgEditorChanges() {
-    if (!imgEditorTargetImg) return;
-    
-    const saveBtn = document.querySelector('[onclick="saveImgEditorChanges()"]');
-    const oldText = saveBtn.innerHTML;
-    saveBtn.disabled = true;
-    saveBtn.innerHTML = '<span>⏳</span> Сохранение...';
-    
-    const dataUrl = imgEditorCanvas.toDataURL('image/png');
-    
+    if (!imgEditorTargetImg || !imgEditorCanvas) return;
+
+    // Незавершённую рамку обрезки не сохраняем на изображение.
+    if (imgEditorCropBaseState) {
+        cancelImgEditorCrop();
+    }
+
+    const saveBtn = document.getElementById('imgEditorSaveBtn');
+    const oldHTML = saveBtn ? saveBtn.innerHTML : '';
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span><span>' + imgEditorT('header.btn_saving', 'Сохранение') + '</span>';
+    }
+
+    let dataUrl;
+    try {
+        dataUrl = imgEditorCanvas.toDataURL('image/png');
+    } catch (e) {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = oldHTML;
+        }
+        showNotification(imgEditorT('notifications.image_save_critical_error', 'Критическая ошибка сохранения изображения'), 'error');
+        return;
+    }
+
     const formData = new URLSearchParams();
     formData.append('image_data', dataUrl);
-    
+
     fetch('save_edited_image.php', {
         method: 'POST',
         headers: {
@@ -14359,36 +14894,136 @@ function saveImgEditorChanges() {
     })
     .then(response => response.json())
     .then(data => {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = oldText;
-        
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = oldHTML;
+        }
+
         if (data.success) {
             imgEditorTargetImg.setAttribute('src', data.url);
             const separator = data.url.includes('?') ? '&' : '?';
             imgEditorTargetImg.src = data.url + separator + 't=' + Date.now();
-            
-            showNotification(window.t ? window.t('notifications.image_saved', 'Изображение успешно сохранено!') : 'Изображение успешно сохранено!', 'success');
+
+            showNotification(imgEditorT('notifications.image_saved', 'Изображение успешно сохранено!'), 'success');
             closeImgEditorModal();
-            
+
             if (typeof triggerAutosave === 'function') {
                 triggerAutosave();
             }
         } else {
-            showNotification(window.t ? window.t('notifications.image_save_error_param', 'Ошибка сохранения: ' + data.error, { error: data.error }) : 'Ошибка сохранения: ' + data.error, 'error');
+            showNotification(imgEditorT('notifications.image_save_error_param', 'Ошибка сохранения: {error}', { error: data.error }), 'error');
         }
     })
     .catch(error => {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = oldText;
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = oldHTML;
+        }
         console.error('Save edited image error:', error);
-        showNotification(window.t ? window.t('notifications.image_save_critical_error', 'Критическая ошибка сохранения изображения') : 'Критическая ошибка сохранения изображения', 'error');
+        showNotification(imgEditorT('notifications.image_save_critical_error', 'Критическая ошибка сохранения изображения'), 'error');
+    });
+}
+
+function initImgEditor() {
+    const canvas = document.getElementById('imgEditorCanvas');
+    if (!canvas) return;
+
+    canvas.addEventListener('mousedown', startImgEditorDrawing);
+    canvas.addEventListener('mousemove', drawImgEditor);
+    window.addEventListener('mouseup', stopImgEditorDrawing);
+
+    canvas.addEventListener('touchstart', function(e) {
+        e.preventDefault();
+        startImgEditorDrawing(e);
+    }, { passive: false });
+    canvas.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+        drawImgEditor(e);
+    }, { passive: false });
+    canvas.addEventListener('touchend', function(e) {
+        e.preventDefault();
+        stopImgEditorDrawing();
+    }, { passive: false });
+    canvas.addEventListener('touchcancel', function() {
+        stopImgEditorDrawing();
+    });
+
+    document.querySelectorAll('.img-editor-tool-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            setImgEditorTool(this.getAttribute('data-tool'));
+        });
+    });
+
+    const colorPicker = document.getElementById('imgEditorColorPicker');
+    const colorValue = document.getElementById('imgEditorColorValue');
+    const setColor = function(color, skipPicker) {
+        imgEditorCurrentColor = color;
+        if (colorPicker && !skipPicker) colorPicker.value = color;
+        if (colorValue) colorValue.textContent = color;
+        document.querySelectorAll('.img-editor-color-preset').forEach(p => {
+            p.classList.toggle('active', (p.getAttribute('data-color') || '').toLowerCase() === color.toLowerCase());
+        });
+    };
+
+    if (colorPicker) {
+        colorPicker.addEventListener('input', function() {
+            setColor(this.value, true);
+        });
+    }
+    document.querySelectorAll('.img-editor-color-preset').forEach(preset => {
+        preset.addEventListener('click', function() {
+            setColor(this.getAttribute('data-color'), false);
+        });
+    });
+
+    const sizeSlider = document.getElementById('imgEditorSizeSlider');
+    const sizeValue = document.getElementById('imgEditorSizeValue');
+    if (sizeSlider) {
+        sizeSlider.addEventListener('input', function() {
+            imgEditorCurrentSize = parseInt(this.value, 10) || 1;
+            if (sizeValue) sizeValue.textContent = imgEditorCurrentSize + ' px';
+        });
+    }
+
+    const fontSizeSlider = document.getElementById('imgEditorFontSizeSlider');
+    const fontSizeValue = document.getElementById('imgEditorFontSizeValue');
+    if (fontSizeSlider) {
+        fontSizeSlider.addEventListener('input', function() {
+            imgEditorCurrentFontSize = parseInt(this.value, 10) || 30;
+            if (fontSizeValue) fontSizeValue.textContent = imgEditorCurrentFontSize + ' px';
+        });
+    }
+
+    const fillCheckbox = document.getElementById('imgEditorFillShape');
+    if (fillCheckbox) {
+        fillCheckbox.addEventListener('change', function() {
+            imgEditorShapeFill = !!this.checked;
+        });
+    }
+
+    const canvasArea = document.getElementById('imgEditorCanvasContainer');
+    if (canvasArea) {
+        canvasArea.addEventListener('wheel', function(e) {
+            if (!e.ctrlKey) return;
+            const modal = document.getElementById('imageEditorModal');
+            if (!modal || !(modal.classList.contains('is-active') || modal.classList.contains('show') || modal.style.display === 'flex')) return;
+            e.preventDefault();
+            stepImgEditorZoom(e.deltaY < 0 ? 0.1 : -0.1);
+        }, { passive: false });
+    }
+
+    window.addEventListener('resize', function() {
+        const modal = document.getElementById('imageEditorModal');
+        if (modal && (modal.classList.contains('is-active') || modal.classList.contains('show') || modal.style.display === 'flex') && imgEditorFitMode) {
+            fitImgEditorZoom();
+        }
     });
 }
 
 // Инициализация обработчиков холста редактора и применение настроек
 document.addEventListener('DOMContentLoaded', function() {
     loadAndApplyAllSettings();
-    
+
     // Проверка показа модального окна успешного обновления после перезагрузки страницы
     try {
         if (localStorage.getItem('npblog_just_updated') === 'true') {
@@ -14402,72 +15037,27 @@ document.addEventListener('DOMContentLoaded', function() {
     } catch (e) {
         console.warn('Update notice check error:', e);
     }
-    
-    const canvas = document.getElementById('imgEditorCanvas');
-    if (!canvas) return;
-    
-    canvas.addEventListener('mousedown', startImgEditorDrawing);
-    canvas.addEventListener('mousemove', drawImgEditor);
-    window.addEventListener('mouseup', stopImgEditorDrawing);
-    
-    canvas.addEventListener('touchstart', function(e) {
-        e.preventDefault();
-        startImgEditorDrawing(e);
-    });
-    canvas.addEventListener('touchmove', function(e) {
-        e.preventDefault();
-        drawImgEditor(e);
-    });
-    canvas.addEventListener('touchend', function(e) {
-        e.preventDefault();
-        stopImgEditorDrawing(e);
-    });
-    
-    document.querySelectorAll('.img-editor-tool-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            setImgEditorTool(this.getAttribute('data-tool'));
-        });
-    });
-    
-    const colorPicker = document.getElementById('imgEditorColorPicker');
-    colorPicker.addEventListener('input', function() {
-        imgEditorCurrentColor = this.value;
-        document.querySelectorAll('.color-preset').forEach(p => p.classList.remove('active'));
-    });
-    
-    document.querySelectorAll('.color-preset').forEach(preset => {
-        preset.addEventListener('click', function() {
-            document.querySelectorAll('.color-preset').forEach(p => p.classList.remove('active'));
-            this.classList.add('active');
-            imgEditorCurrentColor = this.getAttribute('data-color');
-            colorPicker.value = imgEditorCurrentColor;
-        });
-    });
-    
-    const sizeSlider = document.getElementById('imgEditorSizeSlider');
-    const sizeValue = document.getElementById('imgEditorSizeValue');
-    sizeSlider.addEventListener('input', function() {
-        imgEditorCurrentSize = parseInt(this.value);
-        sizeValue.textContent = imgEditorCurrentSize + ' px';
-    });
-    
-    const fontSizeSlider = document.getElementById('imgEditorFontSizeSlider');
-    const fontSizeValue = document.getElementById('imgEditorFontSizeValue');
-    fontSizeSlider.addEventListener('input', function() {
-        imgEditorCurrentFontSize = parseInt(this.value);
-        fontSizeValue.textContent = imgEditorCurrentFontSize + ' px';
-    });
+
+    initImgEditor();
 });
 
-    window.addEventListener('keydown', function(e) {
-        const modal = document.getElementById('imageEditorModal');
-        if (modal && (modal.classList.contains('is-active') || modal.style.display === 'flex')) {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-                e.preventDefault();
-                undoImgEditorState();
-            }
+window.addEventListener('keydown', function(e) {
+    const modal = document.getElementById('imageEditorModal');
+    const isOpen = modal && (modal.classList.contains('is-active') || modal.classList.contains('show') || modal.style.display === 'flex');
+    if (!isOpen) return;
+    const key = (e.key || '').toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && key === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) {
+            redoImgEditorState();
+        } else {
+            undoImgEditorState();
         }
-    });
+    } else if ((e.ctrlKey || e.metaKey) && key === 'y') {
+        e.preventDefault();
+        redoImgEditorState();
+    }
+});
 
     // Динамический расчет высоты фиксированного хедера и автоматическое применение padding к body
     function adjustHeaderPadding() {
@@ -14792,11 +15382,16 @@ document.addEventListener('DOMContentLoaded', function() {
     
     function getHeaderItem(target) {
         const dropdown = document.getElementById('moreMenuDropdown');
+        // Работаем только с DOM-элементами: текстовые узлы и document не имеют classList/id.
+        while (target && target.nodeType !== 1) {
+            target = target.parentNode;
+        }
         while (target && target.parentNode) {
-            if (target.parentNode.classList.contains('toolbar-row') || target.parentNode === dropdown) {
+            const parent = target.parentNode;
+            if (parent.classList && (parent.classList.contains('toolbar-row') || parent === dropdown)) {
                 return target;
             }
-            target = target.parentNode;
+            target = parent;
         }
         return null;
     }
@@ -15219,12 +15814,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
+            const targetEl = e.target && e.target.nodeType === 1 ? e.target : (e.target && e.target.parentElement);
+
             // Не перехватываем клики внутри открытого выпадающего меню редактора
-            if (e.target.closest('.editor-menu-dropdown')) {
+            if (targetEl && targetEl.closest('.editor-menu-dropdown')) {
                 return;
             }
 
-            const item = getHeaderItem(e.target);
+            const item = getHeaderItem(targetEl);
             if (item && item.id && item.id !== 'moreMenuWrap' && !item.id.startsWith('divider-')) {
                 handleRightClick(e);
                 return;
