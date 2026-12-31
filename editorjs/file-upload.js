@@ -122,6 +122,26 @@ function formatFileSize(bytes) {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 }
 
+/**
+ * Возвращает SVG-иконку для карточки файла в списке загруженных документов.
+ * @param {string} type
+ * @returns {string}
+ */
+function getFileUploadIconSvg(type) {
+    const open = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    const icons = {
+        image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+        audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+        video: '<path d="m23 7-7 5 7 5V7Z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+        archive: '<path d="M21 8v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><rect x="2" y="4" width="20" height="4" rx="1"/><path d="M10 12h4"/>',
+        pdf: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/>',
+        document: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/>',
+        code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+        file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'
+    };
+    return open + (icons[type] || icons.file) + '</svg>';
+}
+
 function loadDocumentsList() {
     const listFetch = (window.api && window.api.media)
         ? window.api.media.listDocuments()
@@ -143,36 +163,36 @@ function loadDocumentsList() {
                     info.onclick = () => insertFileButton(file.name, file.url, file.size);
 
                     const ext = file.name.split('.').pop().toLowerCase();
-                    let icon = '📄';
+                    let iconType = 'file';
                     let iconBg = 'rgba(96, 125, 139, 0.1)';
                     let iconColor = 'rgb(96, 125, 139)';
 
                     if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) {
-                        icon = '🖼️';
+                        iconType = 'image';
                         iconBg = 'rgba(76, 175, 80, 0.1)';
                         iconColor = 'rgb(76, 175, 80)';
                     } else if (['mp3', 'wav', 'ogg'].includes(ext)) {
-                        icon = '🎵';
+                        iconType = 'audio';
                         iconBg = 'rgba(244, 67, 54, 0.1)';
                         iconColor = 'rgb(244, 67, 54)';
                     } else if (['mp4', 'webm', 'avi', 'mov'].includes(ext)) {
-                        icon = '🎥';
+                        iconType = 'video';
                         iconBg = 'rgba(156, 39, 176, 0.1)';
                         iconColor = 'rgb(156, 39, 176)';
                     } else if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
-                        icon = '📦';
+                        iconType = 'archive';
                         iconBg = 'rgba(255, 152, 0, 0.1)';
                         iconColor = 'rgb(255, 152, 0)';
                     } else if (['pdf'].includes(ext)) {
-                        icon = '📕';
+                        iconType = 'pdf';
                         iconBg = 'rgba(229, 57, 53, 0.1)';
                         iconColor = 'rgb(229, 57, 53)';
                     } else if (['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext)) {
-                        icon = '📝';
+                        iconType = 'document';
                         iconBg = 'rgba(0, 150, 136, 0.1)';
                         iconColor = 'rgb(0, 150, 136)';
                     } else if (['html', 'css', 'js', 'php', 'json', 'py', 'sh'].includes(ext)) {
-                        icon = '💻';
+                        iconType = 'code';
                         iconBg = 'rgba(33, 150, 243, 0.1)';
                         iconColor = 'rgb(33, 150, 243)';
                     }
@@ -181,7 +201,7 @@ function loadDocumentsList() {
                     iconSpan.className = 'file-upload-item-icon';
                     iconSpan.style.background = iconBg;
                     iconSpan.style.color = iconColor;
-                    iconSpan.textContent = icon;
+                    iconSpan.innerHTML = getFileUploadIconSvg(iconType);
                     info.appendChild(iconSpan);
 
                     const textDiv = document.createElement('div');
@@ -507,4 +527,4 @@ function insertFileButton(fileName, filePath, fileSize, options = {}) {
     if (notify) showNotification(window.t ? window.t('notifications.file_added', 'Файл добавлен в статью') : 'Файл добавлен в статью', 'success');
     return 0;
 }
-
+

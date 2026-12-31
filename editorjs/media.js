@@ -3374,7 +3374,7 @@ function loadAudioFilesList() {
                         <div style="padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border-color); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;" 
                              onmouseover="this.style.background='rgba(128,128,128,0.06)'" onmouseout="this.style.background='transparent'">
                             <div style="min-width: 0; flex: 1; padding-right: 10px; cursor: pointer;" onclick='insertAudioFile(${jsonPath}, ${jsonName})'>
-                                <div style="color: var(--text-color); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🎵 ${safeName}</div>
+                                <div style="color: var(--text-color); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; min-width: 0;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeName}</span></div>
                                 <div style="color: var(--text-color); opacity: 0.6; font-size: 12px; margin-top: 2px;">${formatFileSize(file.size)}</div>
                             </div>
                             <div style="display: flex; gap: 8px; align-items: center;">
@@ -3501,7 +3501,7 @@ function loadVideoFilesList() {
                         <div style="padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--border-color); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;" 
                              onmouseover="this.style.background='rgba(128,128,128,0.06)'" onmouseout="this.style.background='transparent'">
                             <div style="min-width: 0; flex: 1; padding-right: 10px; cursor: pointer;" onclick='insertVideoFile(${jsonPath}, ${jsonName})'>
-                                <div style="color: var(--text-color); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🎬 ${safeName}</div>
+                                <div style="color: var(--text-color); font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; min-width: 0;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;" aria-hidden="true"><path d="m23 7-7 5 7 5V7Z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeName}</span></div>
                                 <div style="color: var(--text-color); opacity: 0.6; font-size: 12px; margin-top: 2px;">${formatFileSize(file.size)}</div>
                             </div>
                             <div style="display: flex; gap: 8px; align-items: center;">
@@ -4248,4 +4248,4 @@ document.addEventListener('selectionchange', function () {
         }
     } catch (e) { }
 });
-
+

@@ -20,7 +20,13 @@ function openInsertButtonDialog() {
     const submitBtn = document.getElementById('customButtonSubmitBtn');
     if (submitBtn) {
         const submitLabel = window.t ? window.t('modals.btn_submit', 'Вставить кнопку') : 'Вставить кнопку';
-        submitBtn.textContent = stripLeadingButtonEmoji(submitLabel);
+        const labelEl = submitBtn.querySelector('.btn-text');
+        if (labelEl) {
+            labelEl.setAttribute('data-i18n', 'modals.btn_submit');
+            labelEl.textContent = stripLeadingButtonEmoji(submitLabel);
+        } else {
+            submitBtn.textContent = stripLeadingButtonEmoji(submitLabel);
+        }
     }
 
     const textInput = document.getElementById('btnTextInput');
@@ -55,7 +61,13 @@ function openEditCustomButtonDialog(customBtn) {
     const submitBtn = document.getElementById('customButtonSubmitBtn');
     if (submitBtn) {
         const submitLabel = window.t ? window.t('modals.btn_save_changes', 'Сохранить изменения') : 'Сохранить изменения';
-        submitBtn.textContent = stripLeadingButtonEmoji(submitLabel);
+        const labelEl = submitBtn.querySelector('.btn-text');
+        if (labelEl) {
+            labelEl.setAttribute('data-i18n', 'modals.btn_save_changes');
+            labelEl.textContent = stripLeadingButtonEmoji(submitLabel);
+        } else {
+            submitBtn.textContent = stripLeadingButtonEmoji(submitLabel);
+        }
     }
 
     const text = customBtn.textContent.trim();
@@ -148,29 +160,36 @@ function switchBtnTab(tab) {
 
     if (!guiContent || !codeContent) return;
 
+    const setTabState = function(btn, active) {
+        if (!btn) return;
+        btn.classList.toggle('is-active', active);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    };
+
     if (tab === 'code') {
         guiContent.style.display = 'none';
-        codeContent.style.display = 'block';
-        if (guiBtn) guiBtn.classList.remove('active');
-        if (codeBtn) codeBtn.classList.add('active');
+        codeContent.style.display = 'flex';
+        setTabState(guiBtn, false);
+        setTabState(codeBtn, true);
     } else {
-        guiContent.style.display = 'block';
+        guiContent.style.display = 'flex';
         codeContent.style.display = 'none';
-        if (guiBtn) guiBtn.classList.add('active');
-        if (codeBtn) codeBtn.classList.remove('active');
+        setTabState(guiBtn, true);
+        setTabState(codeBtn, false);
     }
 }
 
 function setBtnBgPreview(mode) {
     const container = document.getElementById('customBtnPreviewContainer');
     if (!container) return;
-    if (mode === 'dark') {
-        container.style.background = '#0d1117';
-    } else if (mode === 'light') {
-        container.style.background = '#ffffff';
-    } else if (mode === 'grid') {
-        container.style.background = 'repeating-conic-gradient(#222 0% 25%, #333 0% 50%) 50% / 16px 16px';
+    if (mode !== 'dark' && mode !== 'light' && mode !== 'grid') {
+        mode = 'dark';
     }
+    container.setAttribute('data-bg', mode);
+    document.querySelectorAll('.custom-btn-bg-btn').forEach(function(btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-bg') === mode);
+    });
 }
 
 function applyBtnPreset(preset) {
@@ -408,4 +427,4 @@ window.showMediaDialog = showMediaDialog;
 window.closeMediaDialog = closeMediaDialog;
 window.insertMedia = insertMedia;
 window.openFileUploadDialog = openFileUploadDialog;
-
+
