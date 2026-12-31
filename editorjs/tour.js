@@ -212,14 +212,14 @@ function getTutorialSteps() {
             title: getTutorialText('tutorial.step_menu_backups_title', 'Менеджер бэкапов 📦'),
             text: getTutorialText('tutorial.step_menu_backups_text', 'Создание полных ZIP-архивов блога (статьи, картинки, конфигурация) и удобное восстановление из резервной копии.'),
             menu: 'editorMenu',
-            element: '.editor-menu-dropdown button[onclick*="openBackupManager"]'
+            element: '.editor-menu-dropdown button[onclick*="openAutosaveBackupManager"]'
         },
         // 33. Main Menu: Autosaves
         {
             title: getTutorialText('tutorial.step_menu_autosaves_title', 'Менеджер автосохранений ⏱️'),
             text: getTutorialText('tutorial.step_menu_autosaves_text', 'Просмотр истории автоматически сохранённых версий для каждой статьи с возможностью сравнения и восстановления любого состояния.'),
             menu: 'editorMenu',
-            element: '.editor-menu-dropdown button[onclick*="openAutosaveManager"]'
+            element: '.editor-menu-dropdown button[onclick*="openAutosaveBackupManager"]'
         },
         // 34. Main Menu: Themes
         {
@@ -369,14 +369,14 @@ function getTutorialSteps() {
             title: getTutorialText('tutorial.step_panel_backup_title', 'Менеджер бэкапов: Резервные копии 💾'),
             text: getTutorialText('tutorial.step_panel_backup_text', 'Создание полных резервных копий статей, медиафайлов и настроек в формате ZIP, просмотр архивов и восстановление любой сохранённой версии.'),
             modal: 'backupManager',
-            element: '#backupManagerContent, #backupManagerOverlay .modal-dialog'
+            element: '#backupManagerContent, #autosaveBackupModal .modal-dialog'
         },
         // 54. Autosave Manager Modal (Opens Modal!)
         {
             title: getTutorialText('tutorial.step_panel_autosaves_title', 'Менеджер автосохранений: Снимки ⏱️'),
             text: getTutorialText('tutorial.step_panel_autosaves_text', 'Просмотр и восстановление автоматически сохранённых снимков статей с возможностью восстановить текст при непредвиденном закрытии браузера.'),
             modal: 'autosaveManager',
-            element: '#autosavesList, #autosaveManagerModal .modal-dialog'
+            element: '#autosavesList, #autosaveBackupModal .modal-dialog'
         },
         // 55. Theme Manager Modal (Opens Modal!)
         {
@@ -670,26 +670,20 @@ function prepareStepEnvironment(step) {
         if (typeof closeGlobalSettings === 'function') closeGlobalSettings();
     }
 
-    // Backup Manager Modal
-    const backupModal = document.getElementById('backupManagerOverlay');
-    if (currentModal === 'backupManager') {
-        const isShown = backupModal && (backupModal.classList.contains('show') || backupModal.style.display === 'flex' || backupModal.style.display === 'block');
-        if (!isShown && typeof openBackupManager === 'function') {
-            openBackupManager();
+    // Combined Autosaves / Backups Modal
+    const combinedManagerModal = document.getElementById('autosaveBackupModal');
+    const wantsBackups = currentModal === 'backupManager';
+    const wantsAutosaves = currentModal === 'autosaveManager';
+    if (wantsBackups || wantsAutosaves) {
+        const isShown = combinedManagerModal && (combinedManagerModal.classList.contains('is-active') || combinedManagerModal.classList.contains('show') || combinedManagerModal.style.display === 'flex' || combinedManagerModal.style.display === 'block');
+        const targetTab = wantsBackups ? 'backups' : 'autosaves';
+        if (!isShown && typeof openAutosaveBackupManager === 'function') {
+            openAutosaveBackupManager(targetTab);
+        } else if (typeof switchAutosaveBackupTab === 'function') {
+            switchAutosaveBackupTab(targetTab);
         }
-    } else if (backupModal && (backupModal.classList.contains('show') || backupModal.style.display === 'flex' || backupModal.style.display === 'block')) {
-        if (typeof closeBackupManager === 'function') closeBackupManager();
-    }
-
-    // Autosave Manager Modal
-    const autosaveModal = document.getElementById('autosaveManagerModal');
-    if (currentModal === 'autosaveManager') {
-        const isShown = autosaveModal && (autosaveModal.classList.contains('show') || autosaveModal.style.display === 'flex' || autosaveModal.style.display === 'block');
-        if (!isShown && typeof openAutosaveManager === 'function') {
-            openAutosaveManager();
-        }
-    } else if (autosaveModal && (autosaveModal.classList.contains('show') || autosaveModal.style.display === 'flex' || autosaveModal.style.display === 'block')) {
-        if (typeof closeAutosaveManager === 'function') closeAutosaveManager();
+    } else if (combinedManagerModal && (combinedManagerModal.classList.contains('is-active') || combinedManagerModal.classList.contains('show') || combinedManagerModal.style.display === 'flex' || combinedManagerModal.style.display === 'block')) {
+        if (typeof closeAutosaveBackupManager === 'function') closeAutosaveBackupManager();
     }
 
     // Theme Manager Modal
@@ -760,6 +754,7 @@ function cleanupTutorialEnvironment() {
 
     if (typeof closeTemplateManager === 'function') closeTemplateManager();
     if (typeof closeGlobalSettings === 'function') closeGlobalSettings();
+    if (typeof closeAutosaveBackupManager === 'function') closeAutosaveBackupManager();
     if (typeof closeBackupManager === 'function') closeBackupManager();
     if (typeof closeAutosaveManager === 'function') closeAutosaveManager();
     if (typeof closeThemeManager === 'function') closeThemeManager();

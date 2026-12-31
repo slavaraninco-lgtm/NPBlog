@@ -973,6 +973,9 @@ func (l *LegacyHandler) HandleGetEditorSettings(w http.ResponseWriter, r *http.R
 	if rawURL, ok := settingsMap["update_server_url"].(string); !ok || strings.TrimSpace(rawURL) == "" {
 		settingsMap["update_server_url"] = config.DefaultUpdateServerURL
 	}
+	if _, ok := settingsMap["template_creator_enabled"]; !ok {
+		settingsMap["template_creator_enabled"] = false
+	}
 
 	effectiveActive := l.storage.EffectiveActiveBlog(l.cfg.GetSettings())
 	settingsMap["active_blog_path"] = effectiveActive
@@ -1422,6 +1425,44 @@ func (l *LegacyHandler) HandleSaveTemplate(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	l.jsonResponse(w, map[string]interface{}{"success": true})
+}
+
+func (l *LegacyHandler) HandleCreateTemplate(w http.ResponseWriter, r *http.Request) {
+	templateCreatorEnabled := false
+	if l.cfg != nil {
+		templateCreatorEnabled = l.cfg.GetSettings().TemplateCreatorEnabled
+		if v, ok := config.ReadEditorSettingsBool(l.cfg.BaseDir, "template_creator_enabled"); ok {
+			templateCreatorEnabled = v
+		}
+	}
+	if !templateCreatorEnabled {
+		l.jsonResponse(w, map[string]interface{}{
+			"success": false,
+			"error":   "Конструктор шаблонов отключён в editor_settings.json",
+		})
+		return
+	}
+	activeBlog := middleware.GetActiveBlogPath(r)
+	var body struct {
+		Name        string `json:"name"`
+		Title       string `json:"title"`
+		Description string `json:"description"`
+		Code        string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		l.errorResponse(w, "Отсутствуют необходимые данные")
+		return
+	}
+	name, missing, err := l.template.CreateTemplate(activeBlog, body.Name, body.Title, body.Description, []byte(body.Code))
+	if err != nil {
+		response := map[string]interface{}{"success": false, "error": err.Error()}
+		if len(missing) > 0 {
+			response["missing"] = missing
+		}
+		l.jsonResponse(w, response)
+		return
+	}
+	l.jsonResponse(w, map[string]interface{}{"success": true, "name": name})
 }
 
 func (l *LegacyHandler) HandleDeleteTemplate(w http.ResponseWriter, r *http.Request) {

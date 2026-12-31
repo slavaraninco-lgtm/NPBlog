@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type templateCatalogData struct {
@@ -146,6 +147,77 @@ func (t *TemplateService) SaveTemplate(activeBlogPath, name, title, description 
 		return nil, errors.New("не удалось сохранить настройки шаблонов")
 	}
 	return nil, nil
+}
+
+// CreateTemplate создаёт новый пользовательский HTML-шаблон в каталоге блога.
+// Файл записывается как templates/<name>/<name>.html; существующие шаблоны не перезаписываются.
+func (t *TemplateService) CreateTemplate(activeBlogPath, name, title, description string, code []byte) (string, []string, error) {
+	t.uploadMu.Lock()
+	defer t.uploadMu.Unlock()
+
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return "", nil, errors.New("укажите название шаблона")
+	}
+	if len(code) == 0 {
+		return "", nil, errors.New("пустой код шаблона")
+	}
+	if missing := validateUploadedTemplateCode(code); len(missing) > 0 {
+		return "", missing, errors.New("в шаблоне отсутствуют необходимые плейсхолдеры")
+	}
+
+	cleanName := templateNameCleaner.ReplaceAllString(strings.TrimSpace(name), "")
+	if cleanName == "" {
+		cleanName = "template_" + time.Now().Format("20060102150405")
+	}
+	if strings.EqualFold(cleanName, "main") || strings.EqualFold(cleanName, "NPBlog") {
+		return "", nil, errors.New("нельзя использовать зарезервированное имя шаблона")
+	}
+
+	catalog, templatesDir, err := t.readTemplateCatalog(activeBlogPath)
+	if err != nil {
+		return "", nil, err
+	}
+	if _, exists := catalog.Templates[cleanName]; exists {
+		return "", nil, errors.New("шаблон с таким именем уже существует")
+	}
+
+	destDir := filepath.Join(templatesDir, cleanName)
+	if _, statErr := os.Stat(destDir); statErr == nil {
+		return "", nil, errors.New("шаблон с таким именем уже существует")
+	} else if !os.IsNotExist(statErr) {
+		return "", nil, errors.New("каталог шаблонов недоступен")
+	}
+
+	templateFile, err := t.storage.ValidateSafePath(destDir, cleanName+".html")
+	if err != nil {
+		return "", nil, errors.New("некорректное имя шаблона")
+	}
+	if err := os.MkdirAll(destDir, 0755); err != nil {
+		return "", nil, errors.New("не удалось создать папку шаблона")
+	}
+	committed := false
+	defer func() {
+		if !committed {
+			_ = os.RemoveAll(destDir)
+		}
+	}()
+	if err := t.storage.SafeWriteFile(templateFile, code); err != nil {
+		return "", nil, errors.New("не удалось сохранить файл шаблона")
+	}
+
+	relPath := cleanName + "/" + cleanName + ".html"
+	catalog.Templates[cleanName] = templateUploadMeta{
+		Title:       title,
+		Description: strings.TrimSpace(description),
+		IsSystem:    false,
+		Path:        relPath,
+	}
+	if err := t.writeTemplateCatalog(filepath.Join(templatesDir, "settings.json"), catalog); err != nil {
+		return "", nil, errors.New("не удалось сохранить настройки шаблонов")
+	}
+	committed = true
+	return cleanName, nil, nil
 }
 
 // SetDefaultTemplate назначает шаблон по умолчанию и возвращает его код для пересборки статей.

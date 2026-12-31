@@ -264,11 +264,22 @@ func (h *EditorPageHandler) renderEditor(w http.ResponseWriter, r *http.Request)
 		lockBtnDisplay = "block"
 	}
 
+	templateCreatorEnabled := settings.TemplateCreatorEnabled
+	if v, ok := config.ReadEditorSettingsBool(h.cfg.BaseDir, "template_creator_enabled"); ok {
+		templateCreatorEnabled = v
+	}
+
+	templateCreatorBtnDisplay := "none"
+	if templateCreatorEnabled {
+		templateCreatorBtnDisplay = "inline-flex"
+	}
+
 	// Подстановка чистых плейсхолдеров
 	content = strings.ReplaceAll(content, "{{CSRF_TOKEN}}", csrfToken)
 	content = strings.ReplaceAll(content, "{{AVAILABLE_LANGUAGES}}", string(langBytes))
 	content = strings.ReplaceAll(content, "{{CURRENT_LANGUAGE}}", settings.Language)
 	content = strings.ReplaceAll(content, "{{DISABLE_ANIMATIONS}}", fmt.Sprintf("%t", settings.DisableAnimations))
+	content = strings.ReplaceAll(content, "{{TEMPLATE_CREATOR_ENABLED}}", fmt.Sprintf("%t", templateCreatorEnabled))
 	content = strings.ReplaceAll(content, "{{ACTIVE_THEME}}", settings.ActiveTheme)
 	content = strings.ReplaceAll(content, "{{DATA_URL_PREFIX}}", fmt.Sprintf("/%s/", dataDirName))
 	content = strings.ReplaceAll(content, "{{IS_DEV_BUILD}}", fmt.Sprintf("%t", isDev))
@@ -281,6 +292,7 @@ func (h *EditorPageHandler) renderEditor(w http.ResponseWriter, r *http.Request)
 	content = strings.ReplaceAll(content, "{{SETUP_DEFAULT_DATA_PATH}}", fmt.Sprintf("%q", defaultDataPath))
 	content = strings.ReplaceAll(content, "{{SETUP_HAS_PASSWORD}}", fmt.Sprintf("%t", hasPassword))
 	content = strings.ReplaceAll(content, "{{LOCK_BTN_DISPLAY}}", lockBtnDisplay)
+	content = strings.ReplaceAll(content, "{{TPL_CREATOR_BTN_DISPLAY}}", templateCreatorBtnDisplay)
 	content = strings.ReplaceAll(content, "{{AMOLED_ATTR}}", amoledAttr)
 	content = strings.ReplaceAll(content, "{{DISABLE_ANIMATIONS_ATTR}}", disableAnimAttr)
 

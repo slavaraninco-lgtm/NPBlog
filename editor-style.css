@@ -6421,6 +6421,48 @@ button:hover {
     fill: none;
 }
 
+.modal-dialog.modal-lg.manager-combined-dialog {
+    height: 82vh;
+    max-height: 820px;
+    display: flex;
+    flex-direction: column;
+}
+
+.manager-combined-tabs {
+    padding: 0 16px;
+}
+
+.manager-combined-tab-icon {
+    flex-shrink: 0;
+}
+
+.modal-body.manager-combined-body {
+    padding: 0 !important;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    gap: 0;
+}
+
+.manager-combined-pane {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.manager-combined-pane[hidden] {
+    display: none !important;
+}
+
+.manager-combined-content {
+    flex: 1;
+    min-height: 0;
+}
+
 .manager-toolbar {
     display: flex;
     align-items: center;
@@ -9004,6 +9046,631 @@ button:hover {
     width: 16px;
     height: 16px;
     flex-shrink: 0;
+}
+
+/* ——— Конструктор шаблонов ——— */
+.tpl-manager-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.modal-dialog.modal-xl.tpl-creator-dialog {
+    width: 1260px;
+    max-width: 96vw;
+    height: 92vh;
+    max-height: 920px;
+    display: flex;
+    flex-direction: column;
+}
+
+.tpl-creator-tabs {
+    padding: 0 20px;
+}
+
+.tpl-creator-tab-icon {
+    flex-shrink: 0;
+}
+
+.tpl-creator-meta-bar {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) 190px minmax(220px, 1.2fr);
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--modal-border, var(--border-color));
+    background: var(--modal-bg-subtle, rgba(128, 128, 128, 0.03));
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.tpl-creator-meta-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.tpl-creator-meta-field label {
+    color: var(--modal-text, var(--text-color));
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.6;
+}
+
+.tpl-creator-meta-field .modal-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    font-size: 12.5px;
+}
+
+.tpl-creator-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 12px !important;
+}
+
+.modal-body.tpl-creator-body {
+    padding: 0;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+}
+
+.tpl-creator-workbench {
+    width: 380px;
+    min-width: 380px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--modal-border, var(--border-color));
+    background: var(--modal-bg-subtle, rgba(128, 128, 128, 0.04));
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.tpl-creator-body.is-code .tpl-creator-workbench {
+    width: 520px;
+    min-width: 520px;
+}
+
+.tpl-creator-left-pane {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+}
+
+.tpl-creator-left-pane[hidden] {
+    display: none !important;
+}
+
+.tpl-creator-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tpl-creator-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tpl-creator-section-title {
+    margin: 0;
+    color: var(--modal-text, var(--text-color));
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.62;
+    line-height: 1.3;
+}
+
+.tpl-creator-section-hint {
+    color: var(--modal-text, var(--text-color));
+    font-size: 10.5px;
+    opacity: 0.5;
+    text-align: right;
+    line-height: 1.3;
+}
+
+.tpl-creator-presets-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.tpl-creator-preset {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border: 1px solid var(--modal-border, var(--border-color));
+    border-radius: 8px;
+    background: var(--modal-input-bg, var(--bg-color));
+    color: var(--modal-text, var(--text-color));
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color var(--anim-dur-fast) var(--anim-ease-out),
+        border-color var(--anim-dur-fast) var(--anim-ease-out),
+        transform var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.tpl-creator-preset:hover {
+    background: rgba(128, 128, 128, 0.12);
+}
+
+.tpl-creator-preset:active {
+    transform: scale(0.98);
+}
+
+.tpl-creator-preset:focus-visible {
+    outline: 2px solid var(--modal-text, var(--text-color));
+    outline-offset: 2px;
+}
+
+.tpl-creator-preset.is-active {
+    border-color: var(--modal-text, var(--text-color));
+    box-shadow: inset 0 0 0 1px var(--modal-text, var(--text-color));
+}
+
+.tpl-creator-preset-swatch {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    box-sizing: border-box;
+}
+
+.tpl-creator-preset-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tpl-creator-preset-name {
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.tpl-creator-preset-desc {
+    font-size: 10.5px;
+    line-height: 1.3;
+    opacity: 0.65;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.tpl-creator-add-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.tpl-creator-add-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border: 1px dashed var(--modal-border, var(--border-color));
+    border-radius: 7px;
+    background: transparent;
+    color: var(--modal-text, var(--text-color));
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--anim-dur-fast) var(--anim-ease-out),
+        border-color var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.tpl-creator-add-btn:hover {
+    background: rgba(128, 128, 128, 0.1);
+    border-style: solid;
+}
+
+.tpl-creator-add-btn:focus-visible {
+    outline: 2px solid var(--modal-text, var(--text-color));
+    outline-offset: 2px;
+}
+
+.tpl-creator-add-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.7;
+}
+
+.tpl-creator-inspector-empty {
+    padding: 12px;
+    border: 1px dashed var(--modal-border, var(--border-color));
+    border-radius: 8px;
+    color: var(--modal-text, var(--text-color));
+    font-size: 12px;
+    line-height: 1.45;
+    opacity: 0.7;
+}
+
+.tpl-creator-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.tpl-creator-inspector[hidden] {
+    display: none !important;
+}
+
+.tpl-creator-selected-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tpl-creator-tag-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 5px;
+    border: 1px solid var(--modal-border, var(--border-color));
+    background: var(--modal-input-bg, var(--bg-color));
+    color: var(--modal-text, var(--text-color));
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.tpl-creator-selected-actions {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.tpl-creator-mini-btn {
+    padding: 4px 8px;
+    border: 1px solid var(--modal-border, var(--border-color));
+    border-radius: 5px;
+    background: transparent;
+    color: var(--modal-text, var(--text-color));
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--anim-dur-fast) var(--anim-ease-out),
+        border-color var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.tpl-creator-mini-btn:hover {
+    background: rgba(128, 128, 128, 0.12);
+}
+
+.tpl-creator-mini-btn--danger {
+    color: var(--modal-color-danger, #ef4444);
+    border-color: var(--modal-color-danger-border, rgba(239, 68, 68, 0.3));
+}
+
+.tpl-creator-mini-btn--danger:hover {
+    background: var(--modal-color-danger-bg, rgba(239, 68, 68, 0.1));
+}
+
+.tpl-creator-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.tpl-creator-field label {
+    color: var(--modal-text, var(--text-color));
+    font-size: 11.5px;
+    line-height: 1.3;
+    opacity: 0.85;
+}
+
+.tpl-creator-field .modal-input,
+.tpl-creator-field .modal-select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font-size: 11.5px;
+}
+
+.tpl-creator-inspector-textarea {
+    width: 100%;
+    min-height: 78px;
+    padding: 8px 9px;
+    box-sizing: border-box;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    resize: vertical;
+}
+
+.tpl-creator-inline-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tpl-creator-inline-fields[hidden] {
+    display: none !important;
+}
+
+.tpl-creator-style-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.tpl-creator-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--modal-text, var(--text-color));
+    font-size: 11.5px;
+    line-height: 1.35;
+    cursor: pointer;
+    user-select: none;
+}
+
+.tpl-creator-check input {
+    margin: 0;
+    cursor: pointer;
+    accent-color: var(--modal-color-primary, var(--accent-color, #3b82f6));
+}
+
+.tpl-creator-placeholders-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tpl-creator-placeholder-btn {
+    padding: 5px 8px;
+    border: 1px solid var(--modal-border, var(--border-color));
+    border-radius: 6px;
+    background: var(--modal-input-bg, var(--bg-color));
+    color: var(--modal-text, var(--text-color));
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color var(--anim-dur-fast) var(--anim-ease-out),
+        border-color var(--anim-dur-fast) var(--anim-ease-out);
+}
+
+.tpl-creator-placeholder-btn:hover {
+    background: rgba(128, 128, 128, 0.12);
+    border-color: var(--modal-text, var(--text-color));
+}
+
+.tpl-creator-placeholder-btn:focus-visible {
+    outline: 2px solid var(--modal-text, var(--text-color));
+    outline-offset: 2px;
+}
+
+.tpl-creator-code-pane {
+    overflow: hidden;
+    gap: 10px;
+}
+
+.tpl-creator-code-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.tpl-creator-code-label {
+    color: var(--modal-text, var(--text-color));
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.65;
+}
+
+.tpl-creator-code-hint {
+    color: var(--modal-text, var(--text-color));
+    font-size: 10.5px;
+    opacity: 0.5;
+    text-align: right;
+}
+
+.tpl-creator-code-input {
+    flex: 1;
+    min-height: 200px;
+    width: 100%;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--modal-border, var(--border-color));
+    border-radius: 8px;
+    background: var(--modal-input-bg, var(--bg-color));
+    color: var(--modal-text, var(--text-color));
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    resize: none;
+    tab-size: 4;
+    white-space: pre;
+    overflow: auto;
+}
+
+.tpl-creator-code-input:focus {
+    outline: 2px solid var(--modal-text, var(--text-color));
+    outline-offset: -2px;
+}
+
+.tpl-creator-code-placeholders {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.tpl-creator-code-placeholders-label {
+    color: var(--modal-text, var(--text-color));
+    font-size: 11px;
+    opacity: 0.6;
+}
+
+.tpl-creator-preview-pane {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--modal-bg, var(--bg-color));
+}
+
+.tpl-creator-preview-head {
+    height: 36px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--modal-border, var(--border-color));
+    background: var(--modal-bg, var(--bg-color));
+}
+
+.tpl-creator-preview-title {
+    color: var(--modal-text, var(--text-color));
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    opacity: 0.55;
+}
+
+.tpl-creator-preview-hint {
+    color: var(--modal-text, var(--text-color));
+    font-size: 11px;
+    opacity: 0.55;
+    text-align: right;
+}
+
+.tpl-creator-preview-frame-wrap {
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+    overflow: hidden;
+    box-sizing: border-box;
+    background-image: radial-gradient(var(--border-color) 15%, transparent 16%),
+        radial-gradient(var(--border-color) 15%, transparent 16%);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+    background-color: var(--bg-color);
+}
+
+.tpl-creator-preview-iframe {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border: 1px solid var(--modal-border, var(--border-color));
+    border-radius: 8px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.tpl-creator-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.tpl-creator-status {
+    color: var(--modal-text, var(--text-color));
+    font-size: 12px;
+    line-height: 1.35;
+    opacity: 0.75;
+}
+
+.tpl-creator-status.is-warning {
+    color: var(--modal-color-warning, #f59e0b);
+    opacity: 1;
+}
+
+.tpl-creator-status.is-ok {
+    color: var(--modal-color-success, #10b981);
+    opacity: 1;
+}
+
+.tpl-creator-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.tpl-creator-save-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+@media (max-width: 920px) {
+    .modal-dialog.modal-xl.tpl-creator-dialog {
+        width: 100vw;
+        max-width: 100vw;
+        height: 95vh;
+        max-height: 95vh;
+    }
+
+    .tpl-creator-meta-bar {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .tpl-creator-meta-bar .tpl-creator-meta-field:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .modal-body.tpl-creator-body {
+        flex-direction: column;
+    }
+
+    .tpl-creator-workbench,
+    .tpl-creator-body.is-code .tpl-creator-workbench {
+        width: 100%;
+        min-width: 0;
+        max-height: 52%;
+        flex: 0 0 auto;
+        border-right: none;
+        border-bottom: 1px solid var(--modal-border, var(--border-color));
+    }
+
+    .tpl-creator-preview-pane {
+        flex: 1;
+        min-height: 180px;
+    }
+
+    .tpl-creator-preview-frame-wrap {
+        padding: 8px;
+    }
 }
 
 /* --- FIXED HEADER & FOOTER STYLES --- */

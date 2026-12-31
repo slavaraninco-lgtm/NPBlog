@@ -9,6 +9,7 @@
         window.NPBLOG_AVAILABLE_LANGUAGES = {{AVAILABLE_LANGUAGES}};
         window.NPBLOG_LANG = '{{CURRENT_LANGUAGE}}';
         window.disableAnimations = {{DISABLE_ANIMATIONS}};
+        window.templateCreatorEnabled = {{TEMPLATE_CREATOR_ENABLED}};
         const savedTheme = localStorage.getItem('theme') || '{{ACTIVE_THEME}}';
         if (savedTheme === 'dark') {
             document.documentElement.setAttribute('data-theme', 'dark');
@@ -176,7 +177,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799020000">
+    <link rel="stylesheet" href="editor-style.css?v=1799023000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -851,65 +852,6 @@ window.addEventListener('load', function() {
     </div>
 </div>
 
-    <!-- Менеджер бэкапов -->
-    <div id="backupManagerOverlay" class="modal-overlay" data-size="lg">
-    <div class="modal-dialog modal-lg" style="height: 80vh; max-height: 800px; display: flex; flex-direction: column;">
-        <!-- Шапка окна -->
-        <div class="modal-header">
-            <div class="modal-header-start">
-                <div class="modal-icon" aria-hidden="true">
-                    <svg class="stroke-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 8v13H3V8"></path>
-                        <path d="M1 3h22v5H1z"></path>
-                        <path d="M10 12h4"></path>
-                    </svg>
-                </div>
-                <div class="modal-titles">
-                    <h3 class="modal-title" data-i18n="modals.backup_manager_title">Менеджер бэкапов</h3>
-                    <p class="modal-subtitle" data-i18n="modals.backup_manager_subtitle">История версий и резервные копии статей блога</p>
-                </div>
-            </div>
-            <div class="modal-header-actions">
-                <button type="button" class="modal-close-btn" onclick="closeBackupManager()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
-            </div>
-        </div>
-
-        <!-- Панель поиска и управления -->
-        <div id="backupManagerToolbar" class="manager-toolbar" style="display: none;">
-            <div class="manager-search-box">
-                <svg class="manager-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="text" id="backupSearchInput" class="manager-search-input" data-i18n-placeholder="modals.manager_search_ph" placeholder="Поиск по названию..." autocomplete="off">
-                <button type="button" id="backupSearchClear" class="manager-search-clear" style="display: none;" data-i18n-title="modals.manager_clear_search" title="Сбросить поиск" aria-label="Сбросить поиск">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-            <div class="manager-toolbar-actions">
-                <span id="backupManagerStats" class="manager-stats-pill"></span>
-                <button type="button" id="backupToggleAllBtn" class="modal-btn modal-btn-secondary manager-toggle-all-btn" data-i18n="modals.manager_expand_all">Развернуть все</button>
-            </div>
-        </div>
-
-        <!-- Содержимое со списком бэкапов -->
-        <div class="modal-body manager-modal-body" id="backupManagerContent">
-            <div class="manager-state-box">
-                <div class="manager-spinner" aria-hidden="true"></div>
-                <p class="manager-state-title" data-i18n="modals.loading">Загрузка...</p>
-            </div>
-        </div>
-
-        <!-- Подвал -->
-        <div class="modal-footer">
-            <button type="button" onclick="closeBackupManager()" class="modal-btn modal-btn-ghost" data-modal-close data-i18n="common.close">Закрыть</button>
-        </div>
-    </div>
-</div>
-
     <!-- Диалог проверки нумерации -->
     <div id="numberingCheckOverlay" class="modal-overlay" data-size="md">
     <div class="modal-dialog modal-md">
@@ -1163,8 +1105,7 @@ window.addEventListener('load', function() {
                     <button type="button" class="editor-menu-item" role="menuitem" onclick="toggleManagePosts()" data-i18n="header.menu_manage_posts">Управление статьями</button>
                     <button type="button" class="editor-menu-item" role="menuitem" onclick="openTemplateManager()" data-i18n="header.menu_template_manager">Менеджер шаблонов</button>
                     <button type="button" class="editor-menu-item" role="menuitem" onclick="openGlobalSettings()" data-i18n="header.menu_settings">Параметры</button>
-                    <button type="button" class="editor-menu-item" role="menuitem" onclick="openBackupManager()" data-i18n="header.menu_backup_manager">Менеджер бэкапов</button>
-                    <button type="button" class="editor-menu-item" role="menuitem" onclick="openAutosaveManager()" data-i18n="header.menu_autosave_manager">Менеджер автосохранений</button>
+                    <button type="button" class="editor-menu-item" role="menuitem" onclick="openAutosaveBackupManager('autosaves')" data-i18n="header.menu_autosaves_backups">Автосохранения / Бэкапы</button>
                     <button type="button" class="editor-menu-item" id="theme-toggle" role="menuitem" onclick="openThemeManager()" data-i18n="header.menu_theme_manager">Изменить тему</button>
                     <button type="button" class="editor-menu-item" role="menuitem" onclick="openFtpModal()" data-i18n="header.menu_ftp_publish">Опубликовать по FTP</button>
                     <button type="button" class="editor-menu-item" id="goToBlogBtn" role="menuitem" onclick="window.location.href='{{DATA_URL_PREFIX}}blog.html'" data-i18n="header.menu_go_to_blog">Перейти к Blog.html</button>
@@ -1236,7 +1177,7 @@ window.addEventListener('load', function() {
                 <span class="bottom-bar-stat-item"><span data-i18n="bottom_bar.chars_count">Символов</span>: <strong id="bottomBarCharCount">0</strong></span>
             </div>
             <!-- Таймер автосохранения (чисто текст, кликабельный для открытия менеджера) -->
-            <div id="autosaveBadge" onclick="openAutosaveManager()" onmousedown="event.preventDefault()" style="display: none;" title="Менеджер автосохранений" data-i18n-title="header.menu_autosave_manager">
+            <div id="autosaveBadge" onclick="openAutosaveBackupManager('autosaves')" onmousedown="event.preventDefault()" style="display: none;" title="Автосохранения и бэкапы" data-i18n-title="header.menu_autosaves_backups">
                 <span id="autosaveBadgeText" data-i18n="header.autosave_badge_timer">Автосохранение через 60с</span>
             </div>
         </div>
@@ -1300,14 +1241,18 @@ window.addEventListener('load', function() {
                     <p class="modal-subtitle" data-i18n="modals.tpl_subtitle">Управление оформлением и HTML-шаблонами статей</p>
                 </div>
             </div>
-            <div class="modal-header-actions">
+            <div class="modal-header-actions tpl-manager-header-actions">
                 <button type="button" class="modal-btn modal-btn-secondary" onclick="showTemplateInstructions()" style="font-size: 13px;" data-i18n="modals.tpl_guide_btn">
                     Инструкция
                 </button>
-                <button type="button" class="modal-btn modal-btn-primary" onclick="triggerTemplateUpload()" style="font-size: 13px;" data-i18n="modals.tpl_upload_btn">
+                <button type="button" class="modal-btn modal-btn-secondary" onclick="triggerTemplateUpload()" style="font-size: 13px;" data-i18n="modals.tpl_upload_btn">
                     Загрузить шаблон
                 </button>
                 <input type="file" id="templateFileInput" accept=".html,.htm,.zip" multiple style="display: none;" onchange="handleTemplateUpload(this)">
+                <button type="button" class="modal-btn modal-btn-primary tpl-manager-create-btn" onclick="openTemplateCreator()" style="font-size: 13px; display: {{TPL_CREATOR_BTN_DISPLAY}}; align-items: center; gap: 6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span data-i18n="modals.tpl_create_btn">Создать шаблон</span>
+                </button>
                 <button type="button" class="modal-close-btn" onclick="closeTemplateManager()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
             </div>
         </div>
@@ -1316,6 +1261,197 @@ window.addEventListener('load', function() {
         <div class="modal-body" style="padding: 24px; overflow-y: auto; flex: 1;">
             <div id="templatesGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px;">
                 <!-- Карточки шаблонов генерируются динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Создание шаблона -->
+<div id="templateCreatorDialog" class="modal-overlay" data-size="xl">
+    <div class="modal-dialog modal-xl tpl-creator-dialog">
+        <div class="modal-header">
+            <div class="modal-header-start">
+                <div class="modal-titles">
+                    <h3 class="modal-title" data-i18n="modals.tpl_creator_title">Создать шаблон</h3>
+                    <p class="modal-subtitle" data-i18n="modals.tpl_creator_subtitle">Визуальный конструктор шаблонов с пресетами, редактированием кода и плейсхолдерами</p>
+                </div>
+            </div>
+            <div class="modal-header-actions">
+                <button type="button" class="modal-close-btn" onclick="closeTemplateCreator()" data-i18n-title="common.close" title="Закрыть">×</button>
+            </div>
+        </div>
+
+        <div class="modal-tabs tpl-creator-tabs" role="tablist">
+            <button type="button" id="tplCreatorTabVisual" class="modal-tab-btn is-active" role="tab" aria-selected="true" aria-controls="tplCreatorVisualPane" onclick="switchTplCreatorTab('visual')">
+                <svg class="tpl-creator-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="20"/></svg>
+                <span data-i18n="modals.tpl_creator_tab_visual">Конструктор</span>
+            </button>
+            <button type="button" id="tplCreatorTabCode" class="modal-tab-btn" role="tab" aria-selected="false" aria-controls="tplCreatorCodePane" onclick="switchTplCreatorTab('code')">
+                <svg class="tpl-creator-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span data-i18n="modals.tpl_creator_tab_code">Код</span>
+            </button>
+        </div>
+
+        <div class="tpl-creator-meta-bar">
+            <div class="tpl-creator-meta-field">
+                <label for="tplCreatorTitle" data-i18n="modals.tpl_name_label">Название шаблона</label>
+                <input type="text" id="tplCreatorTitle" class="modal-input" placeholder="Например: Тетрадь" data-i18n-placeholder="modals.tpl_creator_title_ph" autocomplete="off">
+            </div>
+            <div class="tpl-creator-meta-field tpl-creator-meta-slug">
+                <label for="tplCreatorSlug" data-i18n="modals.tpl_creator_slug_label">Имя файла (латиницей)</label>
+                <input type="text" id="tplCreatorSlug" class="modal-input tpl-creator-mono" placeholder="my-template" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="tpl-creator-meta-field">
+                <label for="tplCreatorDescription" data-i18n="modals.tpl_desc_label">Описание шаблона</label>
+                <input type="text" id="tplCreatorDescription" class="modal-input" placeholder="Краткое описание стиля и назначения" data-i18n-placeholder="modals.tpl_creator_desc_ph" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="modal-body tpl-creator-body" id="tplCreatorBody">
+            <div class="tpl-creator-workbench">
+                <div id="tplCreatorVisualPane" class="tpl-creator-left-pane tpl-creator-visual-pane">
+                    <section class="tpl-creator-section">
+                        <div class="tpl-creator-section-head">
+                            <h4 class="tpl-creator-section-title" data-i18n="modals.tpl_creator_presets">Готовые основы</h4>
+                            <span class="tpl-creator-section-hint" data-i18n="modals.tpl_creator_presets_hint">Нажмите, чтобы загрузить пресет</span>
+                        </div>
+                        <div id="tplCreatorPresets" class="tpl-creator-presets-grid"></div>
+                    </section>
+
+                    <section class="tpl-creator-section">
+                        <h4 class="tpl-creator-section-title" data-i18n="modals.tpl_creator_add_elements">Добавить элемент</h4>
+                        <div id="tplCreatorAddElements" class="tpl-creator-add-grid"></div>
+                    </section>
+
+                    <section class="tpl-creator-section">
+                        <h4 class="tpl-creator-section-title" data-i18n="modals.tpl_creator_selected">Выбранный элемент</h4>
+                        <div id="tplCreatorInspectorEmpty" class="tpl-creator-inspector-empty" data-i18n="modals.tpl_creator_select_hint">
+                            Кликните по любому элементу в предпросмотре, чтобы изменить его
+                        </div>
+                        <div id="tplCreatorInspector" class="tpl-creator-inspector" hidden>
+                            <div class="tpl-creator-selected-head">
+                                <span id="tplCreatorSelectedTag" class="tpl-creator-tag-badge">DIV</span>
+                                <div class="tpl-creator-selected-actions">
+                                    <button type="button" class="tpl-creator-mini-btn" onclick="selectTplCreatorParent()" title="Выбрать родительский элемент" data-i18n="modals.tpl_creator_parent_btn">Выше</button>
+                                    <button type="button" class="tpl-creator-mini-btn" onclick="duplicateTplCreatorElement()" title="Дублировать элемент" data-i18n="modals.tpl_creator_duplicate_btn">Дублировать</button>
+                                    <button type="button" class="tpl-creator-mini-btn tpl-creator-mini-btn--danger" onclick="deleteTplCreatorElement()" title="Удалить элемент" data-i18n="modals.tpl_creator_delete_btn">Удалить</button>
+                                </div>
+                            </div>
+
+                            <div class="tpl-creator-field" id="tplCreatorContentField">
+                                <label for="tplCreatorElContent" data-i18n="modals.tpl_creator_content_label">Текст / HTML содержимое</label>
+                                <textarea id="tplCreatorElContent" class="modal-textarea tpl-creator-inspector-textarea" rows="4" spellcheck="false"></textarea>
+                            </div>
+
+                            <div id="tplCreatorImageFields" class="tpl-creator-inline-fields" hidden>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElSrc" data-i18n="modals.tpl_creator_image_url">URL изображения</label>
+                                    <input type="text" id="tplCreatorElSrc" class="modal-input tpl-creator-mono" placeholder="uploads/photo.jpg">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElAlt" data-i18n="modals.tpl_creator_image_alt">Альтернативный текст</label>
+                                    <input type="text" id="tplCreatorElAlt" class="modal-input" placeholder="Описание изображения">
+                                </div>
+                            </div>
+
+                            <div id="tplCreatorLinkFields" class="tpl-creator-inline-fields" hidden>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElHref" data-i18n="modals.tpl_creator_link_url">Ссылка (href)</label>
+                                    <input type="text" id="tplCreatorElHref" class="modal-input tpl-creator-mono" placeholder="../blog.html">
+                                </div>
+                                <label class="tpl-creator-check">
+                                    <input type="checkbox" id="tplCreatorElTarget">
+                                    <span data-i18n="modals.tpl_creator_link_target">Открывать в новой вкладке</span>
+                                </label>
+                            </div>
+
+                            <div class="tpl-creator-style-grid">
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElBg" data-i18n="modals.tpl_creator_style_bg">Фон</label>
+                                    <input type="text" id="tplCreatorElBg" class="modal-input tpl-creator-mono" placeholder="#f5f5f5 / transparent">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElBgImage" data-i18n="modals.tpl_creator_style_bg_image">Фон-изображение</label>
+                                    <input type="text" id="tplCreatorElBgImage" class="modal-input tpl-creator-mono" placeholder="uploads/bg.jpg">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElColor" data-i18n="modals.tpl_creator_style_color">Цвет текста</label>
+                                    <input type="text" id="tplCreatorElColor" class="modal-input tpl-creator-mono" placeholder="#222222">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElFontSize" data-i18n="modals.tpl_creator_style_font_size">Размер шрифта</label>
+                                    <input type="text" id="tplCreatorElFontSize" class="modal-input tpl-creator-mono" placeholder="18px">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElPadding" data-i18n="modals.tpl_creator_style_padding">Отступы</label>
+                                    <input type="text" id="tplCreatorElPadding" class="modal-input tpl-creator-mono" placeholder="16px 20px">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElRadius" data-i18n="modals.tpl_creator_style_radius">Скругление</label>
+                                    <input type="text" id="tplCreatorElRadius" class="modal-input tpl-creator-mono" placeholder="8px">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElAlign" data-i18n="modals.tpl_creator_style_align">Выравнивание</label>
+                                    <select id="tplCreatorElAlign" class="modal-select">
+                                        <option value="" data-i18n="modals.tpl_creator_align_none">Как в шаблоне</option>
+                                        <option value="left" data-i18n="modals.tpl_creator_align_left">По левому краю</option>
+                                        <option value="center" data-i18n="modals.tpl_creator_align_center">По центру</option>
+                                        <option value="right" data-i18n="modals.tpl_creator_align_right">По правому краю</option>
+                                    </select>
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElClass" data-i18n="modals.tpl_creator_style_class">CSS-класс</label>
+                                    <input type="text" id="tplCreatorElClass" class="modal-input tpl-creator-mono" placeholder="tpl-block">
+                                </div>
+                                <div class="tpl-creator-field">
+                                    <label for="tplCreatorElId" data-i18n="modals.tpl_creator_style_id">ID</label>
+                                    <input type="text" id="tplCreatorElId" class="modal-input tpl-creator-mono" placeholder="my-block">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="tpl-creator-section">
+                        <div class="tpl-creator-section-head">
+                            <h4 class="tpl-creator-section-title" data-i18n="modals.tpl_creator_placeholders">Плейсхолдеры</h4>
+                            <span class="tpl-creator-section-hint" data-i18n="modals.tpl_creator_placeholders_hint">Вставка в выбранный элемент</span>
+                        </div>
+                        <div id="tplCreatorVisualPlaceholders" class="tpl-creator-placeholders-grid"></div>
+                    </section>
+                </div>
+
+                <div id="tplCreatorCodePane" class="tpl-creator-left-pane tpl-creator-code-pane" hidden>
+                    <div class="tpl-creator-code-head">
+                        <span class="tpl-creator-code-label" data-i18n="modals.tpl_code_label">HTML-код шаблона</span>
+                        <span class="tpl-creator-code-hint" data-i18n="modals.tpl_creator_code_hint">Полный HTML шаблона с обязательными плейсхолдерами</span>
+                    </div>
+                    <textarea id="tplCreatorCodeInput" class="tpl-creator-code-input" spellcheck="false" autocomplete="off"></textarea>
+                    <div class="tpl-creator-code-placeholders">
+                        <span class="tpl-creator-code-placeholders-label" data-i18n="modals.tpl_creator_placeholders_insert">Вставить в код:</span>
+                        <div id="tplCreatorCodePlaceholders" class="tpl-creator-placeholders-grid"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tpl-creator-preview-pane">
+                <div class="tpl-creator-preview-head">
+                    <span class="tpl-creator-preview-title" data-i18n="modals.tpl_preview_label">ПРЕДПРОСМОТР ШАБЛОНА</span>
+                    <span id="tplCreatorPreviewHint" class="tpl-creator-preview-hint" data-i18n="modals.tpl_creator_preview_hint">Кликните по элементу, чтобы выбрать его</span>
+                </div>
+                <div class="tpl-creator-preview-frame-wrap">
+                    <iframe id="tplCreatorPreviewIframe" class="tpl-creator-preview-iframe" title="Предпросмотр шаблона"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-footer tpl-creator-footer">
+            <div id="tplCreatorPlaceholderStatus" class="tpl-creator-status"></div>
+            <div class="tpl-creator-footer-actions">
+                <button type="button" class="modal-btn modal-btn-ghost" onclick="closeTemplateCreator()" data-i18n="common.cancel">Отмена</button>
+                <button type="button" id="tplCreatorCreateBtn" class="modal-btn modal-btn-primary tpl-creator-save-btn" onclick="createTemplateFromCreator()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                    <span class="btn-text" data-i18n="modals.tpl_create_btn">Создать шаблон</span>
+                </button>
             </div>
         </div>
     </div>
@@ -4192,14 +4328,15 @@ window.addEventListener('load', function() {
 <script src="editorjs/language-editor.js?v=1799011000"></script>
 <script src="editorjs/ui.js?v=1795813000"></script>
 <script src="editorjs/integrity.js?v=1788254967"></script>
-<script src="editorjs/backups.js?v=1795712000"></script>
+<script src="editorjs/backups.js?v=1799023000"></script>
 <script src="editorjs/includes.js?v=1791637702"></script>
-<script src="editorjs/tour.js?v=1799020000"></script>
+<script src="editorjs/tour.js?v=1799023000"></script>
 <script src="editorjs/file-upload.js?v=1788821164"></script>
 <script src="editorjs/ascii-drawer.js?v=1788254967"></script>
 <script src="editorjs/smooth-typing.js?v=1799020000"></script>
 <script src="editorjs/markdown.js?v=1789428596"></script>
 <script src="editorjs/templates.js?v=1795821000"></script>
+<script src="editorjs/template-creator.js?v=1799021000"></script>
 <script src="editorjs/smiles.js?v=1788254967"></script>
 <script src="editorjs/custom-button.js?v=1797714000"></script>
 <script src="editorjs/formula.js?v=1798217100"></script>
@@ -4689,7 +4826,7 @@ window.addEventListener('load', function() {
                         <label class="modal-label" for="autosaveInterval" data-i18n="settings.autosave_interval_label">Интервал автосохранения (секунды):</label>
                         <input type="number" id="autosaveInterval" min="10" max="600" value="60" class="modal-input" style="margin-bottom: 20px;">
                         
-                        <button type="button" onclick="openAutosaveManager()" class="modal-btn modal-btn-secondary" data-i18n="settings.autosave_manager_btn">Менеджер автосохранений</button>
+                        <button type="button" onclick="openAutosaveBackupManager('autosaves')" class="modal-btn modal-btn-secondary" data-i18n="settings.autosave_manager_btn">Автосохранения и бэкапы</button>
                     </div>
 
                     <div style="padding: 14px; background: rgba(33, 150, 243, 0.1); border: 1px solid rgba(33, 150, 243, 0.3); border-radius: 8px; margin-top: 20px;">
@@ -5711,85 +5848,128 @@ window.addEventListener('load', function() {
     </div>
 </div>
 
-<!-- Модальное окно менеджера автосохранений -->
-<div id="autosaveManagerModal" class="modal-overlay" data-size="lg">
-    <div class="modal-dialog modal-lg" style="height: 80vh; max-height: 800px; display: flex; flex-direction: column;">
+<!-- Модальное окно автосохранений и бэкапов -->
+<div id="autosaveBackupModal" class="modal-overlay" data-size="lg">
+    <div class="modal-dialog modal-lg manager-combined-dialog">
         <!-- Шапка окна -->
         <div class="modal-header">
             <div class="modal-header-start">
                 <div class="modal-icon" aria-hidden="true">
                     <svg class="stroke-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 8v13H3V8"></path>
+                        <path d="M1 3h22v5H1z"></path>
                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                        <path d="M3 3v5h5"></path>
-                        <path d="M12 7v5l3 2"></path>
                     </svg>
                 </div>
                 <div class="modal-titles">
-                    <h3 class="modal-title" data-i18n="modals.as_title">Менеджер автосохранений</h3>
-                    <p class="modal-subtitle" data-i18n="modals.as_subtitle">Автоматические снимки и черновики статей</p>
+                    <h3 class="modal-title" data-i18n="modals.autosave_backup_title">Автосохранения и бэкапы</h3>
+                    <p class="modal-subtitle" data-i18n="modals.autosave_backup_subtitle">Снимки автосохранений и резервные копии статей</p>
                 </div>
             </div>
             <div class="modal-header-actions">
-                <button type="button" class="modal-close-btn" onclick="closeAutosaveManager()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
+                <button type="button" class="modal-close-btn" onclick="closeAutosaveBackupManager()" data-modal-close data-i18n-title="common.close" title="Закрыть">×</button>
             </div>
         </div>
 
-        <!-- Панель поиска и управления -->
-        <div id="autosaveManagerToolbar" class="manager-toolbar" style="display: none;">
-            <div class="manager-search-box">
-                <svg class="manager-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="text" id="autosaveSearchInput" class="manager-search-input" data-i18n-placeholder="modals.manager_search_ph" placeholder="Поиск по названию..." autocomplete="off">
-                <button type="button" id="autosaveSearchClear" class="manager-search-clear" style="display: none;" data-i18n-title="modals.manager_clear_search" title="Сбросить поиск" aria-label="Сбросить поиск">
-                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-            <div class="manager-toolbar-actions">
-                <span id="autosaveManagerStats" class="manager-stats-pill"></span>
-                <button type="button" id="autosaveToggleAllBtn" class="modal-btn modal-btn-secondary manager-toggle-all-btn" data-i18n="modals.manager_expand_all">Развернуть все</button>
-            </div>
+        <div class="modal-tabs manager-combined-tabs" role="tablist">
+            <button type="button" id="autosaveBackupTabAutosaves" class="modal-tab-btn is-active" role="tab" aria-selected="true" aria-controls="autosaveBackupPaneAutosaves" onclick="switchAutosaveBackupTab('autosaves')">
+                <svg class="manager-combined-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+                <span data-i18n="modals.manager_tab_autosaves">Автосохранения</span>
+            </button>
+            <button type="button" id="autosaveBackupTabBackups" class="modal-tab-btn" role="tab" aria-selected="false" aria-controls="autosaveBackupPaneBackups" onclick="switchAutosaveBackupTab('backups')">
+                <svg class="manager-combined-tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                <span data-i18n="modals.manager_tab_backups">Бэкапы</span>
+            </button>
         </div>
 
-        <!-- Список автосохранений -->
-        <div class="modal-body manager-modal-body">
-            <div id="autosavesLoading" class="manager-state-box" style="display: none;">
-                <div class="manager-spinner" aria-hidden="true"></div>
-                <p class="manager-state-title" data-i18n="modals.loading">Загрузка...</p>
-            </div>
-            <div id="autosavesList" class="manager-groups-list">
-                <!-- Список автосохранений загружается динамически -->
-            </div>
-            <div id="autosavesSearchEmpty" class="manager-state-box" style="display: none;">
-                <div class="manager-state-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="8"></circle>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                    </svg>
+        <div class="modal-body manager-combined-body">
+            <!-- Вкладка: автосохранения -->
+            <div id="autosaveBackupPaneAutosaves" class="manager-combined-pane is-active" role="tabpanel" aria-labelledby="autosaveBackupTabAutosaves">
+                <div id="autosaveManagerToolbar" class="manager-toolbar" style="display: none;">
+                    <div class="manager-search-box">
+                        <svg class="manager-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="autosaveSearchInput" class="manager-search-input" data-i18n-placeholder="modals.manager_search_ph" placeholder="Поиск по названию..." autocomplete="off">
+                        <button type="button" id="autosaveSearchClear" class="manager-search-clear" style="display: none;" data-i18n-title="modals.manager_clear_search" title="Сбросить поиск" aria-label="Сбросить поиск">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="manager-toolbar-actions">
+                        <span id="autosaveManagerStats" class="manager-stats-pill"></span>
+                        <button type="button" id="autosaveToggleAllBtn" class="modal-btn modal-btn-secondary manager-toggle-all-btn" data-i18n="modals.manager_expand_all">Развернуть все</button>
+                    </div>
                 </div>
-                <p class="manager-state-title" data-i18n="modals.manager_nothing_found">Ничего не найдено</p>
-                <p class="manager-state-hint" data-i18n="modals.manager_nothing_found_hint">Попробуйте изменить поисковый запрос</p>
-            </div>
-            <div id="autosavesEmpty" class="manager-state-box" style="display: none;">
-                <div class="manager-state-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                        <path d="M3 3v5h5"></path>
-                        <path d="M12 7v5l3 2"></path>
-                    </svg>
+
+                <div class="manager-combined-content manager-modal-body">
+                    <div id="autosavesLoading" class="manager-state-box" style="display: none;">
+                        <div class="manager-spinner" aria-hidden="true"></div>
+                        <p class="manager-state-title" data-i18n="modals.loading">Загрузка...</p>
+                    </div>
+                    <div id="autosavesList" class="manager-groups-list">
+                        <!-- Список автосохранений загружается динамически -->
+                    </div>
+                    <div id="autosavesSearchEmpty" class="manager-state-box" style="display: none;">
+                        <div class="manager-state-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </div>
+                        <p class="manager-state-title" data-i18n="modals.manager_nothing_found">Ничего не найдено</p>
+                        <p class="manager-state-hint" data-i18n="modals.manager_nothing_found_hint">Попробуйте изменить поисковый запрос</p>
+                    </div>
+                    <div id="autosavesEmpty" class="manager-state-box" style="display: none;">
+                        <div class="manager-state-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                                <path d="M12 7v5l3 2"></path>
+                            </svg>
+                        </div>
+                        <p class="manager-state-title" data-i18n="modals.as_empty_title">Нет автосохранений</p>
+                        <p class="manager-state-hint" data-i18n="modals.as_empty_hint">Автосохранения появятся здесь после включения функции автосохранения</p>
+                    </div>
                 </div>
-                <p class="manager-state-title" data-i18n="modals.as_empty_title">Нет автосохранений</p>
-                <p class="manager-state-hint" data-i18n="modals.as_empty_hint">Автосохранения появятся здесь после включения функции автосохранения</p>
+            </div>
+
+            <!-- Вкладка: бэкапы -->
+            <div id="autosaveBackupPaneBackups" class="manager-combined-pane" role="tabpanel" aria-labelledby="autosaveBackupTabBackups" hidden>
+                <div id="backupManagerToolbar" class="manager-toolbar" style="display: none;">
+                    <div class="manager-search-box">
+                        <svg class="manager-search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="backupSearchInput" class="manager-search-input" data-i18n-placeholder="modals.manager_search_ph" placeholder="Поиск по названию..." autocomplete="off">
+                        <button type="button" id="backupSearchClear" class="manager-search-clear" style="display: none;" data-i18n-title="modals.manager_clear_search" title="Сбросить поиск" aria-label="Сбросить поиск">
+                            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="manager-toolbar-actions">
+                        <span id="backupManagerStats" class="manager-stats-pill"></span>
+                        <button type="button" id="backupToggleAllBtn" class="modal-btn modal-btn-secondary manager-toggle-all-btn" data-i18n="modals.manager_expand_all">Развернуть все</button>
+                    </div>
+                </div>
+
+                <div class="manager-combined-content manager-modal-body" id="backupManagerContent">
+                    <div class="manager-state-box">
+                        <div class="manager-spinner" aria-hidden="true"></div>
+                        <p class="manager-state-title" data-i18n="modals.loading">Загрузка...</p>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Подвал -->
         <div class="modal-footer">
-            <button type="button" onclick="closeAutosaveManager()" class="modal-btn modal-btn-ghost" data-modal-close data-i18n="common.close">Закрыть</button>
+            <button type="button" onclick="closeAutosaveBackupManager()" class="modal-btn modal-btn-ghost" data-modal-close data-i18n="common.close">Закрыть</button>
         </div>
     </div>
 </div>
@@ -10272,30 +10452,20 @@ function toggleAutosavePreview() {
     // Можно добавить дополнительную логику если нужно
 }
 
-// Функции менеджера автосохранений
+// Функции менеджера автосохранений (совместимость с объединённым окном)
 function openAutosaveManager() {
-    if (window.Modal) {
-        Modal.open('#autosaveManagerModal');
-    } else {
-        const modal = document.getElementById('autosaveManagerModal');
-        if (modal) {
-            modal.style.display = 'flex';
-            setTimeout(() => modal.classList.add('show'), 10);
-        }
+    if (typeof openAutosaveBackupManager === 'function') {
+        openAutosaveBackupManager('autosaves');
+    } else if (typeof loadAutosavesList === 'function') {
+        loadAutosavesList();
     }
-    
-    loadAutosavesList();
 }
 
 function closeAutosaveManager() {
-    if (window.Modal) {
-        Modal.close('#autosaveManagerModal');
-    } else {
-        const modal = document.getElementById('autosaveManagerModal');
-        if (modal) {
-            modal.classList.remove('show');
-            setTimeout(() => modal.style.display = 'none', 300);
-        }
+    if (typeof closeAutosaveBackupManager === 'function') {
+        closeAutosaveBackupManager();
+    } else if (window.Modal) {
+        Modal.close('#autosaveBackupModal');
     }
 }
 
@@ -10809,6 +10979,11 @@ function loadAndApplyAllSettings() {
                 const enableMarkdown = settings.enableMarkdown || false;
                 const enableApi = settings.enableApi !== undefined ? settings.enableApi : true;
                 const autostart = settings.autostart === true;
+                window.templateCreatorEnabled = settings.template_creator_enabled === true;
+                const tplCreatorHeaderBtn = document.querySelector('.tpl-manager-create-btn');
+                if (tplCreatorHeaderBtn) {
+                    tplCreatorHeaderBtn.style.display = window.templateCreatorEnabled ? 'inline-flex' : 'none';
+                }
                 const contentWidth = settings.contentWidth || 920;
                 
                 const hideModeCheck = document.getElementById('hideEditorModeButtons');

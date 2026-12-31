@@ -159,6 +159,27 @@ func isValidSettingsObject(raw []byte) bool {
 	return json.Unmarshal(raw, &m) == nil && m != nil
 }
 
+// ReadEditorSettingsBool читает булевый флаг из editor_settings.json без изменения
+// кэшированных настроек приложения. Второе значение — удалось ли прочитать ключ.
+func ReadEditorSettingsBool(baseDir, key string) (bool, bool) {
+	if strings.TrimSpace(baseDir) == "" {
+		return false, false
+	}
+	raw, err := os.ReadFile(filepath.Join(baseDir, "editor_settings.json"))
+	if err != nil {
+		return false, false
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(raw, &m); err != nil || m == nil {
+		return false, false
+	}
+	v, ok := m[key].(bool)
+	if !ok {
+		return false, false
+	}
+	return v, true
+}
+
 func (c *AppConfig) ReloadSettings() {
 	c.mu.Lock()
 	defer c.mu.Unlock()

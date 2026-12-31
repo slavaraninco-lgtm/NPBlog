@@ -2,12 +2,12 @@ package domain
 
 // PostMeta представляет элемент в data/blog/posts-meta.json
 type PostMeta struct {
-	ID        int    `json:"id"`
-	Title     string `json:"title"`
-	Date      string `json:"date"`
-	Filename  string `json:"filename"`
-	Pinned    bool   `json:"pinned,omitempty"`
-	PinnedAt  string `json:"pinned_at,omitempty"`
+	ID       int    `json:"id"`
+	Title    string `json:"title"`
+	Date     string `json:"date"`
+	Filename string `json:"filename"`
+	Pinned   bool   `json:"pinned,omitempty"`
+	PinnedAt string `json:"pinned_at,omitempty"`
 }
 
 // BackupMeta представляет структуру хранения в data_backup/backup-meta.json
@@ -30,38 +30,39 @@ type BackupEntry struct {
 
 // EditorSettings представляет настройки редактора в editor_settings.json
 type EditorSettings struct {
-	HideEditorModeButtons bool              `json:"hideEditorModeButtons"`
-	AmoledTheme           bool              `json:"amoledTheme"`
-	EnableUndoRedo        bool              `json:"enableUndoRedo"`
-	SmoothTyping          bool              `json:"smoothTyping"`
-	DisableAnimations     bool              `json:"disableAnimations"`
-	HeaderBottomPosition  bool              `json:"headerBottomPosition"`
-	EnableMarkdown        bool              `json:"enableMarkdown"`
-	EnableAPI             bool              `json:"enableApi"`
-	Autostart             bool              `json:"autostart"`
-	AutosaveEnabled       bool              `json:"autosaveEnabled"`
-	AutosaveInterval      int               `json:"autosaveInterval"`
-	TutorialCompleted     bool              `json:"tutorialCompleted"`
-	InitialSetupCompleted bool              `json:"initial_setup_completed"`
-	ContentWidth          int               `json:"contentWidth"`
-	BlogPaths             []string          `json:"blog_paths"`
-	ActiveBlogPath        string            `json:"active_blog_path"`
-	BackupPath            string            `json:"backup_path"`
-	AutosavePath          string            `json:"autosave_path"`
-	EditorBackupPath      string            `json:"editor_backup_path"`
-	RssEnabled            bool              `json:"rss_enabled"`
-	RssBaseURL            string            `json:"rss_base_url"`
-	RssTitle              string            `json:"rss_title"`
-	RssDescription        string            `json:"rss_description"`
-	RssUseFirstLine       bool              `json:"rss_use_first_line"`
-	RssContentTemplate    string            `json:"rss_content_template"`
-	ActiveTheme           string            `json:"activeTheme"`
-	CustomThemeCSS        string            `json:"customThemeCss"`
-	Language              string            `json:"language"`
-	PasswordSet           bool              `json:"password_set"`
-	PasswordEnabled       bool              `json:"password_enabled"`
-	PasswordHash          string            `json:"password_hash,omitempty"`
-	IPWhitelistEnabled    bool              `json:"ip_whitelist_enabled"`
+	HideEditorModeButtons  bool              `json:"hideEditorModeButtons"`
+	AmoledTheme            bool              `json:"amoledTheme"`
+	EnableUndoRedo         bool              `json:"enableUndoRedo"`
+	SmoothTyping           bool              `json:"smoothTyping"`
+	DisableAnimations      bool              `json:"disableAnimations"`
+	HeaderBottomPosition   bool              `json:"headerBottomPosition"`
+	EnableMarkdown         bool              `json:"enableMarkdown"`
+	EnableAPI              bool              `json:"enableApi"`
+	Autostart              bool              `json:"autostart"`
+	TemplateCreatorEnabled bool              `json:"template_creator_enabled"`
+	AutosaveEnabled        bool              `json:"autosaveEnabled"`
+	AutosaveInterval       int               `json:"autosaveInterval"`
+	TutorialCompleted      bool              `json:"tutorialCompleted"`
+	InitialSetupCompleted  bool              `json:"initial_setup_completed"`
+	ContentWidth           int               `json:"contentWidth"`
+	BlogPaths              []string          `json:"blog_paths"`
+	ActiveBlogPath         string            `json:"active_blog_path"`
+	BackupPath             string            `json:"backup_path"`
+	AutosavePath           string            `json:"autosave_path"`
+	EditorBackupPath       string            `json:"editor_backup_path"`
+	RssEnabled             bool              `json:"rss_enabled"`
+	RssBaseURL             string            `json:"rss_base_url"`
+	RssTitle               string            `json:"rss_title"`
+	RssDescription         string            `json:"rss_description"`
+	RssUseFirstLine        bool              `json:"rss_use_first_line"`
+	RssContentTemplate     string            `json:"rss_content_template"`
+	ActiveTheme            string            `json:"activeTheme"`
+	CustomThemeCSS         string            `json:"customThemeCss"`
+	Language               string            `json:"language"`
+	PasswordSet            bool              `json:"password_set"`
+	PasswordEnabled        bool              `json:"password_enabled"`
+	PasswordHash           string            `json:"password_hash,omitempty"`
+	IPWhitelistEnabled     bool              `json:"ip_whitelist_enabled"`
 	AutoUpdateCheck        bool              `json:"auto_update_check"`
 	UpdateServerURL        string            `json:"update_server_url"`
 	UpdatePublicKey        string            `json:"update_public_key"`

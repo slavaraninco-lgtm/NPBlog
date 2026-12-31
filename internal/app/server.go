@@ -142,6 +142,7 @@ func NewServer(cfg *config.AppConfig, enableLogger bool) *ServerComponents {
 	r.Post("/get_templates.php", legacyHandler.HandleGetTemplates)
 	r.Post("/upload_template.php", legacyHandler.HandleUploadTemplate)
 	r.Post("/save_template.php", legacyHandler.HandleSaveTemplate)
+	r.Post("/create_template.php", legacyHandler.HandleCreateTemplate)
 	r.Post("/delete_template.php", legacyHandler.HandleDeleteTemplate)
 	r.Post("/apply_template.php", legacyHandler.HandleApplyTemplate)
 	r.Get("/get_includes.php", legacyHandler.HandleGetIncludes)

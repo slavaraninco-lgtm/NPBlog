@@ -161,3 +161,100 @@ func TestTemplateSaveApplyAndDeleteEndpoints(t *testing.T) {
 		t.Fatal("bulk delete did not restore the safe default or preserve settings")
 	}
 }
+
+func TestCreateTemplateEndpoint(t *testing.T) {
+	root := t.TempDir()
+	writeTemplateActionFixture(t, root)
+	if err := os.WriteFile(filepath.Join(root, "editor_settings.json"), []byte(`{"template_creator_enabled":true}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.AppConfig{BaseDir: root}
+	storage := service.NewStorageService(cfg)
+	templates := service.NewTemplateService(cfg, storage)
+	handler := &LegacyHandler{cfg: cfg, storage: storage, template: templates}
+
+	validCode := `<title>{{TITLE}}</title>{{POST_ID}}{{META_TAGS}}{{CUSTOM_FONTS}}{{BODY_STYLE}}{{CONTENT_WRAPPER_START}}{{DATE}}<div>CREATED-TPL</div><article id="npblog-post-content">{{CONTENT}}</article>{{CONTENT_WRAPPER_END}}`
+	response := callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "fresh-theme", "title": "Fresh Theme", "description": "Created from builder", "code": validCode,
+	})
+	if response["success"] != true || response["name"] != "fresh-theme" {
+		t.Fatalf("create failed: %#v", response)
+	}
+	createdPath := filepath.Join(root, "data", "blog", "templates", "fresh-theme", "fresh-theme.html")
+	if _, err := os.Stat(createdPath); err != nil {
+		t.Fatalf("created template file missing: %v", err)
+	}
+	data, err := templates.GetTemplateManagerData("data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, item := range data["templates"].([]map[string]interface{}) {
+		if item["name"] == "fresh-theme" && item["title"] == "Fresh Theme" && item["description"] == "Created from builder" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("created template missing from catalog: %#v", data["templates"])
+	}
+
+	// Duplicate and reserved names must be rejected without overwriting.
+	dup := callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "fresh-theme", "title": "Another", "code": validCode,
+	})
+	if dup["success"] != false {
+		t.Fatalf("duplicate template accepted: %#v", dup)
+	}
+	reserved := callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "main", "title": "Main", "code": validCode,
+	})
+	if reserved["success"] != false {
+		t.Fatalf("reserved template name accepted: %#v", reserved)
+	}
+	missing := callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "broken", "title": "Broken", "code": "<h1>{{TITLE}}</h1>",
+	})
+	if missing["success"] != false || missing["missing"] == nil {
+		t.Fatalf("template without placeholders accepted: %#v", missing)
+	}
+	// Unsafe path characters are sanitized into a safe catalog name.
+	traversal := callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "../weird", "title": "Weird", "code": validCode,
+	})
+	if traversal["success"] != true || traversal["name"] != "weird" {
+		t.Fatalf("unsafe name was not sanitized: %#v", traversal)
+	}
+	if _, err := os.Stat(filepath.Join(root, "weird")); !os.IsNotExist(err) {
+		t.Fatal("template creation escaped templates directory")
+	}
+}
+
+func TestCreateTemplateEndpointDisabledByDefault(t *testing.T) {
+	root := t.TempDir()
+	writeTemplateActionFixture(t, root)
+	cfg := &config.AppConfig{BaseDir: root}
+	storage := service.NewStorageService(cfg)
+	templates := service.NewTemplateService(cfg, storage)
+	handler := &LegacyHandler{cfg: cfg, storage: storage, template: templates}
+
+	validCode := `<title>{{TITLE}}</title>{{POST_ID}}{{META_TAGS}}{{CUSTOM_FONTS}}{{BODY_STYLE}}{{CONTENT_WRAPPER_START}}{{DATE}}<div>OFF</div><article id="npblog-post-content">{{CONTENT}}</article>{{CONTENT_WRAPPER_END}}`
+	response := callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "disabled-theme", "title": "Disabled", "code": validCode,
+	})
+	if response["success"] != false {
+		t.Fatalf("template creator should be disabled by default: %#v", response)
+	}
+	if _, err := os.Stat(filepath.Join(root, "data", "blog", "templates", "disabled-theme")); !os.IsNotExist(err) {
+		t.Fatal("disabled template creator still wrote files")
+	}
+
+	if err := os.WriteFile(filepath.Join(root, "editor_settings.json"), []byte(`{"template_creator_enabled":true}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	response = callTemplateJSON(t, handler.HandleCreateTemplate, "/create_template.php", map[string]interface{}{
+		"name": "disabled-theme", "title": "Enabled", "code": validCode,
+	})
+	if response["success"] != true {
+		t.Fatalf("template creator should work when enabled: %#v", response)
+	}
+}

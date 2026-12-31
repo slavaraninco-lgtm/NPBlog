@@ -258,28 +258,80 @@
     };
 })(window, document);
 
-// ——— Менеджер бэкапов ———
-async function openBackupManager() {
-    const content = document.getElementById('backupManagerContent');
-
+// ——— Менеджер бэкапов и автосохранений ———
+function openAutosaveBackupManager(tab) {
+    const target = tab === 'backups' ? 'backups' : 'autosaves';
     if (window.Modal) {
-        Modal.open('#backupManagerOverlay');
+        Modal.open('#autosaveBackupModal');
     } else {
-        const overlay = document.getElementById('backupManagerOverlay');
-        if (overlay) overlay.classList.add('show');
+        const overlay = document.getElementById('autosaveBackupModal');
+        if (overlay) {
+            overlay.style.display = 'flex';
+            overlay.classList.add('show');
+        }
     }
+    switchAutosaveBackupTab(target);
+}
+
+function switchAutosaveBackupTab(tab) {
+    const target = tab === 'backups' ? 'backups' : 'autosaves';
+    const autosaveTab = document.getElementById('autosaveBackupTabAutosaves');
+    const backupTab = document.getElementById('autosaveBackupTabBackups');
+    const autosavePane = document.getElementById('autosaveBackupPaneAutosaves');
+    const backupPane = document.getElementById('autosaveBackupPaneBackups');
+    const isBackups = target === 'backups';
+
+    [autosaveTab, backupTab].forEach(function (btn) {
+        if (!btn) return;
+        const active = btn === (isBackups ? backupTab : autosaveTab);
+        btn.classList.toggle('is-active', active);
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    if (autosavePane) autosavePane.hidden = isBackups;
+    if (backupPane) backupPane.hidden = !isBackups;
+
+    if (isBackups) {
+        loadBackupsList();
+    } else if (typeof loadAutosavesList === 'function') {
+        loadAutosavesList();
+    }
+}
+
+function closeAutosaveBackupManager() {
+    const targetId = '#autosaveBackupModal';
+    if (window.Modal) {
+        Modal.close(targetId);
+    } else {
+        const overlay = document.getElementById('autosaveBackupModal');
+        if (overlay) {
+            overlay.classList.remove('show');
+            setTimeout(function () { overlay.style.display = 'none'; }, 200);
+        }
+    }
+}
+
+function openBackupManager() {
+    return openAutosaveBackupManager('backups');
+}
+
+function closeBackupManager() {
+    closeAutosaveBackupManager();
+}
+
+async function loadBackupsList() {
+    const content = document.getElementById('backupManagerContent');
+    if (!content) return;
 
     window.NPBlogManagerUI.initToolbar({
         toolbarId: 'backupManagerToolbar',
         visible: false
     });
 
-    if (content) {
-        content.innerHTML = window.NPBlogManagerUI.renderStateBox({
-            isLoading: true,
-            title: window.NPBlogManagerUI.t('modals.loading', 'Загрузка...')
-        });
-    }
+    content.innerHTML = window.NPBlogManagerUI.renderStateBox({
+        isLoading: true,
+        title: window.NPBlogManagerUI.t('modals.loading', 'Загрузка...')
+    });
 
     try {
         const fetchBackups = (window.api && window.api.backups)
@@ -288,34 +340,21 @@ async function openBackupManager() {
         const backups = await fetchBackups;
 
         if (!backups || Object.keys(backups).length === 0) {
-            if (content) {
-                content.innerHTML = window.NPBlogManagerUI.renderStateBox({
-                    icon: 'archive',
-                    title: window.NPBlogManagerUI.t('modals.backup_no_backups', 'Нет сохраненных бэкапов'),
-                    subtitle: window.NPBlogManagerUI.t('modals.backup_empty_hint', 'Резервные копии создаются автоматически при обновлении и удалении статей')
-                });
-            }
+            content.innerHTML = window.NPBlogManagerUI.renderStateBox({
+                icon: 'archive',
+                title: window.NPBlogManagerUI.t('modals.backup_no_backups', 'Нет сохраненных бэкапов'),
+                subtitle: window.NPBlogManagerUI.t('modals.backup_empty_hint', 'Резервные копии создаются автоматически при обновлении и удалении статей')
+            });
         } else {
             renderBackups(backups);
         }
     } catch (error) {
         console.error('Ошибка загрузки бэкапов:', error);
-        if (content) {
-            content.innerHTML = window.NPBlogManagerUI.renderStateBox({
-                icon: 'archive',
-                isError: true,
-                title: window.NPBlogManagerUI.t('modals.backup_load_error', 'Ошибка загрузки бэкапов')
-            });
-        }
-    }
-}
-
-function closeBackupManager() {
-    if (window.Modal) {
-        Modal.close('#backupManagerOverlay');
-    } else {
-        const overlay = document.getElementById('backupManagerOverlay');
-        if (overlay) overlay.classList.remove('show');
+        content.innerHTML = window.NPBlogManagerUI.renderStateBox({
+            icon: 'archive',
+            isError: true,
+            title: window.NPBlogManagerUI.t('modals.backup_load_error', 'Ошибка загрузки бэкапов')
+        });
     }
 }
 
@@ -614,7 +653,11 @@ function deleteBackup(postId, filename, backupNumber, backupDate) {
             if (data.success) {
                 showNotification(ui.t('notifications.backup_deleted', 'Бэкап успешно удален'), 'success');
                 // Обновляем список бэкапов в окне менеджера
-                openBackupManager();
+                if (typeof loadBackupsList === 'function') {
+                    loadBackupsList();
+                } else {
+                    openBackupManager();
+                }
             } else {
                 showNotification(ui.t('common.error', 'Ошибка') + ': ' + data.error, 'error');
             }
@@ -675,4 +718,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 });
-
+
+
+window.openAutosaveBackupManager = openAutosaveBackupManager;
+window.switchAutosaveBackupTab = switchAutosaveBackupTab;
+window.closeAutosaveBackupManager = closeAutosaveBackupManager;
+window.loadBackupsList = loadBackupsList;
