@@ -541,9 +541,7 @@ function startTutorialModeMorph(tooltip, firstRect, nextIsBottomDock) {
                 `top 0.44s ${ease}`,
                 `left 0.44s ${ease}`,
                 `width 0.44s ${ease}`,
-                `height 0.44s ${ease}`,
-                `border-radius 0.44s ${ease}`,
-                `box-shadow 0.44s ${ease}`
+                `height 0.44s ${ease}`
             ].join(', ');
             tooltip.style.left = lastRect.left + 'px';
             tooltip.style.top = lastRect.top + 'px';
@@ -1236,4 +1234,4 @@ function resetTutorial() {
 window.addEventListener('load', function () {
     setTimeout(startTutorial, 500);
 });
-
+

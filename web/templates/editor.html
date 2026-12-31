@@ -176,13 +176,13 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799018000">
+    <link rel="stylesheet" href="editor-style.css?v=1799020000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
     <link rel="stylesheet" href="assets/mathlive/mathlive-fonts.css?v=499162500">
     <script src="assets/mathlive/mathlive.min.js?v=499162500"></script>
-    <link rel="stylesheet" href="modals/modal.css?v=1792335659">
+    <link rel="stylesheet" href="modals/modal.css?v=1799020000">
     <link rel="stylesheet" id="customThemeStyleLink" href="data/custom_editor_theme.css?v=1790285886" disabled>
 </head>
 <body>
@@ -4179,7 +4179,7 @@ window.addEventListener('load', function() {
     </div>
 </div>
 
-<script src="modals/modal.js?v=1792335621"></script>
+<script src="modals/modal.js?v=1799020000"></script>
 <script src="editorjs/api.js?v=1"></script>
 <script src="editorjs/core.js?v=1797267022"></script>
 <script src="editorjs/notifications.js?v=1788459283"></script>
@@ -4194,10 +4194,10 @@ window.addEventListener('load', function() {
 <script src="editorjs/integrity.js?v=1788254967"></script>
 <script src="editorjs/backups.js?v=1795712000"></script>
 <script src="editorjs/includes.js?v=1791637702"></script>
-<script src="editorjs/tour.js?v=1791582022"></script>
+<script src="editorjs/tour.js?v=1799020000"></script>
 <script src="editorjs/file-upload.js?v=1788821164"></script>
 <script src="editorjs/ascii-drawer.js?v=1788254967"></script>
-<script src="editorjs/smooth-typing.js?v=1792335627"></script>
+<script src="editorjs/smooth-typing.js?v=1799020000"></script>
 <script src="editorjs/markdown.js?v=1789428596"></script>
 <script src="editorjs/templates.js?v=1795821000"></script>
 <script src="editorjs/smiles.js?v=1788254967"></script>
@@ -7008,9 +7008,7 @@ document.addEventListener('DOMContentLoaded', () => {
     width: 100vw;
     height: 100vh;
     padding: 0 !important;
-    background-color: rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    background-color: rgba(255, 255, 255, 0.94) !important;
     color: var(--text-color, #111827);
     overflow-y: auto !important;
     overflow-x: hidden !important;
@@ -7018,7 +7016,7 @@ document.addEventListener('DOMContentLoaded', () => {
     z-index: 100000;
     opacity: 0;
     transform: scale(1.02);
-    transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 0.38s ease;
+    transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #initialSetupModal.is-active {
@@ -7033,22 +7031,22 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 
 [data-theme="dark"] #initialSetupModal {
-    background-color: rgba(18, 18, 22, 0.78) !important;
+    background-color: rgba(18, 18, 22, 0.94) !important;
 }
 
 [data-theme="dark"][data-amoled="true"] #initialSetupModal {
-    background-color: rgba(0, 0, 0, 0.82) !important;
+    background-color: rgba(0, 0, 0, 0.96) !important;
 }
 
 /* Фоновые светящиеся сферы для глубины эффекта frosted glass */
 .setup-ambient-orb {
     position: fixed;
     border-radius: 50%;
-    filter: blur(90px);
     pointer-events: none;
     z-index: 0;
-    opacity: 0.65;
+    opacity: 0.55;
     animation: setupOrbFloat 16s ease-in-out infinite alternate;
+    transform: translate3d(0, 0, 0);
 }
 
 .setup-ambient-orb-1 {
@@ -7107,8 +7105,6 @@ document.addEventListener('DOMContentLoaded', () => {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
     opacity: 0.7;
     transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
 }
@@ -7162,12 +7158,10 @@ document.addEventListener('DOMContentLoaded', () => {
     0% {
         opacity: 0;
         transform: translateY(22px) scale(0.96);
-        letter-spacing: 0.04em;
     }
     100% {
         opacity: 1;
         transform: translateY(0) scale(1);
-        letter-spacing: -0.02em;
     }
 }
 
@@ -7476,7 +7470,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
 
             <!-- Индикатор шагов (Stepper) -->
-            <div class="setup-stepper-bar" style="padding: 14px 18px; background: rgba(128, 128, 128, 0.05); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+            <div class="setup-stepper-bar" style="padding: 14px 18px; background: rgba(128, 128, 128, 0.05); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
                 <div class="setup-step-item active" id="setupStepIndicator1" onclick="if(window.setupCanNavigate) goToSetupStep(1)" style="display: flex; align-items: center; gap: 10px; cursor: pointer; flex: 1;">
                     <div class="setup-step-num" style="width: 28px; height: 28px; border-radius: 50%; background: var(--text-color); color: var(--bg-color); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;">1</div>
                     <div>

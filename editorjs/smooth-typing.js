@@ -156,13 +156,14 @@ function updateCustomCaret() {
         if (rect.top >= editorRect.top - 5 && rect.bottom <= editorRect.bottom + 5 &&
             rect.left >= editorRect.left - 5 && rect.left <= editorRect.right + 5) {
 
-            caret.style.left = `${rect.left}px`;
-            caret.style.top = `${rect.top}px`;
-            caret.style.height = `${rect.height}px`;
+            caret.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
+            const nextHeight = `${rect.height}px`;
+            if (caret.style.height !== nextHeight) {
+                caret.style.height = nextHeight;
+            }
             caret.style.display = 'block';
 
             caret.classList.remove('blink');
-            void caret.offsetWidth;
 
             clearTimeout(caretTimeout);
             caretTimeout = setTimeout(() => {
@@ -177,4 +178,4 @@ function updateCustomCaret() {
 }
 
 window.applySmoothTypingState = applySmoothTypingState;
-
+

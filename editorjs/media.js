@@ -2049,20 +2049,20 @@ function initGlobalMediaOverlayDOM() {
 
     overlay.innerHTML =
         '<div class="media-overlay-outline" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; box-shadow: 0 0 0 2px var(--primary-color, #4CAF50); pointer-events: none; border-radius: 8px;"></div>' +
-        '<div class="image-toolbar" style="position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(8px); padding: 6px; border-radius: 10px; z-index: 10; pointer-events: auto;">' +
+        '<div class="image-toolbar" style="position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; background: rgba(0, 0, 0, 0.75); padding: 6px; border-radius: 10px; z-index: 10; pointer-events: auto;">' +
         '    <button type="button" class="image-toolbar-btn" data-action="align" title="Выравнивание">⚏</button>' +
         '    <button type="button" class="image-toolbar-btn" data-action="resize" title="Изменить размер">⇲</button>' +
         '    <button type="button" class="image-toolbar-btn" data-action="edit" title="Редактировать">✏️</button>' +
         '    <button type="button" class="image-toolbar-btn" data-action="delete" title="Удалить">🗑</button>' +
         '</div>' +
-        '<div class="image-align-dropdown" style="position: absolute; top: 48px; right: 8px; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); border-radius: 10px; padding: 6px; display: none; flex-direction: column; gap: 4px; min-width: 200px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 20; pointer-events: auto;">' +
+        '<div class="image-align-dropdown" style="position: absolute; top: 48px; right: 8px; background: rgba(0, 0, 0, 0.85); border-radius: 10px; padding: 6px; display: none; flex-direction: column; gap: 4px; min-width: 200px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); z-index: 20; pointer-events: auto;">' +
         '    <button type="button" class="image-align-option" data-align="float-left" title="Картинка слева, текст справа"><span>◧</span> ' + tFloatLeft + '</button>' +
         '    <button type="button" class="image-align-option" data-align="float-right" title="Картинка справа, текст слева"><span>◨</span> ' + tFloatRight + '</button>' +
         '    <button type="button" class="image-align-option" data-align="center" title="По центру (без обтекания)"><span>≡</span> ' + tCenter + '</button>' +
         '    <button type="button" class="image-align-option" data-align="left" title="По левому краю (без обтекания)"><span>◄</span> ' + tLeft + '</button>' +
         '    <button type="button" class="image-align-option" data-align="right" title="По правому краю (без обтекания)"><span>►</span> ' + tRight + '</button>' +
         '</div>' +
-        '<div class="image-size-indicator" style="position: absolute; bottom: 8px; left: 8px; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(8px); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-family: monospace; pointer-events: none;"></div>' +
+        '<div class="image-size-indicator" style="position: absolute; bottom: 8px; left: 8px; background: rgba(0, 0, 0, 0.75); color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-family: monospace; pointer-events: none;"></div>' +
         '<div class="image-resize-handle bottom-right" style="position: absolute; width: 12px; height: 12px; background: var(--primary-color, #4CAF50); border: 2px solid #fff; border-radius: 50%; cursor: nwse-resize; z-index: 11; bottom: -6px; right: -6px; pointer-events: auto;"></div>' +
         '<div class="image-resize-handle bottom-left" style="position: absolute; width: 12px; height: 12px; background: var(--primary-color, #4CAF50); border: 2px solid #fff; border-radius: 50%; cursor: nesw-resize; z-index: 11; bottom: -6px; left: -6px; pointer-events: auto;"></div>';
 

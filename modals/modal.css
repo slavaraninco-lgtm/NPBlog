@@ -32,7 +32,7 @@
     /* Shadows */
     --modal-shadow: 0 20px 50px rgba(0, 0, 0, 0.14), 0 6px 18px rgba(0, 0, 0, 0.08);
     --modal-backdrop-bg: rgba(0, 0, 0, 0.45);
-    --modal-backdrop-blur: blur(8px);
+    --modal-backdrop-blur: none;
 
     /* State colors */
     --modal-color-primary: var(--text-color, #111111);
@@ -178,8 +178,6 @@ body.modal-open {
     width: 100vw;
     height: 100vh;
     background-color: var(--modal-backdrop-bg);
-    backdrop-filter: var(--modal-backdrop-blur);
-    -webkit-backdrop-filter: var(--modal-backdrop-blur);
     z-index: var(--modal-z-index, 10000);
     display: none;
     align-items: center;
@@ -239,7 +237,6 @@ body.modal-open {
         border-color 0.2s ease,
         width 0.2s ease,
         max-width 0.2s ease;
-    will-change: transform, opacity;
 }
 
 /* Active State */
@@ -1308,7 +1305,6 @@ body.modal-is-dragging * {
     right: 0;
     bottom: 0;
     background: rgba(var(--modal-bg), 0.7);
-    backdrop-filter: blur(4px);
     display: flex;
     flex-direction: column;
     align-items: center;

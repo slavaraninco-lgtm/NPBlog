@@ -138,13 +138,11 @@
     0% {
         opacity: 0;
         transform: scale(0.85) translateY(-8px);
-        border-radius: 24px;
     }
 
     100% {
         opacity: 1;
         transform: scale(1) translateY(0);
-        border-radius: 14px;
     }
 }
 
@@ -152,13 +150,11 @@
     0% {
         opacity: 0;
         transform: scale(0.2, 0.1) translateY(14px);
-        border-radius: 24px;
     }
 
     100% {
         opacity: 1;
         transform: scale(1) translateY(0);
-        border-radius: 14px;
     }
 }
 
@@ -924,7 +920,6 @@ textarea {
     display: flex;
     gap: 4px;
     background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(8px);
     padding: 6px;
     border-radius: 10px;
     opacity: 0;
@@ -982,8 +977,6 @@ textarea {
     top: 48px;
     right: 8px;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 24px;
     padding: 6px;
@@ -1005,9 +998,7 @@ textarea {
 
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .image-align-dropdown {
@@ -1034,7 +1025,6 @@ textarea {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -1085,7 +1075,6 @@ textarea {
     bottom: 8px;
     left: 8px;
     background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(8px);
     color: #fff;
     padding: 4px 10px;
     border-radius: 6px;
@@ -1177,8 +1166,6 @@ textarea {
     min-width: 200px;
     padding: 6px 0;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 14px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -1328,7 +1315,6 @@ textarea {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(6px);
     z-index: 1000;
 }
 
@@ -1912,7 +1898,6 @@ mark[data-marker-color="purple"],
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(6px);
     z-index: 1000;
     align-items: center;
     justify-content: center;
@@ -2346,8 +2331,6 @@ button:hover {
 
 .editor-menu-wrap.is-open > .editor-menu-btn {
     background: var(--bg-color);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     border-color: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
     transform: scale(0.96);
@@ -2386,8 +2369,6 @@ button:hover {
     right: 0;
     min-width: 260px;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 28px;
     padding: 6px 0;
@@ -2403,9 +2384,7 @@ button:hover {
     /* Плавное схлопывание при закрытии */
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .editor-menu-dropdown {
@@ -2432,7 +2411,6 @@ button:hover {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -2681,7 +2659,6 @@ button:hover {
     pointer-events: none;
     z-index: 0;
     opacity: 0;
-    will-change: transform, width;
     transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
@@ -4000,8 +3977,6 @@ button:hover {
 
 .color-picker-wrap.is-open > .color-picker-btn {
     background: var(--bg-color);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     border-color: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
     transform: scale(0.96);
@@ -4039,8 +4014,6 @@ button:hover {
     left: 0;
     z-index: 1100;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 28px;
     padding: 12px;
@@ -4057,9 +4030,7 @@ button:hover {
 
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .color-palette-popover {
@@ -4086,7 +4057,6 @@ button:hover {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -4214,8 +4184,6 @@ button:hover {
 .font-size-picker-wrap.is-open > .font-size-picker-btn,
 .font-family-picker-wrap.is-open > .font-family-picker-btn {
     background: var(--bg-color);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     border-color: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
     transform: scale(0.96);
@@ -4246,8 +4214,6 @@ button:hover {
     left: 0;
     z-index: 1100;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 28px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -4265,9 +4231,7 @@ button:hover {
 
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .font-size-popover,
@@ -4297,7 +4261,6 @@ button:hover {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -5078,8 +5041,6 @@ button:hover {
     padding: 6px;
     z-index: 1001;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 28px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -5093,9 +5054,7 @@ button:hover {
     opacity: 0;
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .save-menu-dropdown {
@@ -5121,7 +5080,6 @@ button:hover {
     border-radius: 16px;
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -5527,7 +5485,6 @@ button:hover {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
     z-index: 10001;
     align-items: center;
     justify-content: center;
@@ -5619,7 +5576,6 @@ button:hover {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(6px);
     z-index: 10002;
     align-items: center;
     justify-content: center;
@@ -5761,8 +5717,6 @@ button:hover {
 /* Активное состояние кнопки: превращение в матовое стекло (Frosted Matte Glass) */
 .more-menu-wrap.is-open > .format-btn {
     background: var(--bg-color);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     border-color: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
     transform: scale(0.96);
@@ -5797,8 +5751,6 @@ button:hover {
 
     /* Материал матового стекла (Frosted / Matte Glass) */
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 28px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -5813,9 +5765,7 @@ button:hover {
     /* Плавное схлопывание при закрытии */
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .more-menu-dropdown {
@@ -5843,7 +5793,6 @@ button:hover {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -5995,8 +5944,6 @@ button:hover {
     overflow-x: hidden;
     overflow-y: auto;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 14px;
     padding: 0;
@@ -6293,7 +6240,6 @@ button:hover {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(6px);
     z-index: 10003;
     align-items: center;
     justify-content: center;
@@ -6402,7 +6348,6 @@ button:hover {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
     z-index: 10004;
     align-items: center;
     justify-content: center;
@@ -7115,7 +7060,6 @@ button:hover {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
     z-index: 10005;
     align-items: center;
     justify-content: center;
@@ -7299,11 +7243,13 @@ button:hover {
     position: fixed;
     border: 2px solid var(--text-color);
     border-radius: 10px;
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 255, 255, 0.15);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65);
     pointer-events: none;
     z-index: 10011;
-    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    will-change: top, left, width, height;
+    transition: top 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        left 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        height 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Tooltip card */
@@ -7320,8 +7266,6 @@ button:hover {
     animation: tutorialTooltipIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     transition: none;
     pointer-events: auto;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     box-sizing: border-box;
 }
 
@@ -7459,14 +7403,11 @@ button:hover {
     background: var(--modal-bg, var(--bg-color));
     border: 1px solid var(--modal-border, var(--border-color));
     box-shadow: var(--modal-shadow, 0 18px 48px rgba(0, 0, 0, 0.28));
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     animation: none;
     transition: opacity var(--anim-dur-fast) var(--anim-ease-out), border-color var(--anim-dur-fast) var(--anim-ease-out), box-shadow var(--anim-dur-fast) var(--anim-ease-out);
 }
 
 .tutorial-tooltip.is-morphing {
-    will-change: top, left, width, height;
 }
 
 .tutorial-tooltip.is-morphing h3,
@@ -7580,8 +7521,6 @@ button:hover {
     text-align: center;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     animation: tutorialTooltipIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     box-sizing: border-box;
     z-index: 10016;
 }
@@ -7644,7 +7583,6 @@ button:hover {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(6px);
     z-index: 1000;
 }
 
@@ -8133,7 +8071,6 @@ button:hover {
     top: 6px;
     left: 6px;
     background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(4px);
     color: #fff;
     padding: 2px 6px;
     border-radius: 4px;
@@ -9308,7 +9245,6 @@ body {
     pointer-events: none;
     z-index: 0;
     opacity: 0;
-    will-change: transform, width;
     transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
@@ -9574,8 +9510,6 @@ body {
 .bottom-bar-dropdown.is-open .bottom-bar-btn {
     opacity: 1;
     background: var(--bg-color);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     border-color: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
     transform: scale(0.96);
@@ -9635,8 +9569,6 @@ body {
     overflow-x: hidden;
     overflow-y: auto;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 28px;
     padding: 0;
@@ -9654,9 +9586,7 @@ body {
 
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 [data-theme="dark"] .bottom-bar-submenu {
@@ -9683,7 +9613,6 @@ body {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -9799,8 +9728,6 @@ body {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
     z-index: 100005;
     opacity: 0;
     pointer-events: none;
@@ -10623,12 +10550,16 @@ html.is-android .blog-ascii-art {
 
 #customCaret {
     position: fixed;
+    top: 0;
+    left: 0;
     width: 2px;
+    height: 18px;
     background-color: var(--text-color, #000);
     pointer-events: none;
     z-index: 999999;
     display: none;
-    transition: left 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), top 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.08s ease;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 #customCaret.blink {
@@ -11581,8 +11512,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
     border-radius: 16px;
     padding: 10px 18px;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     z-index: 10005;
     align-items: center;
     gap: 16px;
@@ -11697,8 +11626,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
     min-width: 180px;
     width: max-content;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 14px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -11719,8 +11646,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
     width: max-content;
     max-width: 260px;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 14px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -12194,8 +12119,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
     box-sizing: border-box;
     z-index: 12500;
     background: var(--bg-color);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
     border: 1px solid rgba(0, 0, 0, 0.12);
     border-radius: 22px;
     box-shadow: 0 18px 42px -4px rgba(0, 0, 0, 0.14),
@@ -12213,9 +12136,7 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
 
     transition: opacity 0.22s cubic-bezier(0.4, 0, 0.2, 1),
         transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
-        border-radius 0.26s cubic-bezier(0.4, 0, 0.2, 1),
         visibility 0.26s;
-    will-change: transform, opacity;
 }
 
 .custom-select-wrapper.is-open .custom-select-popover {
@@ -12227,7 +12148,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
 
     transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
         transform 0.40s cubic-bezier(0.175, 0.885, 0.32, 1.12),
-        border-radius 0.38s cubic-bezier(0.16, 1, 0.3, 1),
         visibility 0.40s;
 }
 
@@ -12396,8 +12316,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
 [data-theme="dark"] .custom-select-popover {
     background: var(--bg-color) !important;
     background-color: var(--bg-color) !important;
-    backdrop-filter: blur(28px) saturate(140%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(140%) !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     box-shadow: 0 22px 54px -6px rgba(0, 0, 0, 0.75),
         0 8px 20px -2px rgba(0, 0, 0, 0.5),
@@ -12481,8 +12399,6 @@ body.header-customizing .toolbar-spacer .spacer-resize-handle:hover {
 
 [data-theme="custom"] .custom-select-popover {
     background: #111827 !important;
-    backdrop-filter: blur(28px) saturate(140%) !important;
-    -webkit-backdrop-filter: blur(28px) saturate(140%) !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
     box-shadow: 0 20px 48px -6px rgba(0, 0, 0, 0.6),
         inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;

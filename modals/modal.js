@@ -774,13 +774,11 @@
                 const anim = this.dialog.animate([
                     {
                         transform: startTransform,
-                        opacity: 0,
-                        borderRadius: fly.radius || '28px'
+                        opacity: 0
                     },
                     {
                         transform: targetTransform,
-                        opacity: 1,
-                        borderRadius: 'var(--modal-radius, 14px)'
+                        opacity: 1
                     }
                 ], {
                     duration: duration,
@@ -861,13 +859,11 @@
                 const closeAnim = this.dialog.animate([
                     {
                         transform: currentTransform,
-                        opacity: 1,
-                        borderRadius: 'var(--modal-radius, 14px)'
+                        opacity: 1
                     },
                     {
                         transform: toTransform,
-                        opacity: 0,
-                        borderRadius: fly.radius || '28px'
+                        opacity: 0
                     }
                 ], {
                     duration: closeDuration,
