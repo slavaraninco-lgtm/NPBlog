@@ -3,8 +3,10 @@ package web
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 
 	"npblog/internal/assets"
@@ -197,7 +199,7 @@ func (h *EditorPageHandler) renderLoginPage(w http.ResponseWriter, clientIP stri
 	htmlTpl = strings.ReplaceAll(htmlTpl, "{{DISABLED_ATTR}}", disabledAttr)
 	htmlTpl = strings.ReplaceAll(htmlTpl, "{{REMAINING_LOCKOUT}}", fmt.Sprintf("%d", remainingLockout))
 
-	_, _ = w.Write([]byte(htmlTpl))
+	_, _ = io.WriteString(w, htmlTpl)
 }
 
 func (h *EditorPageHandler) renderEditor(w http.ResponseWriter, r *http.Request) {
@@ -274,29 +276,36 @@ func (h *EditorPageHandler) renderEditor(w http.ResponseWriter, r *http.Request)
 		templateCreatorBtnDisplay = "inline-flex"
 	}
 
-	// Подстановка чистых плейсхолдеров
-	content = strings.ReplaceAll(content, "{{CSRF_TOKEN}}", csrfToken)
-	content = strings.ReplaceAll(content, "{{AVAILABLE_LANGUAGES}}", string(langBytes))
-	content = strings.ReplaceAll(content, "{{CURRENT_LANGUAGE}}", settings.Language)
-	content = strings.ReplaceAll(content, "{{DISABLE_ANIMATIONS}}", fmt.Sprintf("%t", settings.DisableAnimations))
-	content = strings.ReplaceAll(content, "{{TEMPLATE_CREATOR_ENABLED}}", fmt.Sprintf("%t", templateCreatorEnabled))
-	content = strings.ReplaceAll(content, "{{ACTIVE_THEME}}", settings.ActiveTheme)
-	content = strings.ReplaceAll(content, "{{DATA_URL_PREFIX}}", fmt.Sprintf("/%s/", dataDirName))
-	content = strings.ReplaceAll(content, "{{IS_DEV_BUILD}}", fmt.Sprintf("%t", isDev))
-	content = strings.ReplaceAll(content, "{{VERSION}}", version)
 	versionLabel := "ver " + version
 	if isDev {
 		versionLabel += " dev"
 	}
-	content = strings.ReplaceAll(content, "{{VERSION_LABEL}}", versionLabel)
-	content = strings.ReplaceAll(content, "{{SETUP_DEFAULT_DATA_PATH}}", fmt.Sprintf("%q", defaultDataPath))
-	content = strings.ReplaceAll(content, "{{SETUP_HAS_PASSWORD}}", fmt.Sprintf("%t", hasPassword))
-	content = strings.ReplaceAll(content, "{{LOCK_BTN_DISPLAY}}", lockBtnDisplay)
-	content = strings.ReplaceAll(content, "{{TPL_CREATOR_BTN_DISPLAY}}", templateCreatorBtnDisplay)
-	content = strings.ReplaceAll(content, "{{AMOLED_ATTR}}", amoledAttr)
-	content = strings.ReplaceAll(content, "{{DISABLE_ANIMATIONS_ATTR}}", disableAnimAttr)
+
+	// Подстановка всех плейсхолдеров за один проход: один выходной буфер вместо
+	// многократных копий ~1 МБ шаблона редактора на каждый ReplaceAll.
+	replacer := strings.NewReplacer(
+		"{{CSRF_TOKEN}}", csrfToken,
+		"{{AVAILABLE_LANGUAGES}}", string(langBytes),
+		"{{CURRENT_LANGUAGE}}", settings.Language,
+		"{{DISABLE_ANIMATIONS}}", fmt.Sprintf("%t", settings.DisableAnimations),
+		"{{TEMPLATE_CREATOR_ENABLED}}", fmt.Sprintf("%t", templateCreatorEnabled),
+		"{{ACTIVE_THEME}}", settings.ActiveTheme,
+		"{{DATA_URL_PREFIX}}", fmt.Sprintf("/%s/", dataDirName),
+		"{{IS_DEV_BUILD}}", fmt.Sprintf("%t", isDev),
+		"{{VERSION}}", version,
+		"{{VERSION_LABEL}}", versionLabel,
+		"{{SETUP_DEFAULT_DATA_PATH}}", fmt.Sprintf("%q", defaultDataPath),
+		"{{SETUP_HAS_PASSWORD}}", fmt.Sprintf("%t", hasPassword),
+		"{{LOCK_BTN_DISPLAY}}", lockBtnDisplay,
+		"{{TPL_CREATOR_BTN_DISPLAY}}", templateCreatorBtnDisplay,
+		"{{AMOLED_ATTR}}", amoledAttr,
+		"{{DISABLE_ANIMATIONS_ATTR}}", disableAnimAttr,
+	)
+	content = replacer.Replace(content)
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
-	_, _ = w.Write([]byte(content))
+	_, _ = io.WriteString(w, content)
+	// Возвращаем ОС страницы, временно выделенные при сборке крупного HTML.
+	debug.FreeOSMemory()
 }

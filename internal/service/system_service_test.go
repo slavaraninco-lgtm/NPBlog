@@ -118,18 +118,18 @@ func TestUpdateServerEndToEndCheckPrepareApplyAndUserDataProtection(t *testing.T
 	defer admSrv.Close()
 
 	archiveBytes := buildTestUpdateZip(t, map[string]string{
-		"NPBlog/version.json":               `{"version":"2.362","changelog":["Release 2.362"]}`,
-		"NPBlog/web/templates/editor.html":  `<html>new-server-ui</html>`,
-		"NPBlog/npblog.exe":                 `NEW_WIN_BIN`,
-		"NPBlog/npblog":                     `NEW_LINUX_BIN`,
-		"NPBlog/dist/npblog.exe":            `NEW_DIST_WIN_BIN`,
-		"NPBlog/dist/npblog-linux-amd64":    `NEW_DIST_LINUX_BIN`,
-		"NPBlog/editor_settings.json":       `{"hacked":true}`,
-		"NPBlog/data/blog/posts/post1.json": `{"title":"OVERWRITTEN"}`,
+		"NPBlog/version.json":                  `{"version":"2.362","changelog":["Release 2.362"]}`,
+		"NPBlog/web/templates/editor.html":     `<html>new-server-ui</html>`,
+		"NPBlog/npblog.exe":                    `NEW_WIN_BIN`,
+		"NPBlog/npblog":                        `NEW_LINUX_BIN`,
+		"NPBlog/dist/npblog.exe":               `NEW_DIST_WIN_BIN`,
+		"NPBlog/dist/npblog-linux-amd64":       `NEW_DIST_LINUX_BIN`,
+		"NPBlog/editor_settings.json":          `{"hacked":true}`,
+		"NPBlog/data/blog/posts/post1.json":    `{"title":"OVERWRITTEN"}`,
 		"NPBlog/data_custom/blog/posts/p.json": `{"title":"OVERWRITTEN_ALT"}`,
-		"NPBlog/old_back/index.php":         `OVERWRITTEN_OLD_BACK`,
-		"NPBlog/updateserver/config.json":   `{"hacked":true}`,
-		"NPBlog/sessions.json":              `{}`,
+		"NPBlog/old_back/index.php":            `OVERWRITTEN_OLD_BACK`,
+		"NPBlog/updateserver/config.json":      `{"hacked":true}`,
+		"NPBlog/sessions.json":                 `{}`,
 	})
 
 	// Загружаем релиз 2.362 в Update Server через его Admin API
@@ -409,5 +409,34 @@ func TestEd25519SignatureVerificationOnNPBlogClient(t *testing.T) {
 	}
 	if _, err := sysSvc.ApplyUpdate(meta.Token); err != nil {
 		t.Fatalf("ApplyUpdate failed: %v", err)
+	}
+}
+
+func TestSystemServiceStatusAndStopCallback(t *testing.T) {
+	cfg := &config.AppConfig{BaseDir: t.TempDir()}
+	storage := NewStorageService(cfg)
+	service := NewSystemService(cfg, storage)
+
+	status := service.GetStatus()
+	if status.Status != "healthy" || status.Server == "" || status.StartedAt == "" {
+		t.Fatalf("unexpected system status: %+v", status)
+	}
+	if status.UptimeSeconds < 0 || status.Uptime == "" {
+		t.Fatalf("expected non-negative uptime metadata, got: %+v", status)
+	}
+	if err := service.TriggerStop(); err == nil {
+		t.Fatalf("expected stop callback error when callback is not registered")
+	}
+
+	stopped := false
+	service.SetStopFunc(func() error {
+		stopped = true
+		return nil
+	})
+	if err := service.TriggerStop(); err != nil {
+		t.Fatalf("expected stop callback to succeed, got: %v", err)
+	}
+	if !stopped {
+		t.Fatalf("expected registered stop callback to be invoked")
 	}
 }

@@ -317,6 +317,7 @@ func NewServer(cfg *config.AppConfig, enableLogger bool) *ServerComponents {
 			sub.Get("/updates/progress", restHandler.HandleGetUpdateProgress)
 			sub.Get("/updates/export", restHandler.HandleExportPackage)
 			sub.Post("/restart", restHandler.HandleRestartServer)
+			sub.Post("/stop", restHandler.HandleStopServer)
 			sub.Get("/backups", restHandler.HandleListSystemBackups)
 			sub.Post("/restore", restHandler.HandleRestoreSystemBackup)
 		})

@@ -34,21 +34,24 @@ const (
 )
 
 type SystemService struct {
-	cfg     *config.AppConfig
-	storage *StorageService
-	mu      sync.RWMutex
+	cfg       *config.AppConfig
+	storage   *StorageService
+	mu        sync.RWMutex
+	startedAt time.Time
 
 	// Прогресс загрузки/подготовки обновлений: token -> progress map
 	progressMap sync.Map
 
-	// Колбэк безопасного перезапуска сервера (регистрируется в main.go)
+	// Колбэки безопасного перезапуска и остановки сервера (регистрируются в main.go)
 	restartFn func() error
+	stopFn    func() error
 }
 
 func NewSystemService(cfg *config.AppConfig, storage *StorageService) *SystemService {
 	return &SystemService{
-		cfg:     cfg,
-		storage: storage,
+		cfg:       cfg,
+		storage:   storage,
+		startedAt: time.Now(),
 	}
 }
 
@@ -57,6 +60,13 @@ func (s *SystemService) SetRestartFunc(fn func() error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.restartFn = fn
+}
+
+// SetStopFunc registers the graceful server shutdown callback used by the backend control panel.
+func (s *SystemService) SetStopFunc(fn func() error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopFn = fn
 }
 
 // TriggerRestart invokes the registered restart callback so the process boots into the newly updated binary.
@@ -68,6 +78,69 @@ func (s *SystemService) TriggerRestart() error {
 		return errors.New("автоматический перезапуск недоступен в текущем режиме запуска")
 	}
 	return fn()
+}
+
+// TriggerStop invokes the registered graceful shutdown callback.
+func (s *SystemService) TriggerStop() error {
+	s.mu.RLock()
+	fn := s.stopFn
+	s.mu.RUnlock()
+	if fn == nil {
+		return errors.New("остановка сервера недоступна в текущем режиме запуска")
+	}
+	return fn()
+}
+
+// SystemStatus describes the current backend process state exposed through system endpoints.
+type SystemStatus struct {
+	Server        string `json:"server"`
+	Version       string `json:"version"`
+	Status        string `json:"status"`
+	StartedAt     string `json:"started_at"`
+	UptimeSeconds int64  `json:"uptime_seconds"`
+	Uptime        string `json:"uptime"`
+}
+
+// formatSystemUptime renders a compact human-readable duration (for example "1d 02h 03m 04s").
+func formatSystemUptime(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+	totalSeconds := int64(d / time.Second)
+	days := totalSeconds / 86400
+	hours := (totalSeconds % 86400) / 3600
+	minutes := (totalSeconds % 3600) / 60
+	seconds := totalSeconds % 60
+	if days > 0 {
+		return fmt.Sprintf("%dd %02dh %02dm %02ds", days, hours, minutes, seconds)
+	}
+	if hours > 0 {
+		return fmt.Sprintf("%02dh %02dm %02ds", hours, minutes, seconds)
+	}
+	if minutes > 0 {
+		return fmt.Sprintf("%02dm %02ds", minutes, seconds)
+	}
+	return fmt.Sprintf("%02ds", seconds)
+}
+
+// GetStatus returns backend process metadata including uptime since service initialization.
+func (s *SystemService) GetStatus() SystemStatus {
+	started := s.startedAt
+	if started.IsZero() {
+		started = time.Now()
+	}
+	uptime := time.Since(started)
+	if uptime < 0 {
+		uptime = 0
+	}
+	return SystemStatus{
+		Server:        "NPBlog Go Engine",
+		Version:       "1.0.0",
+		Status:        "healthy",
+		StartedAt:     started.Format(time.RFC3339),
+		UptimeSeconds: int64(uptime / time.Second),
+		Uptime:        formatSystemUptime(uptime),
+	}
 }
 
 // VersionData структура version.json
@@ -126,15 +199,15 @@ type StagedUpdateMeta struct {
 
 // UpdateApplyResult результат безопасного применения обновления
 type UpdateApplyResult struct {
-	Success            bool     `json:"success"`
-	Message            string   `json:"message"`
-	BackupFile         string   `json:"backupFile,omitempty"`
-	UpdatedFiles       int      `json:"updatedFiles"`
-	UpdatedExecutables []string `json:"updatedExecutables,omitempty"`
+	Success             bool     `json:"success"`
+	Message             string   `json:"message"`
+	BackupFile          string   `json:"backupFile,omitempty"`
+	UpdatedFiles        int      `json:"updatedFiles"`
+	UpdatedExecutables  []string `json:"updatedExecutables,omitempty"`
 	DeferredExecutables []string `json:"deferredExecutables,omitempty"`
-	RestartRequired    bool     `json:"restartRequired"`
-	NewVersion         string   `json:"newVersion,omitempty"`
-	Error              string   `json:"error,omitempty"`
+	RestartRequired     bool     `json:"restartRequired"`
+	NewVersion          string   `json:"newVersion,omitempty"`
+	Error               string   `json:"error,omitempty"`
 }
 
 // GetVersion читает version.json
@@ -319,19 +392,19 @@ func (s *SystemService) CheckAutoUpdate(serverAddr string, force bool) UpdateChe
 	}
 
 	var srvResp struct {
-		Success        bool     `json:"success"`
-		LatestVersion  string   `json:"latestVersion"`
-		ReleaseID      string   `json:"releaseId"`
-		Filename       string   `json:"filename"`
-		Size           int64    `json:"size"`
-		SHA256         string   `json:"sha256"`
-		Signature      string   `json:"signature"`
-		PublishedAt    string   `json:"publishedAt"`
-		Changelog      []string `json:"changelog"`
-		DownloadURL    string   `json:"downloadUrl"`
-		ArchiveURL     string   `json:"archiveUrl"`
-		Message        string   `json:"message"`
-		Error          string   `json:"error"`
+		Success       bool     `json:"success"`
+		LatestVersion string   `json:"latestVersion"`
+		ReleaseID     string   `json:"releaseId"`
+		Filename      string   `json:"filename"`
+		Size          int64    `json:"size"`
+		SHA256        string   `json:"sha256"`
+		Signature     string   `json:"signature"`
+		PublishedAt   string   `json:"publishedAt"`
+		Changelog     []string `json:"changelog"`
+		DownloadURL   string   `json:"downloadUrl"`
+		ArchiveURL    string   `json:"archiveUrl"`
+		Message       string   `json:"message"`
+		Error         string   `json:"error"`
 	}
 	if err := json.Unmarshal(bodyBytes, &srvResp); err != nil {
 		res.Success = false

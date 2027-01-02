@@ -12,5 +12,19 @@
         "browser": "Firefox 162",
         "created_at": 1798893081,
         "last_activity": 1798909914
+    },
+    "e3f97e2fb3b1109eacf9be4d1300ced6dc42551f4fd9c557cbf56a3e9a12c183": {
+        "id": "e3f97e2fb3b1109eacf9be4d1300ced6dc42551f4fd9c557cbf56a3e9a12c183",
+        "authenticated": true,
+        "auth_time": 1798915203,
+        "csrf_token": "b66a6b5670c4dbb3bb3bf6c4f615b8c83f11f0900d3c3bf1dde77ab75d32a865",
+        "active_blog_path": "data",
+        "editor_language": "ru",
+        "ip": "127.0.0.1",
+        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0",
+        "device": "Linux",
+        "browser": "Firefox 162",
+        "created_at": 1798915203,
+        "last_activity": 1798915203
     }
 }

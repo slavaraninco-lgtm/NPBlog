@@ -177,7 +177,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799040000">
+    <link rel="stylesheet" href="editor-style.css?v=1799060000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -4316,7 +4316,7 @@ window.addEventListener('load', function() {
 </div>
 
 <script src="modals/modal.js?v=1799020000"></script>
-<script src="editorjs/api.js?v=1"></script>
+<script src="editorjs/api.js?v=1799060000"></script>
 <script src="editorjs/core.js?v=1797267022"></script>
 <script src="editorjs/notifications.js?v=1788459283"></script>
 <script src="editorjs/drafts.js?v=1799040000"></script>
@@ -4587,6 +4587,7 @@ window.addEventListener('load', function() {
                     <div class="global-nav-group-title" data-i18n="settings.nav_group_system">Система</div>
                     <button type="button" id="nav-btn-paths" onclick="showGlobalSection('paths')" class="global-nav-btn" data-section="paths" data-i18n="settings.nav_paths">Пути и хранение</button>
                     <button type="button" id="nav-btn-server" onclick="showGlobalSection('server')" class="global-nav-btn" data-section="server" data-i18n="settings.nav_server">Сервер</button>
+                    <button type="button" id="nav-btn-backend" onclick="showGlobalSection('backend')" class="global-nav-btn" data-section="backend" data-i18n="settings.nav_backend">Бэкенд</button>
                     <button type="button" id="nav-btn-updates" onclick="showGlobalSection('updates')" class="global-nav-btn" data-section="updates" data-i18n="settings.nav_updates">Обновления</button>
                     <button type="button" id="nav-btn-maintenance" onclick="showGlobalSection('maintenance')" class="global-nav-btn" data-section="maintenance" data-i18n="settings.nav_maintenance">Обслуживание</button>
                     <button type="button" id="nav-btn-about" onclick="showGlobalSection('about')" class="global-nav-btn" data-section="about" data-i18n="settings.nav_about">О проекте</button>
@@ -5275,6 +5276,53 @@ window.addEventListener('load', function() {
                         </p>
                             </div>
                         </div>
+                </div>
+
+                <!-- Секция: Бэкенд -->
+                <div id="globalSection-backend" class="global-section" style="display: none;">
+                    <p style="color: var(--text-color); margin-bottom: 20px; opacity: 0.8; font-size: 13px;" data-i18n="settings.backend_desc">
+                        Управление процессом встроенного сервера NPBlog: время работы, перезапуск и остановка.
+                    </p>
+
+                    <div class="backend-status-card">
+                        <div class="backend-status-head">
+                            <div class="backend-status-icon" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"></rect><rect x="3" y="13" width="18" height="7" rx="2"></rect><line x1="7" y1="7.5" x2="7.01" y2="7.5"></line><line x1="7" y1="16.5" x2="7.01" y2="16.5"></line></svg>
+                            </div>
+                            <div class="backend-status-meta">
+                                <div class="backend-status-label" data-i18n="settings.backend_status_label">Состояние бэкэнда</div>
+                                <div class="backend-status-indicator">
+                                    <span class="backend-status-dot" id="backendStatusDot" aria-hidden="true"></span>
+                                    <span id="backendStatusText" data-i18n="settings.backend_status_running">Работает</span>
+                                </div>
+                            </div>
+                            <div class="backend-uptime-block">
+                                <div class="backend-uptime-label" data-i18n="settings.backend_uptime_label">Uptime (время работы)</div>
+                                <div class="backend-uptime-value" id="backendUptimeValue">—</div>
+                            </div>
+                        </div>
+                        <div class="backend-status-details">
+                            <span><span data-i18n="settings.backend_started_label">Время запуска:</span> <code id="backendStartedAt">—</code></span>
+                        </div>
+                    </div>
+
+                    <div class="backend-actions">
+                        <button type="button" id="backendRestartBtn" onclick="restartBackendFromSettings()" class="modal-btn modal-btn-primary backend-action-btn">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                            <span data-i18n="settings.backend_restart_btn">Перезапустить бэкэнд</span>
+                        </button>
+                        <button type="button" id="backendStopBtn" onclick="stopBackendFromSettings()" class="modal-btn modal-btn-danger backend-action-btn">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>
+                            <span data-i18n="settings.backend_stop_btn">Остановить бэкэнд</span>
+                        </button>
+                    </div>
+
+                    <div class="backend-notice">
+                        <div class="settings-notice-row">
+                            <svg class="settings-notice-icon settings-notice-icon--warning" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.46 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></svg>
+                            <p style="color: var(--text-color); font-size: 13px; margin: 0; line-height: 1.5;" data-i18n="settings.backend_notice">Перезапуск автоматически восстановит соединение. После остановки сервер нужно запустить вручную.</p>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Секция 9: Безопасность и доступ -->
@@ -9417,6 +9465,9 @@ function openGlobalSettings() {
 }
 
 function closeGlobalSettings() {
+    if (typeof stopBackendUptimeTimer === 'function') {
+        stopBackendUptimeTimer();
+    }
     if (window.Modal) {
         Modal.close('#globalSettingsModal');
     } else {
@@ -9538,6 +9589,7 @@ function showGlobalSection(sectionName) {
         'language': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_language', 'Язык') : 'Язык'),
         'updates': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_updates', 'Обновления') : 'Обновления'),
         'server': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_server', 'Сервер') : 'Сервер'),
+        'backend': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_backend', 'Бэкенд') : 'Бэкенд'),
         'maintenance': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_maintenance', 'Обслуживание') : 'Обслуживание'),
         'about': (window.NPBlogI18n ? window.NPBlogI18n.t('settings.nav_about', 'О проекте') : 'О проекте')
     };
@@ -9576,8 +9628,13 @@ function showGlobalSection(sectionName) {
         loadUpdateSettings();
     } else if (sectionName === 'server') {
         loadServerSettings();
+    } else if (sectionName === 'backend') {
+        loadBackendStatus();
     } else if (sectionName === 'about') {
         loadAboutSection();
+    }
+    if (sectionName !== 'backend' && typeof stopBackendUptimeTimer === 'function') {
+        stopBackendUptimeTimer();
     }
 }
 
@@ -13452,6 +13509,253 @@ function saveServerSettings() {
         persist();
     }
 }
+
+// --- Backend process control (uptime, restart, stop) ---
+const backendManagementState = {
+    uptimeSeconds: 0,
+    fetchedAt: 0,
+    startedAt: '',
+    status: 'running',
+    busy: false,
+    stopped: false,
+    timer: null,
+    pollTimer: null
+};
+
+function backendT(key, fallback, params) {
+    if (window.t) return window.t(key, fallback, params);
+    if (params && typeof params === 'object') {
+        return String(fallback).replace(/\{(\w+)\}/g, function (_, k) {
+            return params[k] !== undefined ? params[k] : '{' + k + '}';
+        });
+    }
+    return fallback;
+}
+
+function formatBackendUptime(totalSeconds) {
+    totalSeconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    var days = Math.floor(totalSeconds / 86400);
+    var hours = Math.floor((totalSeconds % 86400) / 3600);
+    var minutes = Math.floor((totalSeconds % 3600) / 60);
+    var seconds = totalSeconds % 60;
+    var parts = [];
+    if (days > 0) parts.push(backendT('settings.backend_uptime_days', '{n} д', { n: days }));
+    if (days > 0 || hours > 0) parts.push(backendT('settings.backend_uptime_hours', '{n} ч', { n: hours }));
+    if (days > 0 || hours > 0 || minutes > 0) parts.push(backendT('settings.backend_uptime_minutes', '{n} м', { n: minutes }));
+    parts.push(backendT('settings.backend_uptime_seconds', '{n} с', { n: seconds }));
+    return parts.join(' ');
+}
+
+function renderBackendUptime() {
+    var valueEl = document.getElementById('backendUptimeValue');
+    if (!valueEl) return;
+    if (backendManagementState.status === 'restarting' || backendManagementState.status === 'stopping' || backendManagementState.status === 'unavailable') {
+        valueEl.textContent = '—';
+        return;
+    }
+    var seconds = backendManagementState.uptimeSeconds;
+    if (backendManagementState.status === 'running' && backendManagementState.fetchedAt > 0) {
+        seconds += Math.floor((Date.now() - backendManagementState.fetchedAt) / 1000);
+    }
+    valueEl.textContent = formatBackendUptime(seconds);
+}
+
+function stopBackendUptimeTimer() {
+    if (backendManagementState.timer) {
+        clearInterval(backendManagementState.timer);
+        backendManagementState.timer = null;
+    }
+}
+
+function updateBackendStatusUi(status) {
+    backendManagementState.status = status;
+    var dot = document.getElementById('backendStatusDot');
+    var text = document.getElementById('backendStatusText');
+    var restartBtn = document.getElementById('backendRestartBtn');
+    var stopBtn = document.getElementById('backendStopBtn');
+
+    var labels = {
+        running: ['settings.backend_status_running', 'Работает'],
+        restarting: ['settings.backend_status_restarting', 'Перезапуск...'],
+        stopping: ['settings.backend_status_stopping', 'Остановка...'],
+        stopped: ['settings.backend_status_stopped', 'Остановлен'],
+        unavailable: ['settings.backend_status_unavailable', 'Нет связи']
+    };
+    var label = labels[status] || labels.running;
+    if (text) text.textContent = backendT(label[0], label[1]);
+    if (dot) {
+        dot.classList.remove('is-stopped', 'is-transitioning');
+        if (status === 'stopped') dot.classList.add('is-stopped');
+        else if (status === 'restarting' || status === 'stopping' || status === 'unavailable') dot.classList.add('is-transitioning');
+    }
+    var disabled = backendManagementState.busy || status !== 'running';
+    if (restartBtn) restartBtn.disabled = disabled;
+    if (stopBtn) stopBtn.disabled = disabled;
+    renderBackendUptime();
+}
+
+function renderBackendStartedAt(value) {
+    var el = document.getElementById('backendStartedAt');
+    if (!el) return;
+    if (!value) {
+        el.textContent = '—';
+        return;
+    }
+    var date = new Date(value);
+    if (isNaN(date.getTime())) {
+        el.textContent = String(value);
+        return;
+    }
+    el.textContent = date.toLocaleString();
+}
+
+function loadBackendStatus() {
+    stopBackendUptimeTimer();
+    backendManagementState.busy = false;
+    backendManagementState.stopped = false;
+    updateBackendStatusUi('running');
+    renderBackendStartedAt('');
+
+    fetch('/update_system.php?action=get_status&t=' + Date.now(), { cache: 'no-store' })
+        .then(function (response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        })
+        .then(function (data) {
+            if (!data || !data.success) {
+                throw new Error((data && (data.error || data.message)) || 'status error');
+            }
+            backendManagementState.uptimeSeconds = Number(data.uptime_seconds) || 0;
+            backendManagementState.fetchedAt = Date.now();
+            backendManagementState.startedAt = data.started_at || '';
+            renderBackendStartedAt(data.started_at);
+            updateBackendStatusUi('running');
+            stopBackendUptimeTimer();
+            backendManagementState.timer = setInterval(renderBackendUptime, 1000);
+        })
+        .catch(function (err) {
+            console.warn('Backend status load failed:', err);
+            backendManagementState.uptimeSeconds = 0;
+            backendManagementState.fetchedAt = 0;
+            renderBackendStartedAt('');
+            updateBackendStatusUi('unavailable');
+        });
+}
+
+async function confirmBackendAction(title, message, confirmText, danger) {
+    if (window.Modal && typeof window.Modal.confirm === 'function') {
+        return await window.Modal.confirm({
+            title: title,
+            message: message,
+            danger: !!danger,
+            confirmText: confirmText,
+            cancelText: backendT('common.cancel', 'Отмена')
+        });
+    }
+    return window.confirm(message);
+}
+
+async function restartBackendFromSettings() {
+    if (backendManagementState.busy || backendManagementState.status !== 'running') return;
+    var title = backendT('settings.backend_restart_title', 'Перезапуск бэкэнда');
+    var confirmText = backendT('settings.backend_restart_btn', 'Перезапустить бэкэнд');
+    var message = backendT('settings.backend_restart_confirm', 'Перезапустить бэкэнд NPBlog? Редактор автоматически переподключится после запуска.');
+    var confirmed = await confirmBackendAction(title, message, confirmText, false);
+    if (!confirmed) return;
+
+    backendManagementState.busy = true;
+    stopBackendUptimeTimer();
+    updateBackendStatusUi('restarting');
+    showNotification(backendT('notifications.backend_restarting', 'Бэкенд перезапускается...'), 'info');
+
+    try {
+        var response = await fetch('/update_system.php?action=restart_server', { method: 'POST' });
+        var data = null;
+        try { data = await response.json(); } catch (e) {}
+        if (!response.ok || (data && data.success === false)) {
+            throw new Error((data && (data.error || data.message)) || ('HTTP ' + response.status));
+        }
+    } catch (err) {
+        if (!err || err.name !== 'TypeError') {
+            backendManagementState.busy = false;
+            updateBackendStatusUi('running');
+            showNotification(backendT('notifications.backend_restart_error', 'Не удалось перезапустить бэкэнд: {error}', { error: (err && err.message) || backendT('common.error', 'Ошибка') }), 'error');
+            loadBackendStatus();
+            return;
+        }
+    }
+
+    if (backendManagementState.pollTimer) {
+        clearInterval(backendManagementState.pollTimer);
+        backendManagementState.pollTimer = null;
+    }
+    var started = Date.now();
+    backendManagementState.pollTimer = setInterval(async function () {
+        try {
+            var resp = await fetch('/update_system.php?action=get_status&t=' + Date.now(), { cache: 'no-store' });
+            if (resp.ok) {
+                var statusData = await resp.json();
+                if (statusData && statusData.success) {
+                    clearInterval(backendManagementState.pollTimer);
+                    backendManagementState.pollTimer = null;
+                    window.location.reload();
+                    return;
+                }
+            }
+        } catch (e) {}
+        if (Date.now() - started > 20000) {
+            clearInterval(backendManagementState.pollTimer);
+            backendManagementState.pollTimer = null;
+            window.location.reload();
+        }
+    }, 500);
+}
+
+async function stopBackendFromSettings() {
+    if (backendManagementState.busy || backendManagementState.status !== 'running') return;
+    var title = backendT('settings.backend_stop_title', 'Остановка бэкэнда');
+    var confirmText = backendT('settings.backend_stop_btn', 'Остановить бэкэнд');
+    var message = backendT('settings.backend_stop_confirm', 'Остановить бэкэнд NPBlog? Редактор перестанет работать до ручного запуска сервера.');
+    var confirmed = await confirmBackendAction(title, message, confirmText, true);
+    if (!confirmed) return;
+
+    backendManagementState.busy = true;
+    updateBackendStatusUi('stopping');
+    try {
+        var response = await fetch('/update_system.php?action=stop_server', { method: 'POST' });
+        var data = null;
+        try { data = await response.json(); } catch (e) {}
+        if (!response.ok || (data && data.success === false)) {
+            throw new Error((data && (data.error || data.message)) || ('HTTP ' + response.status));
+        }
+        backendManagementState.busy = false;
+        backendManagementState.stopped = true;
+        stopBackendUptimeTimer();
+        updateBackendStatusUi('stopped');
+        showNotification(backendT('notifications.backend_stopped', 'Бэкенд остановлен'), 'info');
+    } catch (err) {
+        if (err && err.name === 'TypeError') {
+            backendManagementState.busy = false;
+            backendManagementState.stopped = true;
+            stopBackendUptimeTimer();
+            updateBackendStatusUi('stopped');
+            showNotification(backendT('notifications.backend_stopped', 'Бэкенд остановлен'), 'info');
+            return;
+        }
+        backendManagementState.busy = false;
+        updateBackendStatusUi('running');
+        showNotification(backendT('notifications.backend_stop_error', 'Не удалось остановить бэкэнд: {error}', { error: (err && err.message) || backendT('common.error', 'Ошибка') }), 'error');
+        loadBackendStatus();
+    }
+}
+
+window.addEventListener('npblog:langchange', function () {
+    var backendSection = document.getElementById('globalSection-backend');
+    if (!backendSection || backendSection.style.display === 'none') return;
+    if (typeof updateBackendStatusUi === 'function') {
+        updateBackendStatusUi(backendManagementState.status || 'running');
+    }
+});
 
 // --- Blog export & import settings ---
 function loadTransferSettings() {

@@ -2874,6 +2874,18 @@ func (l *LegacyHandler) HandleUpdateSystem(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 
 	switch action {
+	case "get_status", "system_status":
+		info := l.system.GetStatus()
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success":        true,
+			"server":         info.Server,
+			"version":        info.Version,
+			"status":         info.Status,
+			"started_at":     info.StartedAt,
+			"uptime_seconds": info.UptimeSeconds,
+			"uptime":         info.Uptime,
+		})
+
 	case "get_version":
 		v := l.system.GetVersion()
 		settings := l.cfg.GetSettings()
@@ -2997,6 +3009,20 @@ func (l *LegacyHandler) HandleUpdateSystem(w http.ResponseWriter, r *http.Reques
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": true,
 			"message": "Сервер перезапускается...",
+		})
+
+	case "stop_server":
+		if r.Method != http.MethodPost {
+			l.errorResponse(w, "Метод не разрешён")
+			return
+		}
+		if err := l.system.TriggerStop(); err != nil {
+			l.errorResponse(w, err.Error())
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": true,
+			"message": "Сервер останавливается...",
 		})
 
 	default:

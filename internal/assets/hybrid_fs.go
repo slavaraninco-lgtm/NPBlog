@@ -76,6 +76,23 @@ func (h *HybridFS) ServeHTTP(w http.ResponseWriter, r *http.Request, relPath str
 	return false
 }
 
+// Stat возвращает метаданные файла с диска или из embedded FS без чтения его содержимого.
+func (h *HybridFS) Stat(relPath string) (fs.FileInfo, error) {
+	cleanRel := filepath.Clean(strings.TrimPrefix(relPath, "/"))
+	diskPath := filepath.Join(h.diskRoot, cleanRel)
+	if info, err := os.Stat(diskPath); err == nil && !info.IsDir() {
+		return info, nil
+	}
+	if h.fallback != nil {
+		fPath := strings.ReplaceAll(cleanRel, "\\", "/")
+		if file, err := h.fallback.Open(fPath); err == nil {
+			defer file.Close()
+			return file.Stat()
+		}
+	}
+	return nil, os.ErrNotExist
+}
+
 // ReadFile возвращает содержимое файла (с диска или из embed)
 func (h *HybridFS) ReadFile(relPath string) ([]byte, error) {
 	cleanRel := filepath.Clean(strings.TrimPrefix(relPath, "/"))

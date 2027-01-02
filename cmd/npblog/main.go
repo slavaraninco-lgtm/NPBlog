@@ -11,6 +11,8 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -20,6 +22,29 @@ import (
 	"npblog/internal/service"
 )
 
+// init ограничивает число P по умолчанию: NPBlog — лёгкий локальный сервер,
+// и на многоядерных машинах стандартный GOMAXPROCS создаёт лишние потоки и
+// служебные аллокации Go runtime. Пользователь может переопределить значение
+// переменной окружения GOMAXPROCS.
+func init() {
+	if os.Getenv("GOMAXPROCS") == "" && runtime.NumCPU() > 2 {
+		runtime.GOMAXPROCS(2)
+	}
+}
+
+func isPortPermissionError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if os.IsPermission(err) || errors.Is(err, syscall.EACCES) || errors.Is(err, syscall.EPERM) {
+		return true
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "permission denied") ||
+		strings.Contains(msg, "access is denied") ||
+		strings.Contains(msg, "operation not permitted")
+}
+
 func listenWithRetry(addr string, attempts int, delay time.Duration) (net.Listener, error) {
 	var lastErr error
 	for i := 0; i < attempts; i++ {
@@ -28,9 +53,62 @@ func listenWithRetry(addr string, attempts int, delay time.Duration) (net.Listen
 			return ln, nil
 		}
 		lastErr = err
+		// Permission errors are permanent (for example port 80 without root/CAP_NET_BIND_SERVICE);
+		// retrying only delays switching to a safe fallback port.
+		if isPortPermissionError(err) {
+			return nil, err
+		}
 		time.Sleep(delay)
 	}
 	return nil, lastErr
+}
+
+// fallbackPortCandidates returns free-port candidates to try when the configured port
+// cannot be bound (occupied, privileged port without permissions, etc.).
+func fallbackPortCandidates(requestedPort int, fallbackPort string) []int {
+	seen := make(map[int]bool)
+	if requestedPort > 0 {
+		seen[requestedPort] = true
+	}
+	candidates := make([]int, 0, 12)
+	add := func(port int) {
+		if port < 1 || port > 65535 || seen[port] {
+			return
+		}
+		seen[port] = true
+		candidates = append(candidates, port)
+	}
+	if p, err := strconv.Atoi(strings.TrimSpace(fallbackPort)); err == nil {
+		add(p)
+	}
+	// Common unprivileged HTTP ports first; this keeps Linux runs without root working.
+	for port := 8080; port <= 8090; port++ {
+		add(port)
+	}
+	// Last resort: let the OS pick any free ephemeral port.
+	candidates = append(candidates, 0)
+	return candidates
+}
+
+// listenOnFallbackPort tries fallback candidates and returns a bound listener and actual address.
+func listenOnFallbackPort(cfg *config.AppConfig, requestedPort int) (net.Listener, string, int, error) {
+	var lastErr error
+	for _, port := range fallbackPortCandidates(requestedPort, cfg.FallbackPort) {
+		addr := net.JoinHostPort(cfg.Host, strconv.Itoa(port))
+		ln, err := net.Listen("tcp", addr)
+		if err == nil {
+			actualPort := port
+			if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok && tcpAddr.Port > 0 {
+				actualPort = tcpAddr.Port
+			}
+			return ln, net.JoinHostPort(cfg.Host, strconv.Itoa(actualPort)), actualPort, nil
+		}
+		lastErr = err
+	}
+	if lastErr == nil {
+		lastErr = errors.New("нет доступных резервных портов")
+	}
+	return nil, "", 0, lastErr
 }
 
 // buildAutostartURL формирует локальный URL редактора для автоматического открытия в браузере.
@@ -136,34 +214,57 @@ func main() {
 	service.CleanupOldBinaries(cfg.BaseDir)
 
 	srvComp := app.NewServer(cfg, true)
+	debug.FreeOSMemory()
 	fmt.Print(srvComp.SelfTest.FormatConsoleReport(srvComp.SelfTestReport))
 	if !srvComp.SelfTestReport.Passed {
 		log.Printf("⚠️ ВНИМАНИЕ: %s", srvComp.SelfTestReport.Summary)
 	}
+	requestedPort, _ := strconv.Atoi(strings.TrimSpace(cfg.Port))
 	serverAddr := app.ListenAddress(cfg)
 
-	restartCh := make(chan struct{}, 1)
-	srvComp.System.SetRestartFunc(func() error {
+	const (
+		serverControlRestart = "restart"
+		serverControlStop    = "stop"
+	)
+	controlCh := make(chan string, 1)
+	sendControl := func(action string) error {
 		select {
-		case restartCh <- struct{}{}:
+		case controlCh <- action:
 			return nil
 		default:
 			return nil
 		}
-	})
+	}
+	srvComp.System.SetRestartFunc(func() error { return sendControl(serverControlRestart) })
+	srvComp.System.SetStopFunc(func() error { return sendControl(serverControlStop) })
 
 	ln, err := listenWithRetry(serverAddr, 20, 200*time.Millisecond)
-	if err != nil && !cfg.PortExplicit && cfg.FallbackPort != "" && cfg.FallbackPort != cfg.Port {
-		// Do not leave the process without a listener when a port from the settings
-		// is occupied or unavailable. Fall back to the operator-provided/default port.
-		fallbackAddr := net.JoinHostPort(cfg.Host, cfg.FallbackPort)
-		log.Printf("⚠️ Не удалось открыть порт %s из настроек: %v. Использую порт %s.", cfg.Port, err, cfg.FallbackPort)
-		cfg.Port = cfg.FallbackPort
-		serverAddr = fallbackAddr
-		ln, err = listenWithRetry(serverAddr, 20, 200*time.Millisecond)
+	if err != nil && !cfg.PortExplicit {
+		// Port 80 on Linux requires root or CAP_NET_BIND_SERVICE, and a configured port
+		// may be occupied. Try the fallback port, common unprivileged HTTP ports, then
+		// an ephemeral port so the application still starts.
+		fallbackLn, fallbackAddr, fallbackPort, fallbackErr := listenOnFallbackPort(cfg, requestedPort)
+		if fallbackErr == nil {
+			ln = fallbackLn
+			serverAddr = fallbackAddr
+			cfg.Port = strconv.Itoa(fallbackPort)
+			fallbackReason := err
+			err = nil
+			log.Printf("⚠️ Не удалось открыть порт %d (%v). NPBlog запущен на свободном порту %d: %s", requestedPort, fallbackReason, fallbackPort, buildAutostartURL(cfg))
+		} else {
+			log.Printf("⚠️ Не удалось подобрать резервный порт: %v", fallbackErr)
+		}
 	}
 	if err != nil {
+		if isPortPermissionError(err) {
+			log.Fatalf("Критическая ошибка открытия порта %s: %v. Запустите NPBlog с правами root, выдайте CAP_NET_BIND_SERVICE или укажите порт выше 1024 через -port.", serverAddr, err)
+		}
 		log.Fatalf("Критическая ошибка открытия порта %s: %v", serverAddr, err)
+	}
+	// Synchronize the actual port when binding an ephemeral port (for example :0).
+	if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok && tcpAddr.Port > 0 && strconv.Itoa(tcpAddr.Port) != cfg.Port {
+		cfg.Port = strconv.Itoa(tcpAddr.Port)
+		serverAddr = net.JoinHostPort(cfg.Host, cfg.Port)
 	}
 
 	srv := &http.Server{
@@ -209,15 +310,28 @@ func main() {
 		}
 		log.Println("✅ Сервер успешно остановлен")
 
-	case <-restartCh:
-		log.Println("🔄 Перезапуск сервера NPBlog после обновления...")
-		time.Sleep(180 * time.Millisecond)
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_ = srv.Shutdown(ctx)
-		cancel()
-		if err := spawnRestartProcess(); err != nil {
-			log.Fatalf("Ошибка запуска новой версии сервера: %v", err)
+	case action := <-controlCh:
+		switch action {
+		case serverControlRestart:
+			log.Println("🔄 Перезапуск сервера NPBlog...")
+			time.Sleep(180 * time.Millisecond)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = srv.Shutdown(ctx)
+			cancel()
+			if err := spawnRestartProcess(); err != nil {
+				log.Fatalf("Ошибка запуска новой версии сервера: %v", err)
+			}
+			log.Println("✅ Новый экземпляр сервера запущен, завершение старого процесса...")
+		case serverControlStop:
+			log.Println("🛑 Остановка сервера NPBlog по запросу из редактора...")
+			time.Sleep(120 * time.Millisecond)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if err := srv.Shutdown(ctx); err != nil {
+				log.Printf("Ошибка при остановке сервера: %v", err)
+			}
+			cancel()
+			log.Println("✅ Сервер успешно остановлен")
+			return
 		}
-		log.Println("✅ Новый экземпляр сервера запущен, завершение старого процесса...")
 	}
 }

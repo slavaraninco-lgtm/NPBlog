@@ -285,6 +285,22 @@
 
         // --- System & Updates ---
         system: {
+            async getStatus() {
+                const res = await request('/api/v1/system/status?t=' + Date.now());
+                return res.data || res;
+            },
+            async restart() {
+                const res = await request('/api/v1/system/restart', {
+                    method: 'POST'
+                });
+                return res.data || res;
+            },
+            async stop() {
+                const res = await request('/api/v1/system/stop', {
+                    method: 'POST'
+                });
+                return res.data || res;
+            },
             async getVersion() {
                 const res = await request('/api/v1/system/version?t=' + Date.now());
                 return res.data || res;

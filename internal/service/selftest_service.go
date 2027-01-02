@@ -310,19 +310,28 @@ func (s *SelfTestService) checkEditorAssets() SelfTestCheck {
 		"lang/en.json",
 	}
 	for _, rel := range required {
-		data, err := s.hybridFS.ReadFile(rel)
-		if err != nil || len(data) == 0 {
+		if strings.HasSuffix(rel, ".json") {
+			data, err := s.hybridFS.ReadFile(rel)
+			if err != nil || len(data) == 0 {
+				check.Path = rel
+				check.Message = fmt.Sprintf("недоступен обязательный ресурс %s: %v", rel, err)
+				return check
+			}
+			trimmed := bytes.TrimSpace(data)
+			if len(trimmed) == 0 || trimmed[0] != '{' || !json.Valid(trimmed) {
+				check.Path = rel
+				check.Message = fmt.Sprintf("невалидный JSON в ресурсе %s", rel)
+				return check
+			}
+			continue
+		}
+		// Для крупных HTML/CSS ресурсов достаточно проверить наличие и непустой размер,
+		// не загружая их содержимое в память на этапе старта.
+		info, err := s.hybridFS.Stat(rel)
+		if err != nil || info == nil || info.IsDir() || info.Size() == 0 {
 			check.Path = rel
 			check.Message = fmt.Sprintf("недоступен обязательный ресурс %s: %v", rel, err)
 			return check
-		}
-		if strings.HasSuffix(rel, ".json") {
-			var parsed map[string]interface{}
-			if err := json.Unmarshal(data, &parsed); err != nil || parsed == nil {
-				check.Path = rel
-				check.Message = fmt.Sprintf("невалидный JSON в ресурсе %s: %v", rel, err)
-				return check
-			}
 		}
 	}
 

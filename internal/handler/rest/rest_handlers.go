@@ -326,11 +326,21 @@ func (h *RestHandler) HandleRenderFormula(w http.ResponseWriter, r *http.Request
 // --- System Status & Integrity ---
 
 func (h *RestHandler) HandleSystemStatus(w http.ResponseWriter, r *http.Request) {
-	h.jsonSuccess(w, http.StatusOK, "Система активна", map[string]interface{}{
+	status := map[string]interface{}{
 		"server":  "NPBlog Go Engine",
 		"version": "1.0.0",
 		"status":  "healthy",
-	}, nil)
+	}
+	if h.system != nil {
+		info := h.system.GetStatus()
+		status["server"] = info.Server
+		status["version"] = info.Version
+		status["status"] = info.Status
+		status["started_at"] = info.StartedAt
+		status["uptime_seconds"] = info.UptimeSeconds
+		status["uptime"] = info.Uptime
+	}
+	h.jsonSuccess(w, http.StatusOK, "Система активна", status, nil)
 }
 
 func (h *RestHandler) HandleSystemIntegrity(w http.ResponseWriter, r *http.Request) {
@@ -1119,6 +1129,14 @@ func (h *RestHandler) HandleRestartServer(w http.ResponseWriter, r *http.Request
 		return
 	}
 	h.jsonSuccess(w, http.StatusOK, "Сервер перезапускается...", nil, nil)
+}
+
+func (h *RestHandler) HandleStopServer(w http.ResponseWriter, r *http.Request) {
+	if err := h.system.TriggerStop(); err != nil {
+		h.jsonError(w, http.StatusBadRequest, "STOP_UNAVAILABLE", err.Error(), nil)
+		return
+	}
+	h.jsonSuccess(w, http.StatusOK, "Сервер останавливается...", nil, nil)
 }
 
 func (h *RestHandler) HandleListSystemBackups(w http.ResponseWriter, r *http.Request) {
