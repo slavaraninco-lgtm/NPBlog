@@ -15,8 +15,13 @@ function saveToHistory(force = true, markDirty = true) {
         });
     }
 
+    // В снимок истории не попадают runtime-обёртки кастомного медиаплеера.
+    const visualSnapshot = (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+        ? window.NPBlogMediaPlayer.serialize(ve)
+        : ve.innerHTML;
+
     const currentState = {
-        visual: ve.innerHTML,
+        visual: visualSnapshot,
         code: ta.value,
         mode: editorMode,
         visualSelection: getSelectionOffsets(ve),

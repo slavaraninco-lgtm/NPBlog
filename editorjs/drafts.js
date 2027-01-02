@@ -22,7 +22,11 @@ function saveLocalDraftNow() {
         if (!titleInput || (!ve && !ta)) return;
 
         const title = titleInput.value.trim();
-        const content = editorMode === 'visual' ? (ve ? ve.innerHTML : '') : (ta ? ta.value : '');
+        const content = editorMode === 'visual'
+            ? ((window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+                ? window.NPBlogMediaPlayer.serialize(ve)
+                : (ve ? ve.innerHTML : ''))
+            : (ta ? ta.value : '');
 
         const isContentNonEmpty = (typeof isEditorContentEmpty === 'function') 
             ? !isEditorContentEmpty(content) 

@@ -560,6 +560,10 @@
             let currentNode;
 
             while ((currentNode = iterator.nextNode())) {
+                // Служебные подписи и таймкоды кастомного плеера не являются контентом статьи.
+                if (currentNode.parentElement && currentNode.parentElement.closest && currentNode.parentElement.closest('.np-media-player')) {
+                    continue;
+                }
                 if (currentNode === range.startContainer) {
                     start += range.startOffset;
                 } else if (currentNode.compareDocumentPosition(range.startContainer) & Node.DOCUMENT_POSITION_FOLLOWING) {
@@ -591,6 +595,10 @@
             let currentNode;
 
             while ((currentNode = iterator.nextNode())) {
+                // Пропускаем текст кнопок и таймкодов кастомного плеера.
+                if (currentNode.parentElement && currentNode.parentElement.closest && currentNode.parentElement.closest('.np-media-player')) {
+                    continue;
+                }
                 const len = currentNode.length;
                 if (!startNode && charIndex + len >= start) {
                     startNode = currentNode;
@@ -2097,6 +2105,12 @@
             const temp = document.createElement('div');
             temp.innerHTML = html;
 
+            // Разворачиваем кастомные аудио/видео плееры обратно в нативные <audio>/<video>
+            // до очистки runtime-атрибутов и форматирования.
+            if (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.cleanForSave === 'function') {
+                window.NPBlogMediaPlayer.cleanForSave(temp);
+            }
+
             // Remove runtime editor widgets & overlays
             const toRemove = temp.querySelectorAll(
                 '.image-toolbar, .image-align-dropdown, .image-size-indicator, ' +
@@ -2105,12 +2119,14 @@
             toRemove.forEach(el => el.parentNode && el.parentNode.removeChild(el));
 
             // Remove temporary runtime attributes
-            temp.querySelectorAll('[data-image-id], [data-media-id], [data-media-type], table[data-resizers-added], [data-wrap-animating]').forEach(el => {
+            temp.querySelectorAll('[data-image-id], [data-media-id], [data-media-type], table[data-resizers-added], [data-wrap-animating], [data-np-media-player], [data-np-media-enhanced]').forEach(el => {
                 el.removeAttribute('data-image-id');
                 el.removeAttribute('data-media-id');
                 el.removeAttribute('data-media-type');
                 el.removeAttribute('data-resizers-added');
                 el.removeAttribute('data-wrap-animating');
+                el.removeAttribute('data-np-media-player');
+                el.removeAttribute('data-np-media-enhanced');
             });
 
             // Strip runtime animation styles
@@ -2713,7 +2729,10 @@
             ve.contentEditable = 'true';
             if (window.enableMarkdown) {
                 if (ve.style.display !== 'none') {
-                    ta.value = (typeof convertHtmlToMarkdown === 'function') ? convertHtmlToMarkdown(ve.innerHTML) : ve.innerHTML;
+                    const visualHtml = (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+                        ? window.NPBlogMediaPlayer.serialize(ve)
+                        : ve.innerHTML;
+                    ta.value = (typeof convertHtmlToMarkdown === 'function') ? convertHtmlToMarkdown(visualHtml) : visualHtml;
                 }
             } else {
                 if (ve.style.display !== 'none') {

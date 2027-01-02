@@ -1755,6 +1755,19 @@
         "reset_confirm": "Are you sure you want to reset the tutorial? The guide will appear again on the next page load.",
         "reset_notice": "Tutorial reset. Launching guide..."
     },
+    "player": {
+        "play": "Play",
+        "pause": "Pause",
+        "mute": "Mute",
+        "unmute": "Unmute",
+        "fullscreen": "Fullscreen",
+        "exit_fullscreen": "Exit fullscreen",
+        "seek": "Playback position",
+        "volume": "Volume",
+        "video": "Video",
+        "audio": "Audio",
+        "live": "LIVE"
+    },
     "drafts": {
         "untitled": "Untitled",
         "restore_title": "Unsaved draft",

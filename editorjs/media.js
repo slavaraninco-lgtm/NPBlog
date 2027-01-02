@@ -1977,8 +1977,9 @@ function updateOverlayPosition() {
             w = innerMedia.offsetWidth;
             h = innerMedia.offsetHeight;
         } else {
-            w = innerMedia.offsetWidth;
-            h = innerMedia.offsetHeight;
+            var sizingMedia = (innerMedia.closest && innerMedia.closest('.np-media-player')) || innerMedia;
+            w = sizingMedia.offsetWidth;
+            h = sizingMedia.offsetHeight;
         }
 
         if (innerMedia.classList.contains('blog-file-button') || innerMedia.classList.contains('blog-ascii-art')) {
@@ -1997,7 +1998,8 @@ function updateOverlayPosition() {
 
 async function showImageResizeDialog(img) {
     var isGallery = img.classList && img.classList.contains('image-gallery');
-    var currentWidth = img.offsetWidth || (img.naturalWidth || img.videoWidth || 0);
+    var playerWrap = !isGallery && img.closest ? img.closest('.np-media-player') : null;
+    var currentWidth = (playerWrap ? playerWrap.offsetWidth : img.offsetWidth) || (img.naturalWidth || img.videoWidth || 0);
     var isAudio = img.tagName.toLowerCase() === 'audio';
     var isVideo = img.tagName.toLowerCase() === 'video';
     var label = isGallery ? 'галереи' : (isAudio ? 'плеера аудио' : (isVideo ? 'плеера видео' : 'изображения'));
@@ -2021,6 +2023,14 @@ async function showImageResizeDialog(img) {
                 image.style.width = '100%';
                 image.style.height = 'auto';
             });
+        } else if (playerWrap) {
+            // Кастомный плеер масштабируется как единый блок, а ширина сохраняется
+            // на самом медиа-элементе для последующей загрузки и публикации.
+            playerWrap.style.width = newWidth + 'px';
+            playerWrap.style.maxWidth = '100%';
+            img.style.width = newWidth + 'px';
+            img.style.maxWidth = '100%';
+            if (isVideo) img.style.height = 'auto';
         } else {
             img.style.width = newWidth + 'px';
             if (isAudio) {
@@ -2081,10 +2091,11 @@ function initGlobalMediaOverlayDOM() {
         var innerMedia = activeTarget ? activeTarget.querySelector('img, video, audio, iframe') : null;
         if (!innerMedia) return;
 
+        var sizingStartTarget = (innerMedia.closest && innerMedia.closest('.np-media-player')) || innerMedia;
         startX = e.clientX;
         startY = e.clientY;
-        startWidth = innerMedia.offsetWidth;
-        startHeight = innerMedia.offsetHeight;
+        startWidth = sizingStartTarget.offsetWidth;
+        startHeight = sizingStartTarget.offsetHeight;
 
         overlay.classList.add('selected');
         document.body.style.cursor = handle.classList.contains('bottom-right') ? 'nwse-resize' : 'nesw-resize';
@@ -2430,15 +2441,24 @@ document.addEventListener('mousemove', function (e) {
                     img.style.height = 'auto';
                 });
             } else {
-                innerMedia.style.width = newWidth + 'px';
-                if (isAudio) {
-                    innerMedia.style.height = '';
-                } else if (isIframe || isVideo) {
-                    var aspectRatio = startHeight / startWidth;
-                    var newHeight = newWidth * aspectRatio;
-                    innerMedia.style.height = newHeight + 'px';
+                var resizePlayerWrap = innerMedia.closest ? innerMedia.closest('.np-media-player') : null;
+                if (resizePlayerWrap) {
+                    resizePlayerWrap.style.width = newWidth + 'px';
+                    resizePlayerWrap.style.maxWidth = '100%';
+                    innerMedia.style.width = newWidth + 'px';
+                    innerMedia.style.maxWidth = '100%';
+                    if (isVideo) innerMedia.style.height = 'auto';
                 } else {
-                    innerMedia.style.height = 'auto';
+                    innerMedia.style.width = newWidth + 'px';
+                    if (isAudio) {
+                        innerMedia.style.height = '';
+                    } else if (isIframe || isVideo) {
+                        var aspectRatio = startHeight / startWidth;
+                        var newHeight = newWidth * aspectRatio;
+                        innerMedia.style.height = newHeight + 'px';
+                    } else {
+                        innerMedia.style.height = 'auto';
+                    }
                 }
             }
             updateOverlayPosition();

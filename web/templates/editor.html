@@ -177,7 +177,7 @@
             };
         })();
     </script>
-    <link rel="stylesheet" href="editor-style.css?v=1799023000">
+    <link rel="stylesheet" href="editor-style.css?v=1799040000">
     <link rel="stylesheet" href="assets/katex/katex.min.css?v=499162500">
     <script src="assets/katex/katex.min.js?v=499162500"></script>
     <link rel="stylesheet" href="assets/mathlive/mathlive-static.css?v=499162500">
@@ -4319,17 +4319,18 @@ window.addEventListener('load', function() {
 <script src="editorjs/api.js?v=1"></script>
 <script src="editorjs/core.js?v=1797267022"></script>
 <script src="editorjs/notifications.js?v=1788459283"></script>
-<script src="editorjs/drafts.js?v=1792233378"></script>
-<script src="editorjs/history.js?v=1792334209"></script>
-<script src="editorjs/formatting.js?v=1799010000"></script>
+<script src="editorjs/drafts.js?v=1799040000"></script>
+<script src="editorjs/history.js?v=1799040000"></script>
+<script src="editorjs/formatting.js?v=1799040000"></script>
 <script src="editorjs/tables.js?v=1788448476"></script>
-<script src="editorjs/media.js?v=1799010000"></script>
-<script src="editorjs/network.js?v=1799000100"></script>
+<script src="editorjs/media.js?v=1799040000"></script>
+<script src="editorjs/media-player.js?v=1799040000"></script>
+<script src="editorjs/network.js?v=1799040000"></script>
 <script src="editorjs/language-editor.js?v=1799011000"></script>
 <script src="editorjs/ui.js?v=1795813000"></script>
 <script src="editorjs/integrity.js?v=1788254967"></script>
 <script src="editorjs/backups.js?v=1799023000"></script>
-<script src="editorjs/includes.js?v=1791637702"></script>
+<script src="editorjs/includes.js?v=1799040000"></script>
 <script src="editorjs/tour.js?v=1799023000"></script>
 <script src="editorjs/file-upload.js?v=1788821164"></script>
 <script src="editorjs/ascii-drawer.js?v=1788254967"></script>
@@ -10374,7 +10375,10 @@ function performAutosave() {
     
     if (window.enableMarkdown) {
         if (editorMode === 'visual' && ve) {
-            document.getElementById('content').value = convertHtmlToMarkdown(ve.innerHTML);
+            const visualHtml = (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+                ? window.NPBlogMediaPlayer.serialize(ve)
+                : ve.innerHTML;
+            document.getElementById('content').value = convertHtmlToMarkdown(visualHtml);
         }
         const rawMarkdown = document.getElementById('content')?.value || '';
         const base64Markdown = btoa(unescape(encodeURIComponent(rawMarkdown)));

@@ -44,7 +44,9 @@ async function confirmSaveInclude() {
     let content;
 
     if (editorMode === 'visual') {
-        content = ve.innerHTML;
+        content = (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+            ? window.NPBlogMediaPlayer.serialize(ve)
+            : ve.innerHTML;
     } else {
         content = ta.value;
     }
@@ -112,7 +114,10 @@ function saveDraft(event) {
 
     if (window.enableMarkdown) {
         if (editorMode === 'visual') {
-            document.getElementById('content').value = convertHtmlToMarkdown(document.getElementById('contentVisual').innerHTML);
+            const visualHtml = (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+                ? window.NPBlogMediaPlayer.serialize(document.getElementById('contentVisual'))
+                : document.getElementById('contentVisual').innerHTML;
+            document.getElementById('content').value = convertHtmlToMarkdown(visualHtml);
         }
         const rawMarkdown = document.getElementById('content').value;
         const base64Markdown = btoa(unescape(encodeURIComponent(rawMarkdown)));

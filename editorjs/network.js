@@ -665,7 +665,10 @@ function saveArticleWithFormat(format) {
     let content;
     if (window.enableMarkdown) {
         if (editorMode === 'visual') {
-            ta.value = convertHtmlToMarkdown(ve.innerHTML);
+            const visualHtml = (window.NPBlogMediaPlayer && typeof window.NPBlogMediaPlayer.serialize === 'function')
+                ? window.NPBlogMediaPlayer.serialize(ve)
+                : ve.innerHTML;
+            ta.value = convertHtmlToMarkdown(visualHtml);
         }
         const rawMarkdown = ta.value;
         const base64Markdown = btoa(unescape(encodeURIComponent(rawMarkdown)));
