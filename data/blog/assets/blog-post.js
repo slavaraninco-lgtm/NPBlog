@@ -1273,6 +1273,11 @@ window.navigateGallery = navigateGallery;
                     fullscreenBtn.innerHTML = fs ? SVG.fullscreenExit : SVG.fullscreen;
                     setButtonLabel(fullscreenBtn, fs ? t('player.exit_fullscreen', 'Выйти из полноэкранного режима') : t('player.fullscreen', 'Полный экран'));
                 }
+                // Скрываем редакторский оверлей на время полноэкранного режима,
+                // чтобы он не пытался измерять обёртку медиа вне потока.
+                if (typeof window.hideGlobalMediaOverlay === 'function') {
+                    try { window.hideGlobalMediaOverlay(); } catch (e) {}
+                }
             };
             document.addEventListener('fullscreenchange', onFsChange);
             document.addEventListener('webkitfullscreenchange', onFsChange);

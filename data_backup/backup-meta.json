@@ -1,1 +1,14 @@
-{}
+{
+    "1": {
+        "postId": 1,
+        "postTitle": "тест",
+        "backups": [
+            {
+                "backupNumber": 1,
+                "filename": "1-1.html",
+                "date": "02.01.2027 19:44",
+                "title": "тест"
+            }
+        ]
+    }
+}

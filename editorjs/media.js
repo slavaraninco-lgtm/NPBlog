@@ -1883,6 +1883,15 @@ var currentHandle = null;
 
 function showGlobalMediaOverlay(mediaWrap) {
     if (editorMode !== 'visual') return;
+    if (!mediaWrap || typeof mediaWrap.closest !== 'function') return;
+
+    // Пока видео развёрнуто на весь экран, редакторский оверлей не нужен:
+    // родительская обёртка в этот момент может иметь нулевой размер.
+    var fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+    if (fsEl && (mediaWrap === fsEl || (mediaWrap.contains && mediaWrap.contains(fsEl)))) {
+        hideGlobalMediaOverlay();
+        return;
+    }
 
     activeTarget = mediaWrap;
 
@@ -1895,6 +1904,10 @@ function showGlobalMediaOverlay(mediaWrap) {
     overlay.style.display = 'block';
     updateOverlayPosition();
 
+    // updateOverlayPosition мог скрыть оверлей (например, при нулевом размере
+    // обёртки во время перехода в полноэкранный режим и обратно).
+    if (!activeTarget || activeTarget !== mediaWrap) return;
+
     var innerMedia = mediaWrap.querySelector('img, video, audio, iframe, .blog-file-button, .blog-ascii-art, pre.code-block, a.custom-blog-btn, .image-gallery');
     var isImg = innerMedia && innerMedia.tagName.toLowerCase() === 'img';
     var isFile = innerMedia && innerMedia.classList.contains('blog-file-button');
@@ -1902,7 +1915,7 @@ function showGlobalMediaOverlay(mediaWrap) {
     var isCode = innerMedia && innerMedia.tagName.toLowerCase() === 'pre';
     var isBtn = innerMedia && innerMedia.classList.contains('custom-blog-btn');
     var isGallery = innerMedia && innerMedia.classList.contains('image-gallery');
-    var isGrid = activeTarget.closest('.grid-container') !== null;
+    var isGrid = activeTarget.closest ? activeTarget.closest('.grid-container') !== null : false;
 
     var editBtn = overlay.querySelector('.image-toolbar-btn[data-action="edit"]');
     var resizeBtn = overlay.querySelector('.image-toolbar-btn[data-action="resize"]');
@@ -2474,9 +2487,9 @@ document.addEventListener('mousemove', function (e) {
         var insideOverlay = overlay.contains(target);
 
         if (!insideActive && !insideOverlay) {
-            var newMediaWrap = target.closest('.blog-image-wrap');
+            var newMediaWrap = target && target.closest ? target.closest('.blog-image-wrap') : null;
             if (!newMediaWrap) {
-                var fileBtn = target.closest('.blog-file-button');
+                var fileBtn = target && target.closest ? target.closest('.blog-file-button') : null;
                 if (fileBtn) {
                     newMediaWrap = fileBtn.closest('div[style*="display: block"]') || fileBtn;
                 }
